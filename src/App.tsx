@@ -134,6 +134,7 @@ export default function App() {
   const isCraneAnimating = usePuzzleStore((s) => s.isCraneAnimating);
   const setCraneAnimating = usePuzzleStore((s) => s.setCraneAnimating);
   const selectPiece = usePuzzleStore((s) => s.selectPiece);
+  const deselectPieceIfMatching = usePuzzleStore((s) => s.deselectPieceIfMatching);
   const cycleSelectedPiece = usePuzzleStore((s) => s.cycleSelectedPiece);
   const rotateSelectedPiece = usePuzzleStore((s) => s.rotateSelectedPiece);
   const moveSelectedWithGravity = usePuzzleStore((s) => s.moveSelectedWithGravity);
@@ -183,9 +184,10 @@ export default function App() {
     if (!isCraneAnimating || !lastCraneTransfer) return;
     const timer = window.setTimeout(() => {
       setCraneAnimating(false);
+      deselectPieceIfMatching(lastCraneTransfer.pieceId);
     }, 5500);
     return () => window.clearTimeout(timer);
-  }, [isCraneAnimating, lastCraneTransfer, setCraneAnimating]);
+  }, [isCraneAnimating, lastCraneTransfer, setCraneAnimating, deselectPieceIfMatching]);
 
   // Subscribe to CityAudioManager mute & channel mix state, initialize Capacitor native shell, & unlock ambient audio
   useEffect(() => {
@@ -453,12 +455,10 @@ export default function App() {
 
   const handleNudgeSelected = useCallback(
     (delta: [number, number, number]) => {
-      const targetId = selectedPieceId ?? pieces.find((p) => !p.isLocked)?.id;
-      if (targetId) {
-        nudgePiece(targetId, delta);
-      }
+      if (!activeSelectedId) return;
+      nudgePiece(activeSelectedId, delta);
     },
-    [selectedPieceId, pieces, nudgePiece]
+    [activeSelectedId, nudgePiece]
   );
 
   const handleRotateAxis = useCallback(
@@ -2110,6 +2110,7 @@ export default function App() {
           onMovePieceTo={movePieceTo}
           onMoveSelectedWithGravity={moveSelectedWithGravity}
           onCraneTransferComplete={() => setCraneAnimating(false)}
+          onCraneRetractComplete={deselectPieceIfMatching}
         />
       </main>
     </div>

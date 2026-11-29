@@ -142,6 +142,7 @@ interface PuzzleStoreState {
   setHasWon: (won: boolean) => void;
   setCraneAnimating: (animating: boolean) => void;
   selectPiece: (id: string | null) => void;
+  deselectPieceIfMatching: (pieceId: string) => void;
   cycleSelectedPiece: () => void;
 
   /**
@@ -272,6 +273,13 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       if (id) {
         soundFX.playHover();
         void mobileBridge.impactLight();
+      }
+    },
+
+    deselectPieceIfMatching: (pieceId) => {
+      const { selectedBlockId, selectedPieceId } = get();
+      if (selectedBlockId === pieceId || selectedPieceId === pieceId) {
+        set({ selectedBlockId: null, selectedPieceId: null });
       }
     },
 

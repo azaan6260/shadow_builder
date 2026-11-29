@@ -3691,6 +3691,7 @@ export interface CubeClusterSceneProps {
     preferBackZ?: boolean
   ) => boolean;
   onCraneTransferComplete?: () => void;
+  onCraneRetractComplete?: (pieceId: string) => void;
 }
 
 export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
@@ -3719,6 +3720,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   onSelectPiece,
   onMoveSelectedWithGravity,
   onCraneTransferComplete,
+  onCraneRetractComplete,
 }) => {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [hoveredPieceId, setHoveredPieceId] = useState<string | null>(null);
@@ -3923,7 +3925,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
 
           // Release block ONLY now that both the hook and block have physically landed at `toCenter`
           setReleasedTransferOpId(opId);
-          onCraneTransferComplete?.();
+          onCraneTransferCompleteRef.current?.();
 
           // Step E (Part 2): Detach block at `toCenter` and retract empty hook up to CRANE_REST_Y
           soundFX.playCraneWinch('up', 0.22 * sfxScale);
@@ -3934,6 +3936,11 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
             blockPos: toCenter,
             config: springCfg(0.85, 440, 34),
           });
+          if (latestOpIdRef.current !== opId) return;
+
+          // Once the block is placed and the crane hook has moved back up, auto-deselect it
+          // so the player is immediately ready to select and move another block.
+          onCraneRetractCompleteRef.current?.(activeTransferCenters.pieceId);
         },
       };
     },
@@ -3942,6 +3949,8 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
 
   const onCraneTransferCompleteRef = useRef(onCraneTransferComplete);
   onCraneTransferCompleteRef.current = onCraneTransferComplete;
+  const onCraneRetractCompleteRef = useRef(onCraneRetractComplete);
+  onCraneRetractCompleteRef.current = onCraneRetractComplete;
 
   // When the user selects a block (or rotates it), smoothly slew the Tower Crane to hover above it
   // without ever interrupting an active crane transfer for that same block (e.g. keyboard nudge).
