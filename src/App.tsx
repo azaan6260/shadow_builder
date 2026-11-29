@@ -13,6 +13,8 @@ import {
   ArrowUp,
   Award,
   Calendar,
+  Camera,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -22,18 +24,24 @@ import {
   HelpCircle,
   Lightbulb,
   Lock,
+  Palette,
+  Radio,
   Rotate3d,
   RotateCcw,
+  Share2,
   Star,
   Sun,
+  Trophy,
   Undo2,
   Volume2,
   VolumeX,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   BLOCK_SPACING,
   CameraPresetId,
+  GLASS_THEMES,
   GlassThemeId,
   PUZZLE_LEVELS,
   SUN_PRESETS,
@@ -44,22 +52,56 @@ import { MobileGameControls } from './components/MobileGameControls';
 import { usePuzzleStore } from './store/usePuzzleStore';
 import { mobileBridge } from './utils/capacitorBridge';
 import {
+  ACHIEVEMENTS,
+  AchievementDef,
+  AchievementId,
+  buildShareScorecardText,
+  evaluateAndUnlockAchievements,
+  loadUnlockedAchievements,
+} from './utils/achievements';
+import {
   formatDailyDateLabel,
   getDailyChallengeLevel,
   getTodayDateKey,
 } from './utils/dailyChallenge';
 import {
+  AudioMixPrefs,
+  CraneSpeedMode,
   DailyChallengeProgress,
   LevelProgressMap,
   calculateStarRating,
   getArchitectRank,
   getTotalEarnedStars,
+  loadCraneSpeedMode,
   loadDailyProgress,
   loadLevelProgress,
+  loadSelectedTheme,
+  saveCraneSpeedMode,
   saveDailyCompletion,
   saveLevelCompletion,
+  saveSelectedTheme,
 } from './utils/progressStorage';
 import { soundFX } from './utils/sound';
+
+const CAMERA_CYCLE_ORDER: Array<{ id: CameraPresetId; shortLabel: string }> = [
+  { id: 'iso-ne', shortLabel: 'Iso NE' },
+  { id: 'iso-nw', shortLabel: 'Iso NW' },
+  { id: 'front', shortLabel: 'Wall' },
+  { id: 'top', shortLabel: 'Plan' },
+];
+
+const THEME_ORDER: GlassThemeId[] = ['cyan', 'quartz', 'emerald', 'amber', 'obsidian'];
+
+const CRANE_SPEED_OPTIONS: Array<{
+  id: CraneSpeedMode;
+  label: string;
+  multiplier: string;
+  hint: string;
+}> = [
+  { id: 'cinematic', label: 'Cinematic', multiplier: '1×', hint: 'Heavy realistic swing' },
+  { id: 'brisk', label: 'Brisk', multiplier: '1.8×', hint: 'Snappy default pace' },
+  { id: 'express', label: 'Express', multiplier: '3×', hint: 'Rapid speedrun drops' },
+];
 
 export default function App() {
   const activeLevelId = usePuzzleStore((s) => s.activeLevelId);
@@ -80,6 +122,8 @@ export default function App() {
   const dailyDateKey = usePuzzleStore((s) => s.dailyDateKey);
   const activeHint = usePuzzleStore((s) => s.activeHint);
   const hintsRemaining = usePuzzleStore((s) => s.hintsRemaining);
+  const usedUndoThisAttempt = usePuzzleStore((s) => s.usedUndoThisAttempt);
+  const usedHintThisAttempt = usePuzzleStore((s) => s.usedHintThisAttempt);
   const hasWon = usePuzzleStore((s) => s.hasWon);
   const setHasWon = usePuzzleStore((s) => s.setHasWon);
   const selectedBlockId = usePuzzleStore((s) => s.selectedBlockId);
@@ -107,7 +151,7 @@ export default function App() {
 
   const [modalDismissedForView, setModalDismissedForView] = useState<boolean>(false);
   const [levelDrawerOpen, setLevelDrawerOpen] = useState<boolean>(false);
-  const [drawerTab, setDrawerTab] = useState<'campaign' | 'daily'>('campaign');
+  const [drawerTab, setDrawerTab] = useState<'campaign' | 'daily' | 'studio' | 'trophies'>('campaign');
   const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
   const [briefingDismissed, setBriefingDismissed] = useState<boolean>(false);
   const [showSunRays, setShowSunRays] = useState<boolean>(false);
@@ -115,13 +159,24 @@ export default function App() {
   const [dailyProgress, setDailyProgress] = useState<DailyChallengeProgress>(() =>
     loadDailyProgress(getTodayDateKey())
   );
-  const [themeId] = useState<GlassThemeId>('cyan');
+  const [unlockedAchievements, setUnlockedAchievements] = useState<AchievementId[]>(() =>
+    loadUnlockedAchievements()
+  );
+  const [newlyUnlockedRun, setNewlyUnlockedRun] = useState<AchievementDef[]>([]);
+  const [activeToast, setActiveToast] = useState<AchievementDef | null>(null);
+  const [shareCopied, setShareCopied] = useState<boolean>(false);
+  const [themeId, setThemeId] = useState<GlassThemeId>(() => loadSelectedTheme());
+  const [craneSpeedMode, setCraneSpeedMode] = useState<CraneSpeedMode>(() => loadCraneSpeedMode());
+  const [audioMix, setAudioMix] = useState<AudioMixPrefs>(() => soundFX.mixPrefs);
   const [dragPlaneMode] = useState<'XY' | 'XZ'>('XY');
   const [activeCameraPreset, setActiveCameraPreset] = useState<CameraPresetId | null>('iso-ne');
   const [isMuted, setIsMuted] = useState<boolean>(soundFX.isMuted);
 
   const solvedCelebratedRef = useRef<string | null>(null);
   const outOfMovesNotifiedRef = useRef<boolean>(false);
+  const prevShadedVipsRef = useRef<number>(0);
+  const prevCooledSeekersRef = useRef<number>(0);
+  const prevHeightValidRef = useRef<boolean>(true);
 
   // Safety fallback timer so isCraneAnimating never stays true if a spring animation is interrupted
   useEffect(() => {
@@ -132,7 +187,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [isCraneAnimating, lastCraneTransfer, setCraneAnimating]);
 
-  // Subscribe to CityAudioManager mute state, initialize Capacitor native shell, & unlock ambient cityscape audio
+  // Subscribe to CityAudioManager mute & channel mix state, initialize Capacitor native shell, & unlock ambient audio
   useEffect(() => {
     void mobileBridge.initNativeShell({
       onPauseAudio: () => soundFX.pauseForBackground(),
@@ -140,6 +195,7 @@ export default function App() {
     });
 
     const unsub = soundFX.subscribe(setIsMuted);
+    const unsubMix = soundFX.subscribeMix(setAudioMix);
     const unlockAudio = () => {
       soundFX.ensureAmbientStarted();
     };
@@ -147,6 +203,7 @@ export default function App() {
     window.addEventListener('keydown', unlockAudio);
     return () => {
       unsub();
+      unsubMix();
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
     };
@@ -164,9 +221,12 @@ export default function App() {
   const sunConfig = SUN_PRESETS[sunPreset];
   const lockedCoreCount = useMemo(() => pieces.filter((p) => p.isLocked).length, [pieces]);
 
-  // Auto-show a sleek 1-line tactical briefing when switching to a level with special Batch 1/2 rules
+  // Auto-show a sleek 1-line tactical briefing & reset foreman voice delta trackers on level switch
   useEffect(() => {
     setBriefingDismissed(false);
+    prevShadedVipsRef.current = 0;
+    prevCooledSeekersRef.current = 0;
+    prevHeightValidRef.current = true;
     const timer = window.setTimeout(() => {
       setBriefingDismissed(true);
     }, 5200);
@@ -224,29 +284,99 @@ export default function App() {
   const movesRemaining = Math.max(0, maxMoves - movesCount);
   const isOutOfMoves = !hasWon && !isCraneAnimating && movesCount >= maxMoves;
 
-  // Fire subtle warning haptic once when the player exhausts the level's crane move budget
+  // Fire subtle warning haptic & Foreman radio callout once when the player exhausts the level's crane move budget
   useEffect(() => {
     if (isOutOfMoves && !outOfMovesNotifiedRef.current) {
       outOfMovesNotifiedRef.current = true;
       void mobileBridge.notifyWarning();
+      soundFX.playRadioCallout('out-of-moves', 1);
     } else if (!isOutOfMoves) {
       outOfMovesNotifiedRef.current = false;
     }
   }, [isOutOfMoves]);
 
-  // Trigger celebration, star/streak persistence, haptics, and score modal ONLY after the final crane drop finishes
+  // Reactive Foreman walkie-talkie callouts when a settled crane drop violates height cap, shades a VIP, or cools a Shade-Seeker
+  useEffect(() => {
+    if (isCraneAnimating) return;
+
+    const shadedVips = winStatus.shadedVipBalconies.length;
+    const cooledSeekers = winStatus.satisfiedShadeSeekers.length;
+    const heightValid = winStatus.isHeightValid;
+
+    if (movesCount > 0 && !hasWon) {
+      if (!heightValid && prevHeightValidRef.current) {
+        soundFX.playRadioCallout('height-cap', 1);
+      } else if (shadedVips > prevShadedVipsRef.current) {
+        soundFX.playRadioCallout('vip-warning', 1);
+      } else if (cooledSeekers > prevCooledSeekersRef.current) {
+        soundFX.playRadioCallout('shade-cooled', 1);
+      }
+    }
+
+    prevShadedVipsRef.current = shadedVips;
+    prevCooledSeekersRef.current = cooledSeekers;
+    prevHeightValidRef.current = heightValid;
+  }, [
+    isCraneAnimating,
+    movesCount,
+    hasWon,
+    winStatus.shadedVipBalconies.length,
+    winStatus.satisfiedShadeSeekers.length,
+    winStatus.isHeightValid,
+  ]);
+
+  const careerStarPoints = totalEarnedStars + dailyProgress.completedDates.length * 2;
+
+  // Auto-dismiss achievement toast after 4.2s
+  useEffect(() => {
+    if (!activeToast) return;
+    const timer = window.setTimeout(() => {
+      setActiveToast(null);
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [activeToast]);
+
+  // Trigger celebration, star/streak persistence, achievements, haptics, and score modal ONLY after the final crane drop finishes
   useEffect(() => {
     if (hasWon && !isCraneAnimating && solvedCelebratedRef.current !== activeLevel.id) {
       solvedCelebratedRef.current = activeLevel.id;
       setModalDismissedForView(false);
+      setShareCopied(false);
+
+      let nextCampaignStars = totalEarnedStars;
+      let nextDailyStreak = dailyProgress.currentStreak;
+
       if (isDailyMode && dailyDateKey) {
         const updatedDaily = saveDailyCompletion(dailyDateKey, earnedStars, movesCount);
         setDailyProgress(updatedDaily);
+        nextDailyStreak = updatedDaily.currentStreak;
       } else {
         const updatedProgress = saveLevelCompletion(activeLevel.id, earnedStars, movesCount);
         setLevelProgress(updatedProgress);
+        nextCampaignStars = getTotalEarnedStars(updatedProgress);
       }
+
+      const { unlockedIds, newlyUnlocked } = evaluateAndUnlockAchievements({
+        earnedStars,
+        usedUndo: usedUndoThisAttempt,
+        usedHint: usedHintThisAttempt,
+        shadedRegularCount: winStatus.shadedRegularBalconies.length,
+        maxAllowedShaded,
+        shadeSeekerCount: shadeSeekerBalconies.length,
+        sunPreset,
+        hasLockedCore: lockedCoreCount > 0,
+        isDailyMode,
+        dailyStreak: nextDailyStreak,
+        totalCampaignStars: nextCampaignStars,
+      });
+      setUnlockedAchievements(unlockedIds);
+      setNewlyUnlockedRun(newlyUnlocked);
+      if (newlyUnlocked.length > 0) {
+        setActiveToast(newlyUnlocked[0]);
+      }
+
       soundFX.playPuzzleSolved();
+      soundFX.playRadioCallout('level-clear', 1);
       void mobileBridge.notifySuccess();
       try {
         confetti({
@@ -260,8 +390,26 @@ export default function App() {
     } else if (!hasWon) {
       solvedCelebratedRef.current = null;
       setModalDismissedForView(false);
+      setNewlyUnlockedRun([]);
     }
-  }, [hasWon, isCraneAnimating, activeLevel.id, isDailyMode, dailyDateKey, earnedStars, movesCount]);
+  }, [
+    hasWon,
+    isCraneAnimating,
+    activeLevel.id,
+    isDailyMode,
+    dailyDateKey,
+    earnedStars,
+    movesCount,
+    totalEarnedStars,
+    dailyProgress.currentStreak,
+    usedUndoThisAttempt,
+    usedHintThisAttempt,
+    winStatus.shadedRegularBalconies.length,
+    maxAllowedShaded,
+    shadeSeekerBalconies.length,
+    sunPreset,
+    lockedCoreCount,
+  ]);
 
   const handleSelectLevel = useCallback(
     (levelId: string) => {
@@ -331,12 +479,116 @@ export default function App() {
     void mobileBridge.impactLight();
   }, []);
 
+  const handleCycleCamera = useCallback(() => {
+    setActiveCameraPreset((prev) => {
+      const idx = CAMERA_CYCLE_ORDER.findIndex((c) => c.id === prev);
+      const next = CAMERA_CYCLE_ORDER[(idx + 1) % CAMERA_CYCLE_ORDER.length];
+      return next.id;
+    });
+    void mobileBridge.impactLight();
+  }, []);
+
+  const handleSetCraneSpeed = useCallback((mode: CraneSpeedMode) => {
+    setCraneSpeedMode(mode);
+    saveCraneSpeedMode(mode);
+    void mobileBridge.impactLight();
+  }, []);
+
+  const handleCycleCraneSpeed = useCallback(() => {
+    setCraneSpeedMode((prev) => {
+      const idx = CRANE_SPEED_OPTIONS.findIndex((o) => o.id === prev);
+      const next = CRANE_SPEED_OPTIONS[(idx + 1) % CRANE_SPEED_OPTIONS.length].id;
+      saveCraneSpeedMode(next);
+      return next;
+    });
+    void mobileBridge.impactLight();
+  }, []);
+
+  const handleToggleAudioChannel = useCallback(
+    (channel: keyof AudioMixPrefs) => {
+      soundFX.setMixPrefs({ [channel]: !audioMix[channel] });
+      void mobileBridge.impactLight();
+    },
+    [audioMix]
+  );
+
+  const handleSelectTheme = useCallback(
+    (nextTheme: GlassThemeId) => {
+      const cfg = GLASS_THEMES[nextTheme];
+      if (!cfg || careerStarPoints < cfg.unlockStars) {
+        void mobileBridge.notifyWarning();
+        return;
+      }
+      setThemeId(nextTheme);
+      saveSelectedTheme(nextTheme);
+      void mobileBridge.impactMedium();
+    },
+    [careerStarPoints]
+  );
+
+  const handleShareResult = useCallback(async () => {
+    const text = buildShareScorecardText({
+      isDailyMode,
+      dailyDateLabel: dailyDateKey ? formatDailyDateLabel(dailyDateKey) : undefined,
+      levelNumber: activeLevel.number,
+      levelTitle: activeLevel.title,
+      earnedStars,
+      movesCount,
+      parMoves,
+      maxHeight,
+      sunPreset,
+      happyBalconies: winStatus.happyBalconiesCount,
+      totalBalconies: windowCoordinates.length,
+      dailyStreak: dailyProgress.currentStreak,
+      rankTitle: architectRank.title,
+    });
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({
+          title: 'PrismGrid 3D — Architectural Scorecard',
+          text,
+        });
+        setShareCopied(true);
+        window.setTimeout(() => setShareCopied(false), 2400);
+        return;
+      }
+    } catch {
+      // User dismissed native share sheet or Web Share unsupported; fall through to clipboard
+    }
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        setShareCopied(true);
+        void mobileBridge.impactLight();
+        window.setTimeout(() => setShareCopied(false), 2400);
+      }
+    } catch {
+      // Clipboard blocked in restricted sandbox
+    }
+  }, [
+    isDailyMode,
+    dailyDateKey,
+    activeLevel.number,
+    activeLevel.title,
+    earnedStars,
+    movesCount,
+    parMoves,
+    maxHeight,
+    sunPreset,
+    winStatus.happyBalconiesCount,
+    windowCoordinates.length,
+    dailyProgress.currentStreak,
+    architectRank.title,
+  ]);
+
   const handleRequestHint = useCallback(() => {
     if (hasWon || isOutOfMoves || hintsRemaining <= 0) return;
     requestBlueprintHint();
   }, [hasWon, isOutOfMoves, hintsRemaining, requestBlueprintHint]);
 
-  // Keyboard shortcuts for desktop users (including X, Y, C / 1, 2, 3 for 3-axis rotation and V for Sun Rays)
+  // Keyboard shortcuts for desktop users
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -382,6 +634,10 @@ export default function App() {
         soundFX.toggleMute();
       } else if (e.key === 'v' || e.key === 'V') {
         handleToggleSunRays();
+      } else if (e.key === 'g' || e.key === 'G') {
+        handleCycleCamera();
+      } else if (e.key === 'f' || e.key === 'F') {
+        handleCycleCraneSpeed();
       } else if (e.key === 'h' || e.key === 'H') {
         e.preventDefault();
         handleRequestHint();
@@ -398,6 +654,8 @@ export default function App() {
     handleRotateAxis,
     handleNudgeSelected,
     handleToggleSunRays,
+    handleCycleCamera,
+    handleCycleCraneSpeed,
     handleRequestHint,
     clearHint,
     undo,
@@ -752,6 +1010,18 @@ export default function App() {
             <span>{hintsRemaining}</span>
           </button>
 
+          {/* Quick Camera Preset Cycle (Iso NE / Iso NW / Wall / Plan) */}
+          <button
+            type="button"
+            data-testid="camera-cycle-button"
+            onClick={handleCycleCamera}
+            aria-label="Cycle Camera Angle"
+            className="hidden sm:flex items-center justify-center gap-1 min-w-[38px] min-h-[38px] px-2 py-2 rounded-xl text-xs font-semibold border bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title="Cycle Camera Angle: Iso NE → Iso NW → Balconies → Site Plan (Shortcut: G)"
+          >
+            <Camera className="w-4 h-4 text-sky-400" />
+          </button>
+
           {/* 40° Sun Rays Vision Toggle */}
           <button
             type="button"
@@ -890,6 +1160,32 @@ export default function App() {
         </button>
       </div>
 
+      {/* Achievement Unlocked Toast */}
+      {activeToast && (
+        <div
+          data-testid="achievement-toast"
+          className="fixed bottom-24 sm:bottom-6 right-3 sm:right-5 z-40 max-w-xs rounded-xl bg-[#090d16]/95 border border-amber-400/60 shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5 pointer-events-auto"
+        >
+          <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/40 flex items-center justify-center shrink-0">
+            <Trophy className="w-4 h-4 text-amber-300" />
+          </div>
+          <div className="min-w-0">
+            <div className="text-[10px] font-mono-tabular uppercase tracking-wider text-amber-400 font-semibold">
+              Trophy Unlocked
+            </div>
+            <div className="text-xs font-bold text-white truncate">{activeToast.title}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveToast(null)}
+            aria-label="Dismiss Trophy Toast"
+            className="p-0.5 text-slate-400 hover:text-white cursor-pointer shrink-0"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Non-Obstructive Top-Center Blueprint Hint Guidance OR Auto-Dismissing Level Briefing */}
       {!hasWon && !isOutOfMoves && !levelDrawerOpen && !guideModalOpen && (
         <div className="fixed top-[86px] sm:top-16 left-0 right-0 z-10 flex justify-center px-3 pointer-events-none">
@@ -969,7 +1265,11 @@ export default function App() {
                 <h2 className="mt-0.5 font-display text-lg sm:text-xl font-bold text-white">
                   {drawerTab === 'campaign'
                     ? `Architectural Campaign (01 – ${PUZZLE_LEVELS.length})`
-                    : `Daily Architect Challenge`}
+                    : drawerTab === 'daily'
+                    ? 'Daily Architect Challenge'
+                    : drawerTab === 'studio'
+                    ? 'Architectural Studio & Crane Settings'
+                    : `Architect Trophies (${unlockedAchievements.length}/${ACHIEVEMENTS.length})`}
                 </h2>
               </div>
               <button
@@ -983,12 +1283,12 @@ export default function App() {
             </div>
 
             {/* Segmented Mode Tabs */}
-            <div className="flex items-center gap-2 mb-4">
+            <div className="flex items-center gap-1.5 sm:gap-2 mb-4 overflow-x-auto pb-1">
               <button
                 type="button"
                 data-testid="drawer-tab-campaign"
                 onClick={() => setDrawerTab('campaign')}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   drawerTab === 'campaign'
                     ? 'bg-sky-500/20 border-sky-400 text-sky-200'
                     : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
@@ -1001,17 +1301,45 @@ export default function App() {
                 type="button"
                 data-testid="drawer-tab-daily"
                 onClick={() => setDrawerTab('daily')}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   drawerTab === 'daily'
                     ? 'bg-amber-500/20 border-amber-400 text-amber-200'
                     : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5" />
-                <span>Daily Challenge</span>
+                <span>Daily</span>
                 {todayDailyStars > 0 && (
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 ml-0.5" />
                 )}
+              </button>
+              <button
+                type="button"
+                data-testid="drawer-tab-studio"
+                onClick={() => setDrawerTab('studio')}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  drawerTab === 'studio'
+                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Palette className="w-3.5 h-3.5" />
+                <span>Studio</span>
+              </button>
+              <button
+                type="button"
+                data-testid="drawer-tab-trophies"
+                onClick={() => setDrawerTab('trophies')}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  drawerTab === 'trophies'
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5" />
+                <span>
+                  Trophies ({unlockedAchievements.length}/{ACHIEVEMENTS.length})
+                </span>
               </button>
             </div>
 
@@ -1075,7 +1403,7 @@ export default function App() {
                   );
                 })}
               </div>
-            ) : (
+            ) : drawerTab === 'daily' ? (
               <div
                 data-testid="daily-challenge-panel"
                 className="rounded-2xl bg-[#090d16] border border-slate-800 p-4 sm:p-5"
@@ -1169,6 +1497,270 @@ export default function App() {
                   </div>
                 </div>
               </div>
+            ) : drawerTab === 'studio' ? (
+              <div data-testid="studio-settings-panel" className="space-y-4">
+                {/* Unlockable 3D Building Facade Skins */}
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2.5">
+                    <div className="text-xs font-semibold text-white">
+                      Tower Facade Materials
+                    </div>
+                    <div className="font-mono-tabular text-[11px] text-amber-300">
+                      Career Score: {careerStarPoints} pts
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {THEME_ORDER.map((id) => {
+                      const cfg = GLASS_THEMES[id];
+                      const unlocked = careerStarPoints >= cfg.unlockStars;
+                      const selected = themeId === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          data-testid={`studio-theme-${id}`}
+                          onClick={() => handleSelectTheme(id)}
+                          disabled={!unlocked}
+                          className={`flex items-start gap-3 p-3 rounded-xl border text-left transition-all ${
+                            selected
+                              ? 'bg-sky-500/20 border-sky-400 text-white shadow-md cursor-pointer'
+                              : unlocked
+                              ? 'bg-[#090d16] hover:bg-slate-800/90 border-slate-800 text-slate-200 cursor-pointer'
+                              : 'bg-slate-950/60 border-slate-800/70 text-slate-500 cursor-not-allowed'
+                          }`}
+                        >
+                          <div
+                            className={`w-9 h-9 rounded-lg border border-white/20 shrink-0 mt-0.5 flex items-center justify-center ${
+                              id === 'cyan'
+                                ? 'bg-slate-300'
+                                : id === 'quartz'
+                                ? 'bg-blue-400'
+                                : id === 'emerald'
+                                ? 'bg-emerald-400'
+                                : id === 'amber'
+                                ? 'bg-orange-400'
+                                : 'bg-slate-900 border-amber-400/70'
+                            }`}
+                          >
+                            {!unlocked ? (
+                              <Lock
+                                className={`w-4 h-4 ${
+                                  id === 'obsidian' ? 'text-amber-400' : 'text-slate-950/80'
+                                }`}
+                              />
+                            ) : selected ? (
+                              <Check
+                                className={`w-4 h-4 ${
+                                  id === 'obsidian' ? 'text-amber-300' : 'text-slate-950'
+                                }`}
+                              />
+                            ) : null}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold truncate">{cfg.name}</span>
+                              <span
+                                className={`font-mono-tabular text-[10px] font-semibold shrink-0 ${
+                                  selected
+                                    ? 'text-sky-300'
+                                    : unlocked
+                                    ? 'text-emerald-400'
+                                    : 'text-amber-300/80'
+                                }`}
+                              >
+                                {selected
+                                  ? 'Equipped'
+                                  : unlocked
+                                  ? 'Unlocked'
+                                  : `${cfg.unlockStars} pts`}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-[11px] text-slate-400 leading-snug">
+                              {cfg.description}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 3-Tier Crane Speed Control */}
+                <div className="p-3.5 rounded-xl bg-[#090d16] border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
+                        <Zap className="w-4 h-4 text-amber-300" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-white">Tower Crane Hoist Speed</div>
+                        <div className="text-[11px] text-slate-400">
+                          Controls slewing, trolley travel &amp; weighted landing pace (Shortcut: F).
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label="Tower Crane Hoist Speed"
+                    className="grid grid-cols-3 gap-2"
+                  >
+                    {CRANE_SPEED_OPTIONS.map((opt) => {
+                      const active = craneSpeedMode === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          data-testid={`crane-speed-${opt.id}`}
+                          onClick={() => handleSetCraneSpeed(opt.id)}
+                          className={`flex flex-col items-start px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-amber-400/20 border-amber-400 text-amber-200'
+                              : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-800/80'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between w-full gap-1">
+                            <span className="text-xs font-bold">{opt.label}</span>
+                            <span
+                              className={`font-mono-tabular text-[11px] font-bold ${
+                                active ? 'text-amber-300' : 'text-slate-500'
+                              }`}
+                            >
+                              {opt.multiplier}
+                            </span>
+                          </div>
+                          <span className="mt-0.5 text-[10px] text-slate-400 leading-tight">
+                            {opt.hint}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Site Audio & Foreman Walkie-Talkie Radio Mixer */}
+                <div className="p-3.5 rounded-xl bg-[#090d16] border border-slate-800 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                        <Radio className="w-4 h-4 text-emerald-300" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold text-white">
+                          Site Audio &amp; Foreman Radio
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          Mix cityscape ambience, mechanical crane foley, and walkie-talkie callouts.
+                        </div>
+                      </div>
+                    </div>
+                    {isMuted && (
+                      <button
+                        type="button"
+                        onClick={() => soundFX.toggleMute()}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 cursor-pointer whitespace-nowrap"
+                      >
+                        Unmute All
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        {
+                          key: 'ambientEnabled' as const,
+                          label: 'City Ambience',
+                          detail: 'Traffic, wind & birds',
+                        },
+                        {
+                          key: 'craneSfxEnabled' as const,
+                          label: 'Crane Foley',
+                          detail: 'Latch, winch & thud',
+                        },
+                        {
+                          key: 'voiceEnabled' as const,
+                          label: 'Foreman Radio',
+                          detail: 'Walkie-talkie callouts',
+                        },
+                      ] as const
+                    ).map((item) => {
+                      const enabled = audioMix[item.key];
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          data-testid={`audio-mix-${item.key}`}
+                          aria-pressed={enabled}
+                          onClick={() => handleToggleAudioChannel(item.key)}
+                          className={`flex flex-col items-start px-3 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                            enabled
+                              ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
+                              : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between w-full gap-1">
+                            <span className="text-[11px] font-bold truncate">{item.label}</span>
+                            <span
+                              className={`font-mono-tabular text-[10px] font-bold ${
+                                enabled ? 'text-emerald-300' : 'text-slate-500'
+                              }`}
+                            >
+                              {enabled ? 'ON' : 'OFF'}
+                            </span>
+                          </div>
+                          <span className="mt-0.5 text-[10px] text-slate-400 leading-tight">
+                            {item.detail}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                data-testid="trophies-panel"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+              >
+                {ACHIEVEMENTS.map((ach) => {
+                  const unlocked = unlockedAchievements.includes(ach.id);
+                  return (
+                    <div
+                      key={ach.id}
+                      className={`flex items-start gap-3 p-3 rounded-xl border ${
+                        unlocked
+                          ? 'bg-amber-500/10 border-amber-400/40'
+                          : 'bg-[#090d16] border-slate-800/80 opacity-70'
+                      }`}
+                    >
+                      <div
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border ${
+                          unlocked
+                            ? 'bg-amber-400/20 border-amber-400/50 text-amber-300'
+                            : 'bg-slate-900 border-slate-800 text-slate-600'
+                        }`}
+                      >
+                        {unlocked ? <Trophy className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-white truncate">
+                            {ach.title}
+                          </span>
+                          <span className="font-mono-tabular text-[10px] uppercase text-slate-400">
+                            {ach.category}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-400 leading-snug">
+                          {ach.description}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
@@ -1256,7 +1848,7 @@ export default function App() {
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-slate-400">
-              <span>Shortcuts: WASD/Arrows Move · X/Y/C Rotate · V Sun Rays · H Hint · Z Undo</span>
+              <span>WASD Move · X/Y/C Rotate · V Rays · G Camera · F Turbo · H Hint · Z Undo</span>
               <button
                 type="button"
                 onClick={() => setGuideModalOpen(false)}
@@ -1426,22 +2018,46 @@ export default function App() {
               )
             )}
 
+            {newlyUnlockedRun.length > 0 && (
+              <div className="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/40 text-xs text-amber-200 flex items-center justify-center gap-2">
+                <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
+                <span>
+                  Unlocked:{' '}
+                  <strong>{newlyUnlockedRun.map((a) => a.title).join(', ')}</strong>
+                </span>
+              </div>
+            )}
+
             {/* Modal Actions */}
-            <div className="mt-4 sm:mt-5 flex items-center justify-center gap-2.5">
+            <div className="mt-4 sm:mt-5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => setModalDismissedForView(true)}
-                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Eye className="w-4 h-4" />
                 <span>Inspect</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="share-result-button"
+                onClick={() => void handleShareResult()}
+                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-sky-200 bg-slate-800 hover:bg-slate-700 border border-sky-400/40 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {shareCopied ? (
+                  <Check className="w-4 h-4 text-emerald-400" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+                <span>{shareCopied ? 'Copied!' : 'Share'}</span>
               </button>
 
               {earnedStars < 3 && (
                 <button
                   type="button"
                   onClick={resetLevel}
-                  className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-amber-200 bg-slate-800 hover:bg-slate-700 border border-amber-400/40 transition-colors cursor-pointer whitespace-nowrap"
+                  className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-amber-200 bg-slate-800 hover:bg-slate-700 border border-amber-400/40 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <RotateCcw className="w-4 h-4" />
                   <span>Replay</span>
@@ -1485,6 +2101,7 @@ export default function App() {
           lastCraneTransfer={lastCraneTransfer}
           spacing={BLOCK_SPACING}
           themeId={themeId}
+          craneSpeedMode={craneSpeedMode}
           dragPlaneMode={dragPlaneMode}
           activeCameraPreset={activeCameraPreset}
           onUserOrbitStart={() => setActiveCameraPreset(null)}

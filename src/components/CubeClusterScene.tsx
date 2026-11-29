@@ -40,6 +40,8 @@ import {
 } from '../types/puzzle';
 import type { CraneTransferOp } from '../store/usePuzzleStore';
 import type { BlueprintHint } from '../utils/hintSolver';
+import { getFacadeTextureSet } from '../utils/facadeTextures';
+import type { CraneSpeedMode } from '../utils/progressStorage';
 import { soundFX } from '../utils/sound';
 import { mobileBridge } from '../utils/capacitorBridge';
 
@@ -202,6 +204,156 @@ function StudioEnvironment() {
   }, [gl, scene]);
 
   return null;
+}
+
+const SHARED_DUST_SPHERE_GEO = new THREE.SphereGeometry(0.11, 8, 8);
+const SHARED_IMPACT_RING_GEO = new THREE.RingGeometry(0.42, 0.56, 28);
+const DUST_ANGLES = [0, 0.785, 1.57, 2.356, 3.141, 3.927, 4.712, 5.498];
+
+/**
+ * Visible Glowing Sun Orb + Soft Atmospheric Corona positioned far along the active
+ * Morning East, Noon South, or Golden West light vector so players read shadow angles intuitively.
+ */
+function SolarSkyBeacon({
+  sunPosition,
+  sunPreset,
+}: {
+  sunPosition: [number, number, number];
+  sunPreset: SunPreset;
+}) {
+  const haloRef = useRef<THREE.Mesh>(null);
+  const beaconPos = useMemo<[number, number, number]>(() => {
+    const v = new THREE.Vector3(...sunPosition).normalize().multiplyScalar(28);
+    return [v.x, Math.max(7.5, v.y), v.z];
+  }, [sunPosition]);
+
+  const colors =
+    sunPreset === 'morning'
+      ? { core: '#fff7ed', halo: '#fed7aa' }
+      : sunPreset === 'afternoon'
+      ? { core: '#fef3c7', halo: '#fb923c' }
+      : { core: '#ffffff', halo: '#fef08a' };
+
+  useFrame((state) => {
+    if (haloRef.current) {
+      const pulse = 1 + Math.sin(state.clock.elapsedTime * 1.6) * 0.06;
+      haloRef.current.scale.set(pulse, pulse, pulse);
+    }
+  });
+
+  return (
+    <group position={beaconPos} raycast={() => null}>
+      <mesh raycast={() => null}>
+        <sphereGeometry args={[1.35, 20, 20]} />
+        <meshBasicMaterial color={colors.core} fog={false} />
+      </mesh>
+      <mesh ref={haloRef} raycast={() => null}>
+        <sphereGeometry args={[2.35, 20, 20]} />
+        <meshBasicMaterial
+          color={colors.halo}
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+          fog={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+interface LandingFxData {
+  id: number;
+  position: [number, number, number];
+  radiusX: number;
+  radiusZ: number;
+}
+
+/**
+ * Concrete dust puff burst + expanding impact ring played when the Tower Crane lands a block.
+ */
+function LandingImpactFX({ fx }: { fx: LandingFxData | null }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  const dustRefs = useRef<Array<THREE.Mesh | null>>([]);
+  const startTimeRef = useRef<number>(-1);
+  const activeIdRef = useRef<number | null>(null);
+
+  useFrame((state) => {
+    if (!fx || !groupRef.current) return;
+    if (activeIdRef.current !== fx.id) {
+      activeIdRef.current = fx.id;
+      startTimeRef.current = state.clock.elapsedTime;
+      groupRef.current.visible = true;
+    }
+
+    const elapsed = state.clock.elapsedTime - startTimeRef.current;
+    const duration = 0.56;
+    if (elapsed >= duration) {
+      groupRef.current.visible = false;
+      return;
+    }
+
+    const t = elapsed / duration;
+    const easeOut = 1 - Math.pow(1 - t, 3);
+    const fade = 1 - t;
+
+    if (ringRef.current) {
+      const s = 0.75 + easeOut * 1.45;
+      ringRef.current.scale.set(s * fx.radiusX, s * fx.radiusZ, 1);
+      const mat = ringRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = fade * 0.42;
+    }
+
+    for (let i = 0; i < DUST_ANGLES.length; i++) {
+      const mesh = dustRefs.current[i];
+      if (!mesh) continue;
+      const angle = DUST_ANGLES[i];
+      const dist = (0.34 + easeOut * 0.62) * Math.max(fx.radiusX, fx.radiusZ);
+      mesh.position.set(
+        Math.cos(angle) * dist,
+        0.04 + easeOut * 0.24,
+        Math.sin(angle) * dist
+      );
+      const puffScale = 0.55 + easeOut * 1.05;
+      mesh.scale.setScalar(puffScale);
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = fade * 0.46;
+    }
+  });
+
+  if (!fx) return null;
+
+  return (
+    <group ref={groupRef} position={fx.position} visible={false} raycast={() => null}>
+      <mesh
+        ref={ringRef}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.015, 0]}
+        geometry={SHARED_IMPACT_RING_GEO}
+        raycast={() => null}
+      >
+        <meshBasicMaterial
+          color="#e2e8f0"
+          transparent
+          opacity={0.4}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+      {DUST_ANGLES.map((_, idx) => (
+        <mesh
+          key={`dust-${idx}`}
+          ref={(el) => {
+            dustRefs.current[idx] = el;
+          }}
+          geometry={SHARED_DUST_SPHERE_GEO}
+          raycast={() => null}
+        >
+          <meshBasicMaterial color="#e2e8f0" transparent opacity={0.4} depthWrite={false} />
+        </mesh>
+      ))}
+    </group>
+  );
 }
 
 interface CameraControllerProps {
@@ -1266,6 +1418,7 @@ export interface ShapeMeshProps {
   isSelected: boolean;
   isHovered: boolean;
   isLocked?: boolean;
+  isSuspended?: boolean;
   theme: GlassTheme;
   outerEdgeColor: string;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
@@ -1282,6 +1435,7 @@ export function ShapeMesh({
   isSelected,
   isHovered,
   isLocked = false,
+  isSuspended = false,
   theme,
   outerEdgeColor,
   onClick,
@@ -1290,6 +1444,36 @@ export function ShapeMesh({
   onPointerOut,
 }: ShapeMeshProps) {
   const { geo, edges } = SHAPE_GEOMETRIES[shape];
+  const swayGroupRef = useRef<THREE.Group>(null);
+  const prevWorldPosRef = useRef<[number, number, number] | null>(null);
+  const facadeTextures = useMemo(
+    () => getFacadeTextureSet(theme.id, isLocked),
+    [theme.id, isLocked]
+  );
+
+  useFrame((_, delta) => {
+    const grp = swayGroupRef.current;
+    if (!grp) return;
+    if (isSuspended && animatedPosition && typeof animatedPosition === 'object' && 'get' in animatedPosition) {
+      const curr = (animatedPosition as SpringValue<[number, number, number]>).get();
+      if (prevWorldPosRef.current && delta > 0.0001) {
+        const vx = (curr[0] - prevWorldPosRef.current[0]) / delta;
+        const vz = (curr[2] - prevWorldPosRef.current[2]) / delta;
+        const targetRotZ = Math.max(-0.085, Math.min(0.085, -vx * 0.016));
+        const targetRotX = Math.max(-0.085, Math.min(0.085, vz * 0.016));
+        const lerpAlpha = Math.min(1, delta * 10);
+        grp.rotation.z += (targetRotZ - grp.rotation.z) * lerpAlpha;
+        grp.rotation.x += (targetRotX - grp.rotation.x) * lerpAlpha;
+      }
+      prevWorldPosRef.current = [curr[0], curr[1], curr[2]];
+    } else {
+      prevWorldPosRef.current = null;
+      const settleAlpha = Math.min(1, delta * 14);
+      grp.rotation.x *= 1 - settleAlpha;
+      grp.rotation.z *= 1 - settleAlpha;
+    }
+  });
+
   const meshRotation: [number, number, number] =
     shape === 'prism'
       ? [Math.PI / 2, 0, 0]
@@ -1304,7 +1488,7 @@ export function ShapeMesh({
   // Smoothly animate 3-axis (X, Y, Z) block rotation when the player rotates the block
   const rotSpring = useSpring({
     rot: rotation,
-    config: { mass: 1.1, tension: 320, friction: 24 },
+    config: { mass: 1.0, tension: 360, friction: 26 },
   });
 
   const pipeColor = isSelected
@@ -1416,64 +1600,70 @@ export function ShapeMesh({
           ))}
         </group>
       ) : (
-        <mesh
-          geometry={useDeclarativeGeometry ? undefined : geo}
-          rotation={useDeclarativeGeometry ? meshRotation : [0, 0, 0]}
-          customDepthMaterial={SHARED_CUSTOM_DEPTH_MAT}
-          castShadow={true}
-          receiveShadow={true}
-          onClick={onClick}
-          onPointerOver={onPointerOver}
-          onPointerMove={onPointerMove}
-          onPointerOut={onPointerOut}
-        >
-          {shape === 'cube' && <boxGeometry args={[1, 1, 1]} />}
-          {shape === 'prism' && <cylinderGeometry args={[0.7, 0.7, 1, 3]} />}
-          {shape === 'pyramid' && <cylinderGeometry args={[0, 0.7, 1, 4]} />}
-
-          {/* Modular Skyscraper Unit Material (Pre-Cast Concrete / Curtain Glass / Steel Framing) */}
-          <meshPhysicalMaterial
-            color={
-              isLocked
-                ? '#334155'
-                : isSelected
-                ? '#7dd3fc'
-                : theme.glassColor
-            }
-            roughness={isLocked ? 0.78 : 0.5}
-            clearcoat={isLocked ? 0.08 : 0.28}
-            clearcoatRoughness={0.22}
-            metalness={isLocked ? 0.38 : 0.2}
-            reflectivity={isLocked ? 0.25 : 0.5}
-            emissive={
-              isLocked
-                ? '#78350f'
-                : isSelected
-                ? '#0284c7'
-                : '#000000'
-            }
-            emissiveIntensity={isLocked ? 0.12 : isSelected ? 0.2 : 0}
-          />
-
-          {/* Steel Framing Structural Edges */}
-          <lineSegments
-            geometry={edges}
-            rotation={
-              shape === 'prism'
-                ? [-Math.PI / 2, 0, 0]
-                : shape === 'pyramid'
-                ? [0, -Math.PI / 4, 0]
-                : [0, 0, 0]
-            }
-            raycast={() => null}
+        <group ref={swayGroupRef}>
+          <mesh
+            geometry={useDeclarativeGeometry ? undefined : geo}
+            rotation={useDeclarativeGeometry ? meshRotation : [0, 0, 0]}
+            customDepthMaterial={SHARED_CUSTOM_DEPTH_MAT}
+            castShadow={true}
+            receiveShadow={true}
+            onClick={onClick}
+            onPointerOver={onPointerOver}
+            onPointerMove={onPointerMove}
+            onPointerOut={onPointerOut}
           >
-            <lineBasicMaterial
-              color={isLocked ? '#f59e0b' : outerEdgeColor}
-              transparent={true}
-              opacity={isLocked ? 0.95 : isSelected || isHovered ? 1.0 : 0.8}
+            {shape === 'cube' && <boxGeometry args={[1, 1, 1]} />}
+            {shape === 'prism' && <cylinderGeometry args={[0.7, 0.7, 1, 3]} />}
+            {shape === 'pyramid' && <cylinderGeometry args={[0, 0.7, 1, 4]} />}
+
+            {/* Modular Skyscraper Unit Material with Procedural Architectural Facade PBR Maps */}
+            <meshPhysicalMaterial
+              color={
+                isLocked
+                  ? '#ffffff'
+                  : isSelected
+                  ? '#bae6fd'
+                  : '#ffffff'
+              }
+              map={facadeTextures?.map ?? null}
+              roughnessMap={facadeTextures?.roughnessMap ?? null}
+              bumpMap={facadeTextures?.bumpMap ?? null}
+              bumpScale={isLocked ? 0.055 : 0.042}
+              roughness={isLocked ? 0.92 : Math.max(0.45, theme.roughness + 0.25)}
+              clearcoat={isLocked ? 0.06 : theme.clearcoat}
+              clearcoatRoughness={0.18}
+              metalness={isLocked ? 0.34 : theme.metalness}
+              reflectivity={isLocked ? 0.25 : 0.65}
+              emissive={
+                isLocked
+                  ? '#78350f'
+                  : isSelected
+                  ? '#0284c7'
+                  : '#000000'
+              }
+              emissiveIntensity={isLocked ? 0.1 : isSelected ? 0.22 : 0}
             />
-          </lineSegments>
-        </mesh>
+
+            {/* Steel Framing Structural Edges */}
+            <lineSegments
+              geometry={edges}
+              rotation={
+                shape === 'prism'
+                  ? [-Math.PI / 2, 0, 0]
+                  : shape === 'pyramid'
+                  ? [0, -Math.PI / 4, 0]
+                  : [0, 0, 0]
+              }
+              raycast={() => null}
+            >
+              <lineBasicMaterial
+                color={isLocked ? '#f59e0b' : outerEdgeColor}
+                transparent={true}
+                opacity={isLocked ? 0.95 : isSelected || isHovered ? 1.0 : 0.78}
+              />
+            </lineSegments>
+          </mesh>
+        </group>
       )}
       </a.group>
     </a.group>
@@ -1490,6 +1680,7 @@ type HoveredColumnTarget = [
 interface MovableShapeMeshProps {
   piece: WallPiece;
   animatedPosition: SpringValue<[number, number, number]> | [number, number, number];
+  isSuspended?: boolean;
   selectedPieceId: string | null;
   isSelected: boolean;
   isHovered: boolean;
@@ -1509,6 +1700,7 @@ interface MovableShapeMeshProps {
 function MovableShapeMesh({
   piece,
   animatedPosition,
+  isSuspended = false,
   selectedPieceId,
   isSelected,
   isHovered,
@@ -1593,6 +1785,7 @@ function MovableShapeMesh({
         isSelected={isSelected}
         isHovered={isHovered}
         isLocked={Boolean(piece.isLocked)}
+        isSuspended={isSuspended}
         theme={theme}
         outerEdgeColor={piece.isLocked ? '#f59e0b' : outerEdgeColor}
         onClick={handleClick}
@@ -3484,6 +3677,7 @@ export interface CubeClusterSceneProps {
   floorStencils: StencilElement[];
   spacing: number;
   themeId: GlassThemeId;
+  craneSpeedMode?: CraneSpeedMode;
   dragPlaneMode: 'XY' | 'XZ';
   activeCameraPreset: CameraPresetId | null;
   onUserOrbitStart: () => void;
@@ -3519,6 +3713,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   floorStencils,
   spacing,
   themeId,
+  craneSpeedMode = 'brisk',
   activeCameraPreset,
   onUserOrbitStart,
   onSelectPiece,
@@ -3529,9 +3724,12 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   const [hoveredPieceId, setHoveredPieceId] = useState<string | null>(null);
   const [hoveredColumn, setHoveredColumn] = useState<HoveredColumnTarget | null>(null);
   const [releasedTransferOpId, setReleasedTransferOpId] = useState<number | null>(null);
+  const [landingFx, setLandingFx] = useState<LandingFxData | null>(null);
   const latestOpIdRef = useRef<number | null>(null);
+  const craneSpeedRef = useRef<CraneSpeedMode>(craneSpeedMode);
+  craneSpeedRef.current = craneSpeedMode;
 
-  const theme = GLASS_THEMES[themeId];
+  const theme = GLASS_THEMES[themeId] ?? GLASS_THEMES.cyan;
   const selectedPiece = useMemo(
     () => pieces.find((p) => p.id === selectedPieceId) ?? null,
     [pieces, selectedPieceId]
@@ -3598,9 +3796,32 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
           if (!activeTransferCenters) return;
           const { opId, fromCenter, toCenter, dims } = activeTransferCenters;
           const halfH = dims[1] * spacing * BLOCK_HEIGHT_SCALE * 0.5;
-          const liftY = Math.max(fromCenter[1], toCenter[1]) + 2.1;
+          const mode = craneSpeedRef.current;
+          const liftClearance = mode === 'express' ? 0.95 : mode === 'brisk' ? 1.3 : 1.75;
+          const liftY = Math.max(fromCenter[1], toCenter[1]) + liftClearance;
           const movedHorizontally =
             fromCenter[0] !== toCenter[0] || fromCenter[2] !== toCenter[2];
+
+          const springCfg = (mass: number, tension: number, friction: number) => {
+            if (mode === 'express') {
+              return {
+                mass: mass * 0.5,
+                tension: tension * 3.4,
+                friction: friction * 1.65,
+                clamp: true,
+              };
+            }
+            if (mode === 'brisk') {
+              return {
+                mass: mass * 0.72,
+                tension: tension * 2.0,
+                friction: friction * 1.28,
+                clamp: true,
+              };
+            }
+            return { mass, tension, friction, clamp: true };
+          };
+          const sfxScale = mode === 'express' ? 0.45 : mode === 'brisk' ? 0.68 : 1;
 
           // Pin block at fromCenter while crane travels to pick it up
           await next({
@@ -3613,80 +3834,88 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
           if (latestOpIdRef.current !== opId) return;
 
           if (movedHorizontally) {
-            // Step A: Tower Crane rotates its jib & slides its trolley to hover over the block at `fromCenter`
-            // (The block remains 100% stationary at `fromCenter`!)
-            soundFX.playCraneSlew(0.28);
+            // Step A: Slew jib & trolley to hover over the block at `fromCenter`
+            soundFX.playCraneSlew(0.28 * sfxScale);
             await next({
               hookX: fromCenter[0],
               hookZ: fromCenter[2],
               hookY: CRANE_REST_Y,
               blockPos: fromCenter,
-              config: { mass: 1.0, tension: 380, friction: 34, clamp: true },
+              config: springCfg(1.0, 380, 34),
             });
             if (latestOpIdRef.current !== opId) return;
 
-            // Step B: Tower Crane hook drops down to latch onto the top of the block at `fromCenter`
-            // (The block still remains 100% stationary at `fromCenter`!)
-            soundFX.playCraneWinch('down', 0.24);
+            // Step B: Lower hook to latch onto the top of the block at `fromCenter`
+            soundFX.playCraneWinch('down', 0.22 * sfxScale);
             await next({
               hookX: fromCenter[0],
               hookZ: fromCenter[2],
               hookY: fromCenter[1] + halfH + 0.12,
               blockPos: fromCenter,
-              config: { mass: 0.9, tension: 420, friction: 34, clamp: true },
+              config: springCfg(0.9, 440, 34),
             });
             if (latestOpIdRef.current !== opId) return;
 
-            // Step C: Attach block and hoist BOTH the hook and the block UP together in lockstep
-            soundFX.playCraneWinch('up', 0.28);
+            // Steel grapple clamp latch sound + occasional foreman radio confirmation
+            soundFX.playCraneLatch();
+            soundFX.playRadioCallout('pickup', 0.28);
+
+            // Step C: Attach block and hoist BOTH the hook and block UP together in lockstep
+            soundFX.playCraneWinch('up', 0.24 * sfxScale);
             await next({
               hookX: fromCenter[0],
               hookZ: fromCenter[2],
               hookY: liftY + halfH + 0.12,
               blockPos: [fromCenter[0], liftY, fromCenter[2]],
-              config: { mass: 1.1, tension: 380, friction: 35, clamp: true },
+              config: springCfg(1.05, 400, 35),
             });
             if (latestOpIdRef.current !== opId) return;
 
-            // Step D: Tower Crane slews & trolleys horizontally WITH the attached block in 100% lockstep
-            soundFX.playCraneSlew(0.34);
+            // Step D: Slew & trolley horizontally WITH the attached block in 100% lockstep
+            soundFX.playCraneSlew(0.32 * sfxScale);
             await next({
               hookX: toCenter[0],
               hookZ: toCenter[2],
               hookY: liftY + halfH + 0.12,
               blockPos: [toCenter[0], liftY, toCenter[2]],
-              config: { mass: 1.2, tension: 340, friction: 35, clamp: true },
+              config: springCfg(1.15, 360, 35),
             });
             if (latestOpIdRef.current !== opId) return;
           } else {
-            // Vertical-only nudge: crane hovers over block, lowers hook, and adjusts height together
-            soundFX.playCraneWinch('down', 0.22);
+            // Vertical-only nudge: lower hook to grab block cleanly
+            soundFX.playCraneWinch('down', 0.2 * sfxScale);
             await next({
               hookX: fromCenter[0],
               hookZ: fromCenter[2],
               hookY: fromCenter[1] + halfH + 0.12,
               blockPos: fromCenter,
-              config: { mass: 0.9, tension: 400, friction: 34, clamp: true },
+              config: springCfg(0.85, 440, 34),
             });
             if (latestOpIdRef.current !== opId) return;
+            soundFX.playCraneLatch();
           }
 
           // Step E (Part 1): Lower hook + attached block together in lockstep to gravity-settled `toCenter`
-          soundFX.playCraneWinch('down', 0.28);
+          soundFX.playCraneWinch('down', 0.26 * sfxScale);
           await next({
             hookX: toCenter[0],
             hookZ: toCenter[2],
             hookY: toCenter[1] + halfH + 0.12,
             blockPos: toCenter,
-            config: { mass: 1.35, tension: 340, friction: 36, clamp: true },
+            config: springCfg(1.25, 360, 36),
           });
           if (latestOpIdRef.current !== opId) return;
 
-          // Heavy structural landing thud & grapple release when block settles into place
+          // Heavy concrete landing thud, dust puff VFX & grapple unlatch
           soundFX.playCraneDropThud();
-          void mobileBridge.impactHeavy();
+          setLandingFx({
+            id: opId,
+            position: [toCenter[0], toCenter[1] - halfH, toCenter[2]],
+            radiusX: dims[0] * spacing * 0.72,
+            radiusZ: dims[2] * spacing * 0.72,
+          });
 
-          // Sync hook resting coordinates immediately on landing so subsequent rotations/moves never jump
+          // Sync hook resting coordinates immediately on landing so subsequent moves start seamlessly
           prevHookRef.current = {
             x: toCenter[0],
             z: toCenter[2],
@@ -3697,13 +3926,13 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
           onCraneTransferComplete?.();
 
           // Step E (Part 2): Detach block at `toCenter` and retract empty hook up to CRANE_REST_Y
-          soundFX.playCraneWinch('up', 0.24);
+          soundFX.playCraneWinch('up', 0.22 * sfxScale);
           await next({
             hookX: toCenter[0],
             hookZ: toCenter[2],
             hookY: CRANE_REST_Y,
             blockPos: toCenter,
-            config: { mass: 0.9, tension: 400, friction: 34, clamp: true },
+            config: springCfg(0.85, 440, 34),
           });
         },
       };
@@ -4333,6 +4562,12 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
             </mesh>
           )}
 
+        {/* Batch 4: Visible Glowing Sun Orb aligned with Morning East / Noon / Golden West light vector */}
+        <SolarSkyBeacon sunPosition={activeSunPos} sunPreset={sunPreset} />
+
+        {/* Batch 4: Concrete Dust Puff & Shockwave Ring on Crane Drop Landing */}
+        <LandingImpactFX fx={landingFx} />
+
         {/* Batch 2: 3D Blueprint Hint Hologram Ghost when player requests an architectural hint */}
         {activeHint && <BlueprintHintGhost hint={activeHint} spacing={spacing} />}
 
@@ -4356,6 +4591,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
                 animatedPosition={
                   isTransferredByCrane ? craneSpring.blockPos : staticWorldCenter
                 }
+                isSuspended={isTransferredByCrane}
                 selectedPieceId={selectedPieceId}
                 isSelected={selectedPieceId === piece.id}
                 isHovered={hoveredPieceId === piece.id}

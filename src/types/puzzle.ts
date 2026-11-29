@@ -61,17 +61,22 @@ export interface CameraPreset {
   zoom: number;
 }
 
-export type GlassThemeId = 'cyan' | 'quartz' | 'amber' | 'emerald';
+export type GlassThemeId = 'cyan' | 'quartz' | 'amber' | 'emerald' | 'obsidian';
 
 export interface GlassTheme {
   id: GlassThemeId;
   name: string;
+  description: string;
+  unlockStars: number;
   glassColor: string;
   attenuationColor: string;
   edgeColor: string;
   hoverEdgeColor: string;
   coreColor: string;
   swatchHex: string;
+  roughness: number;
+  metalness: number;
+  clearcoat: number;
 }
 
 export interface BlockState {
@@ -1364,42 +1369,77 @@ export const GLASS_THEMES: Record<GlassThemeId, GlassTheme> = {
   cyan: {
     id: 'cyan',
     name: 'Pre-Cast Concrete',
+    description: 'Brutalist architectural precast concrete with crisp slate joints.',
+    unlockStars: 0,
     glassColor: '#cbd5e1',
     attenuationColor: '#64748b',
     edgeColor: '#1e293b',
     hoverEdgeColor: '#0284c7',
     coreColor: '#38bdf8',
     swatchHex: '#cbd5e1',
+    roughness: 0.56,
+    metalness: 0.16,
+    clearcoat: 0.22,
   },
   quartz: {
     id: 'quartz',
-    name: 'Curtain Wall Glass',
+    name: 'Nordic Curtain Glass',
+    description: 'High-clarity glazed facade panels with cool marine reflections.',
+    unlockStars: 6,
     glassColor: '#93c5fd',
     attenuationColor: '#1d4ed8',
     edgeColor: '#1e3a8a',
     hoverEdgeColor: '#0f172a',
     coreColor: '#60a5fa',
-    swatchHex: '#93c5fd',
+    swatchHex: '#60a5fa',
+    roughness: 0.22,
+    metalness: 0.28,
+    clearcoat: 0.85,
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'Biophilic Patina',
+    description: 'Oxidized architectural copper & botanical sage facade finish.',
+    unlockStars: 15,
+    glassColor: '#6ee7b7',
+    attenuationColor: '#065f46',
+    edgeColor: '#064e3b',
+    hoverEdgeColor: '#0f172a',
+    coreColor: '#10b981',
+    swatchHex: '#34d399',
+    roughness: 0.42,
+    metalness: 0.34,
+    clearcoat: 0.45,
   },
   amber: {
     id: 'amber',
-    name: 'Weathering Corten Steel',
-    glassColor: '#d97757',
+    name: 'Corten Sunset Steel',
+    description: 'Weathered warm terracotta steel panels built for sunlit avenues.',
+    unlockStars: 24,
+    glassColor: '#e08b67',
     attenuationColor: '#9a3412',
     edgeColor: '#431407',
     hoverEdgeColor: '#0f172a',
     coreColor: '#f59e0b',
     swatchHex: '#d97757',
+    roughness: 0.62,
+    metalness: 0.44,
+    clearcoat: 0.18,
   },
-  emerald: {
-    id: 'emerald',
-    name: 'Anodized Patina',
-    glassColor: '#6b9080',
-    attenuationColor: '#065f46',
-    edgeColor: '#1f2937',
-    hoverEdgeColor: '#0f172a',
-    coreColor: '#10b981',
-    swatchHex: '#6b9080',
+  obsidian: {
+    id: 'obsidian',
+    name: 'Obsidian Gold Penthouse',
+    description: 'Prestige midnight basalt stone inlaid with brushed champagne brass.',
+    unlockStars: 36,
+    glassColor: '#1e293b',
+    attenuationColor: '#090d16',
+    edgeColor: '#f59e0b',
+    hoverEdgeColor: '#fde047',
+    coreColor: '#fbbf24',
+    swatchHex: '#1e293b',
+    roughness: 0.26,
+    metalness: 0.58,
+    clearcoat: 0.78,
   },
 };
 

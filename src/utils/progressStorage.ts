@@ -240,3 +240,108 @@ export function getArchitectRank(
     starsToNext: next ? Math.max(0, next.minStars - effectiveScore) : 0,
   };
 }
+
+const THEME_STORAGE_KEY = 'prismgrid_selected_theme_v1';
+const FAST_CRANE_STORAGE_KEY = 'prismgrid_fast_crane_v1';
+
+const VALID_THEME_IDS = new Set(['cyan', 'quartz', 'amber', 'emerald', 'obsidian']);
+
+export function loadSelectedTheme(): 'cyan' | 'quartz' | 'amber' | 'emerald' | 'obsidian' {
+  if (typeof window === 'undefined') return 'cyan';
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw && VALID_THEME_IDS.has(raw)) {
+      return raw as 'cyan' | 'quartz' | 'amber' | 'emerald' | 'obsidian';
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'cyan';
+}
+
+export function saveSelectedTheme(
+  themeId: 'cyan' | 'quartz' | 'amber' | 'emerald' | 'obsidian'
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, themeId);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export type CraneSpeedMode = 'cinematic' | 'brisk' | 'express';
+
+export interface AudioMixPrefs {
+  ambientEnabled: boolean;
+  craneSfxEnabled: boolean;
+  voiceEnabled: boolean;
+}
+
+const CRANE_SPEED_STORAGE_KEY = 'prismgrid_crane_speed_v2';
+const AUDIO_MIX_STORAGE_KEY = 'prismgrid_audio_mix_v1';
+
+const VALID_CRANE_SPEEDS = new Set<CraneSpeedMode>(['cinematic', 'brisk', 'express']);
+
+export function loadCraneSpeedMode(): CraneSpeedMode {
+  if (typeof window === 'undefined') return 'brisk';
+  try {
+    const raw = window.localStorage.getItem(CRANE_SPEED_STORAGE_KEY);
+    if (raw && VALID_CRANE_SPEEDS.has(raw as CraneSpeedMode)) {
+      return raw as CraneSpeedMode;
+    }
+    // Migrate legacy v1 boolean preference if present
+    const legacy = window.localStorage.getItem(FAST_CRANE_STORAGE_KEY);
+    if (legacy === '1') return 'express';
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'brisk';
+}
+
+export function saveCraneSpeedMode(mode: CraneSpeedMode): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(CRANE_SPEED_STORAGE_KEY, mode);
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadAudioMixPrefs(): AudioMixPrefs {
+  const defaults: AudioMixPrefs = {
+    ambientEnabled: true,
+    craneSfxEnabled: true,
+    voiceEnabled: true,
+  };
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(AUDIO_MIX_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<AudioMixPrefs>;
+    return {
+      ambientEnabled: parsed.ambientEnabled ?? true,
+      craneSfxEnabled: parsed.craneSfxEnabled ?? true,
+      voiceEnabled: parsed.voiceEnabled ?? true,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export function saveAudioMixPrefs(prefs: AudioMixPrefs): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(AUDIO_MIX_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadFastCrane(): boolean {
+  return loadCraneSpeedMode() === 'express';
+}
+
+export function saveFastCrane(enabled: boolean): void {
+  saveCraneSpeedMode(enabled ? 'express' : 'brisk');
+}

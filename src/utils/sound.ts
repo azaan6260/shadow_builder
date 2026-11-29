@@ -1,26 +1,51 @@
-// Zero-dependency Web Audio API Background Audio Manager & Mechanical Crane Synthesizer
+// Zero-dependency Web Audio API Industrial Crane Foley, Cityscape Ambience & Foreman Radio Manager
 // Provides:
 // 1. Ambient Cityscape Soundscape (distant traffic rumble, passing vehicle whooshes, melodic birds chirping)
-// 2. Mechanical Tower Crane Audio (slewing jib motor, hoist cable winch, heavy structural drop thud & grapple release)
-// 3. Tactile UI & 3-Axis Rotation Servo Feedback with global Mute / Unmute toggle
+// 2. Layered Mechanical Tower Crane Foley (steel grapple latch clunk, trolley-on-rail slew + hydraulic air-brake hiss,
+//    braided-cable hoist winch with damped ratchet, weighted concrete landing thud + debris grit)
+// 3. Optional Site Foreman Walkie-Talkie Radio Callouts (radio squelch chirp + throttled speech alerts)
+// 4. Independent channel toggles (City Ambience, Crane SFX, Foreman Radio Voices) + global Mute
 
 import { mobileBridge } from './capacitorBridge';
+import { AudioMixPrefs, loadAudioMixPrefs, saveAudioMixPrefs } from './progressStorage';
 
 type MuteListener = (muted: boolean) => void;
+type MixListener = (mix: AudioMixPrefs) => void;
+
+export type RadioCalloutEvent =
+  | 'pickup'
+  | 'vip-warning'
+  | 'shade-cooled'
+  | 'height-cap'
+  | 'level-clear'
+  | 'out-of-moves';
+
+const RADIO_LINES: Record<RadioCalloutEvent, string[]> = {
+  pickup: ['Hook latched.', 'Module secure.', 'Hoisting block.'],
+  'vip-warning': ['Watch the VIP balcony!', 'Gold VIP in shadow.'],
+  'shade-cooled': ['Shade-Seeker cooled.', 'Thermal balcony shaded.'],
+  'height-cap': ['Watch the zoning cap!'],
+  'level-clear': ['Site certified. Great build!', 'Right to Light approved!'],
+  'out-of-moves': ['Crane fuel empty.'],
+};
 
 class CityAudioManager {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
   private ambientGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
+  private whiteNoiseBuffer: AudioBuffer | null = null;
 
   private isAmbientRunning = false;
   private birdTimerId: number | null = null;
   private trafficNodes: AudioNode[] = [];
   private listeners = new Set<MuteListener>();
+  private mixListeners = new Set<MixListener>();
+  private lastRadioTimestamp = 0;
 
   public enabled = true;
   public isMuted = false;
+  public mixPrefs: AudioMixPrefs = loadAudioMixPrefs();
   private lifecycleBound = false;
 
   private bindLifecycleListeners(): void {
@@ -44,26 +69,31 @@ class CityAudioManager {
     });
   }
 
-  /**
-   * Immediately suspends the Web Audio context and halts timers when the app is closed or backgrounded
-   */
   public pauseForBackground(): void {
     this.stopBirdScheduler();
+    this.cancelSpeech();
     if (this.ctx && this.ctx.state === 'running') {
       this.ctx.suspend().catch(() => {});
     }
   }
 
-  /**
-   * Resumes audio when the app returns to the foreground (if not muted by the user)
-   */
   public resumeFromBackground(): void {
     if (this.isMuted) return;
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
-    if (this.isAmbientRunning) {
+    if (this.isAmbientRunning && this.mixPrefs.ambientEnabled) {
       this.startBirdScheduler();
+    }
+  }
+
+  private cancelSpeech(): void {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speech synthesis cancellation errors on restricted WebViews
+      }
     }
   }
 
@@ -82,11 +112,11 @@ class CityAudioManager {
         this.masterGain.connect(this.ctx.destination);
 
         this.ambientGain = this.ctx.createGain();
-        this.ambientGain.gain.value = 0.38;
+        this.ambientGain.gain.value = this.mixPrefs.ambientEnabled ? 0.36 : 0;
         this.ambientGain.connect(this.masterGain);
 
         this.sfxGain = this.ctx.createGain();
-        this.sfxGain.gain.value = 0.85;
+        this.sfxGain.gain.value = this.mixPrefs.craneSfxEnabled ? 0.9 : 0;
         this.sfxGain.connect(this.masterGain);
       }
     }
@@ -102,6 +132,20 @@ class CityAudioManager {
     return this.ctx;
   }
 
+  private getWhiteNoiseBuffer(ctx: AudioContext): AudioBuffer {
+    if (this.whiteNoiseBuffer && this.whiteNoiseBuffer.sampleRate === ctx.sampleRate) {
+      return this.whiteNoiseBuffer;
+    }
+    const length = Math.floor(ctx.sampleRate * 1.5);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    this.whiteNoiseBuffer = buffer;
+    return buffer;
+  }
+
   public subscribe(listener: MuteListener): () => void {
     this.listeners.add(listener);
     return () => {
@@ -109,8 +153,59 @@ class CityAudioManager {
     };
   }
 
+  public subscribeMix(listener: MixListener): () => void {
+    this.mixListeners.add(listener);
+    return () => {
+      this.mixListeners.delete(listener);
+    };
+  }
+
   private notifyListeners(): void {
     this.listeners.forEach((fn) => fn(this.isMuted));
+  }
+
+  private notifyMixListeners(): void {
+    const snapshot = { ...this.mixPrefs };
+    this.mixListeners.forEach((fn) => fn(snapshot));
+  }
+
+  public setMixPrefs(partial: Partial<AudioMixPrefs>): AudioMixPrefs {
+    this.mixPrefs = { ...this.mixPrefs, ...partial };
+    saveAudioMixPrefs(this.mixPrefs);
+
+    const ctx = this.getContext();
+    if (ctx) {
+      const now = ctx.currentTime;
+      if (this.ambientGain) {
+        this.ambientGain.gain.cancelScheduledValues(now);
+        this.ambientGain.gain.setTargetAtTime(
+          this.mixPrefs.ambientEnabled ? 0.36 : 0,
+          now,
+          0.05
+        );
+      }
+      if (this.sfxGain) {
+        this.sfxGain.gain.cancelScheduledValues(now);
+        this.sfxGain.gain.setTargetAtTime(
+          this.mixPrefs.craneSfxEnabled ? 0.9 : 0,
+          now,
+          0.03
+        );
+      }
+    }
+
+    if (!this.mixPrefs.ambientEnabled) {
+      this.stopBirdScheduler();
+    } else if (!this.isMuted) {
+      this.startAmbientCityscape();
+    }
+
+    if (!this.mixPrefs.voiceEnabled) {
+      this.cancelSpeech();
+    }
+
+    this.notifyMixListeners();
+    return { ...this.mixPrefs };
   }
 
   public setMuted(muted: boolean): void {
@@ -125,9 +220,12 @@ class CityAudioManager {
     }
 
     if (!muted) {
-      this.startAmbientCityscape();
+      if (this.mixPrefs.ambientEnabled) {
+        this.startAmbientCityscape();
+      }
     } else {
       this.stopBirdScheduler();
+      this.cancelSpeech();
     }
 
     this.notifyListeners();
@@ -138,26 +236,19 @@ class CityAudioManager {
     return this.isMuted;
   }
 
-  /**
-   * Called on first pointer/keyboard interaction to unlock Web Audio and start ambient city sounds
-   */
   public ensureAmbientStarted(): void {
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.ambientEnabled) return;
     this.startAmbientCityscape();
   }
 
-  /**
-   * Starts the continuous procedural distant traffic rumble, passing cars, and birds chirping
-   */
   public startAmbientCityscape(): void {
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.ambientEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.ambientGain) return;
 
     if (!this.isAmbientRunning) {
       this.isAmbientRunning = true;
 
-      // Build a 5-second seamless brown/pink noise buffer for urban traffic ambience
       const sampleRate = ctx.sampleRate;
       const bufferLength = sampleRate * 5;
       const noiseBuffer = ctx.createBuffer(1, bufferLength, sampleRate);
@@ -170,46 +261,44 @@ class CityAudioManager {
         output[i] *= 0.35;
       }
 
-      // 1. Distant City Traffic Bed (Low-pass filtered warm urban hum)
       const trafficSource = ctx.createBufferSource();
       trafficSource.buffer = noiseBuffer;
       trafficSource.loop = true;
 
       const lowpass = ctx.createBiquadFilter();
       lowpass.type = 'lowpass';
-      lowpass.frequency.value = 185;
+      lowpass.frequency.value = 175;
 
       const rumbleGain = ctx.createGain();
-      rumbleGain.gain.value = 0.24;
+      rumbleGain.gain.value = 0.22;
 
       trafficSource.connect(lowpass);
       lowpass.connect(rumbleGain);
       rumbleGain.connect(this.ambientGain);
       trafficSource.start();
 
-      // 2. Passing Boulevard Vehicles (Bandpass filter swept by a slow LFO)
       const whooshSource = ctx.createBufferSource();
       whooshSource.buffer = noiseBuffer;
       whooshSource.loop = true;
 
       const bandpass = ctx.createBiquadFilter();
       bandpass.type = 'bandpass';
-      bandpass.frequency.value = 340;
+      bandpass.frequency.value = 320;
       bandpass.Q.value = 1.6;
 
       const whooshGain = ctx.createGain();
-      whooshGain.gain.value = 0.09;
+      whooshGain.gain.value = 0.08;
 
       const lfo = ctx.createOscillator();
       lfo.type = 'sine';
-      lfo.frequency.value = 0.16; // ~6 second vehicle pass cycle
+      lfo.frequency.value = 0.16;
       const lfoFilterDepth = ctx.createGain();
-      lfoFilterDepth.gain.value = 140;
+      lfoFilterDepth.gain.value = 135;
       lfo.connect(lfoFilterDepth);
       lfoFilterDepth.connect(bandpass.frequency);
 
       const lfoAmpDepth = ctx.createGain();
-      lfoAmpDepth.gain.value = 0.055;
+      lfoAmpDepth.gain.value = 0.05;
       lfo.connect(lfoAmpDepth);
       lfoAmpDepth.connect(whooshGain.gain);
 
@@ -236,26 +325,26 @@ class CityAudioManager {
 
   private startBirdScheduler(): void {
     if (this.birdTimerId !== null || typeof window === 'undefined') return;
+    if (!this.mixPrefs.ambientEnabled) return;
 
     const scheduleNextChirp = () => {
-      const delayMs = 1800 + Math.random() * 2600;
+      const delayMs = 2200 + Math.random() * 2800;
       this.birdTimerId = window.setTimeout(() => {
         this.birdTimerId = null;
-        if (!this.isMuted) {
+        if (!this.isMuted && this.mixPrefs.ambientEnabled) {
           this.playBirdChirpCluster();
           scheduleNextChirp();
         }
       }, delayMs);
     };
 
-    // Play an initial gentle bird chirp shortly after unmuting
     this.birdTimerId = window.setTimeout(() => {
       this.birdTimerId = null;
-      if (!this.isMuted) {
+      if (!this.isMuted && this.mixPrefs.ambientEnabled) {
         this.playBirdChirpCluster();
         scheduleNextChirp();
       }
-    }, 600);
+    }, 800);
   }
 
   private stopBirdScheduler(): void {
@@ -265,11 +354,8 @@ class CityAudioManager {
     }
   }
 
-  /**
-   * Synthesizes a natural 2-to-4 syllable melodic bird tweet in the urban park trees / sky
-   */
   private playBirdChirpCluster(): void {
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.ambientEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.ambientGain) return;
 
@@ -294,7 +380,7 @@ class CityAudioManager {
       osc.frequency.exponentialRampToValueAtTime(f3, start + duration);
 
       gain.gain.setValueAtTime(0.0005, start);
-      gain.gain.linearRampToValueAtTime(0.042, start + duration * 0.25);
+      gain.gain.linearRampToValueAtTime(0.038, start + duration * 0.25);
       gain.gain.exponentialRampToValueAtTime(0.0005, start + duration);
 
       osc.connect(gain);
@@ -306,146 +392,323 @@ class CityAudioManager {
   }
 
   /**
-   * Mechanical Tower Crane Slewing Motor & Trolley Roll (Step A & Step D)
+   * Heavy Steel Grapple Clamp Latch Clunk when hook grabs a concrete building unit
    */
-  public playCraneSlew(durationSec = 0.34): void {
+  public playCraneLatch(): void {
     this.ensureAmbientStarted();
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.craneSfxEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.sfxGain) return;
 
     const now = ctx.currentTime;
-    const motorOsc = ctx.createOscillator();
-    const gearOsc = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
 
-    motorOsc.type = 'sawtooth';
-    gearOsc.type = 'triangle';
+    // Metallic iron clamp resonant strike (two inharmonic partials)
+    for (const [freq, decay, vol] of [
+      [410, 0.09, 0.09],
+      [965, 0.055, 0.055],
+    ] as const) {
+      const osc = ctx.createOscillator();
+      const bp = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.68, now + decay);
 
-    motorOsc.frequency.setValueAtTime(92, now);
-    motorOsc.frequency.linearRampToValueAtTime(128, now + durationSec * 0.35);
-    motorOsc.frequency.linearRampToValueAtTime(104, now + durationSec);
+      bp.type = 'bandpass';
+      bp.frequency.value = freq * 1.1;
+      bp.Q.value = 3.2;
 
-    gearOsc.frequency.setValueAtTime(184, now);
-    gearOsc.frequency.linearRampToValueAtTime(256, now + durationSec * 0.35);
-    gearOsc.frequency.linearRampToValueAtTime(208, now + durationSec);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0006, now + decay);
 
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(340, now);
+      osc.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + decay + 0.015);
+    }
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.075, now + 0.04);
-    gain.gain.setValueAtTime(0.065, now + Math.max(0.05, durationSec - 0.06));
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + durationSec);
-
-    motorOsc.connect(filter);
-    gearOsc.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.sfxGain);
-
-    motorOsc.start(now);
-    gearOsc.start(now);
-    motorOsc.stop(now + durationSec + 0.02);
-    gearOsc.stop(now + durationSec + 0.02);
+    // Short pneumatic lock burst
+    const noise = ctx.createBufferSource();
+    noise.buffer = this.getWhiteNoiseBuffer(ctx);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'bandpass';
+    hp.frequency.value = 1450;
+    hp.Q.value = 1.4;
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.001, now);
+    nGain.gain.linearRampToValueAtTime(0.06, now + 0.008);
+    nGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
+    noise.connect(hp);
+    hp.connect(nGain);
+    nGain.connect(this.sfxGain);
+    noise.start(now);
+    noise.stop(now + 0.075);
   }
 
   /**
-   * Mechanical Tower Crane Hoist Cable Winch (Step B lowering & Step C lifting)
+   * Layered Tower Crane Slewing Motor, Trolley-on-Rail Roll & Hydraulic Air-Brake Hiss
    */
-  public playCraneWinch(direction: 'down' | 'up', durationSec = 0.28): void {
+  public playCraneSlew(durationSec = 0.34): void {
     this.ensureAmbientStarted();
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.craneSfxEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.sfxGain) return;
 
+    const dur = Math.max(0.14, durationSec);
     const now = ctx.currentTime;
+
+    // 1. Deep induction slewing drive motor
+    const motorOsc = ctx.createOscillator();
+    const subOsc = ctx.createOscillator();
+    const motorFilter = ctx.createBiquadFilter();
+    const motorGain = ctx.createGain();
+
+    motorOsc.type = 'sawtooth';
+    subOsc.type = 'sine';
+
+    motorOsc.frequency.setValueAtTime(76, now);
+    motorOsc.frequency.linearRampToValueAtTime(112, now + dur * 0.35);
+    motorOsc.frequency.linearRampToValueAtTime(84, now + dur);
+
+    subOsc.frequency.setValueAtTime(52, now);
+    subOsc.frequency.linearRampToValueAtTime(68, now + dur * 0.4);
+    subOsc.frequency.linearRampToValueAtTime(50, now + dur);
+
+    motorFilter.type = 'lowpass';
+    motorFilter.frequency.setValueAtTime(240, now);
+    motorFilter.frequency.linearRampToValueAtTime(340, now + dur * 0.4);
+    motorFilter.frequency.linearRampToValueAtTime(190, now + dur);
+
+    motorGain.gain.setValueAtTime(0.001, now);
+    motorGain.gain.linearRampToValueAtTime(0.07, now + 0.035);
+    motorGain.gain.setValueAtTime(0.06, now + Math.max(0.04, dur - 0.05));
+    motorGain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    motorOsc.connect(motorFilter);
+    subOsc.connect(motorFilter);
+    motorFilter.connect(motorGain);
+    motorGain.connect(this.sfxGain);
+
+    motorOsc.start(now);
+    subOsc.start(now);
+    motorOsc.stop(now + dur + 0.02);
+    subOsc.stop(now + dur + 0.02);
+
+    // 2. Rolling steel trolley rail rumble + hydraulic air-brake hiss at the end
+    const railNoise = ctx.createBufferSource();
+    railNoise.buffer = this.getWhiteNoiseBuffer(ctx);
+    const railBp = ctx.createBiquadFilter();
+    railBp.type = 'bandpass';
+    railBp.frequency.setValueAtTime(380, now);
+    railBp.frequency.linearRampToValueAtTime(520, now + dur * 0.5);
+    railBp.frequency.linearRampToValueAtTime(1800, now + dur);
+    railBp.Q.value = 1.6;
+
+    const railGain = ctx.createGain();
+    railGain.gain.setValueAtTime(0.001, now);
+    railGain.gain.linearRampToValueAtTime(0.032, now + 0.04);
+    railGain.gain.setValueAtTime(0.028, now + Math.max(0.05, dur - 0.06));
+    // Air-brake "psshh" puff as trolley halts
+    railGain.gain.linearRampToValueAtTime(0.052, now + Math.max(0.06, dur - 0.03));
+    railGain.gain.exponentialRampToValueAtTime(0.0006, now + dur + 0.06);
+
+    railNoise.connect(railBp);
+    railBp.connect(railGain);
+    railGain.connect(this.sfxGain);
+    railNoise.start(now);
+    railNoise.stop(now + dur + 0.08);
+  }
+
+  /**
+   * Braided Steel Hoist Cable Winch & Damped Drum Ratchet (replacing raw square clicks)
+   */
+  public playCraneWinch(direction: 'down' | 'up', durationSec = 0.28): void {
+    this.ensureAmbientStarted();
+    if (this.isMuted || !this.mixPrefs.craneSfxEnabled) return;
+    const ctx = this.getContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const dur = Math.max(0.12, durationSec);
+    const now = ctx.currentTime;
+
+    // Smooth electric hoist cable hum
     const winchOsc = ctx.createOscillator();
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
     winchOsc.type = 'triangle';
-    const startFreq = direction === 'up' ? 145 : 235;
-    const endFreq = direction === 'up' ? 255 : 150;
+    const startFreq = direction === 'up' ? 128 : 210;
+    const endFreq = direction === 'up' ? 225 : 132;
 
     winchOsc.frequency.setValueAtTime(startFreq, now);
-    winchOsc.frequency.exponentialRampToValueAtTime(endFreq, now + durationSec);
+    winchOsc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
 
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(420, now);
-    filter.Q.value = 1.8;
+    filter.frequency.setValueAtTime(360, now);
+    filter.Q.value = 1.6;
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.085, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
     winchOsc.connect(filter);
     filter.connect(gain);
     gain.connect(this.sfxGain);
 
     winchOsc.start(now);
-    winchOsc.stop(now + durationSec + 0.02);
+    winchOsc.stop(now + dur + 0.02);
 
-    // Subtle mechanical cable drum ratchet clicks
-    const clicks = 4;
-    for (let i = 0; i < clicks; i++) {
-      const clickTime = now + (i * durationSec) / clicks;
-      const clickOsc = ctx.createOscillator();
-      const clickGain = ctx.createGain();
-      clickOsc.type = 'square';
-      clickOsc.frequency.setValueAtTime(direction === 'up' ? 680 + i * 45 : 620 - i * 35, clickTime);
-      clickGain.gain.setValueAtTime(0.022, clickTime);
-      clickGain.gain.exponentialRampToValueAtTime(0.0005, clickTime + 0.022);
-      clickOsc.connect(clickGain);
-      clickGain.connect(this.sfxGain);
-      clickOsc.start(clickTime);
-      clickOsc.stop(clickTime + 0.025);
+    // Filtered metallic cable-sheave ticks (organic, never buzzy)
+    const ticks = dur < 0.18 ? 2 : 3;
+    const noiseBuf = this.getWhiteNoiseBuffer(ctx);
+    for (let i = 0; i < ticks; i++) {
+      const tickTime = now + (i * dur) / ticks;
+      const tickNoise = ctx.createBufferSource();
+      tickNoise.buffer = noiseBuf;
+      const tickBp = ctx.createBiquadFilter();
+      tickBp.type = 'bandpass';
+      tickBp.frequency.value = direction === 'up' ? 1100 + i * 110 : 980 - i * 85;
+      tickBp.Q.value = 5.5;
+      const tickGain = ctx.createGain();
+      tickGain.gain.setValueAtTime(0.001, tickTime);
+      tickGain.gain.linearRampToValueAtTime(0.032, tickTime + 0.004);
+      tickGain.gain.exponentialRampToValueAtTime(0.0005, tickTime + 0.024);
+
+      tickNoise.connect(tickBp);
+      tickBp.connect(tickGain);
+      tickGain.connect(this.sfxGain);
+      tickNoise.start(tickTime);
+      tickNoise.stop(tickTime + 0.03);
     }
   }
 
   /**
-   * Heavy Structural Block Landing Thud & Grapple Unlatch (Step E)
+   * Weighted Concrete Slab Landing Thud, Dust Grit Crunch & Steel Grapple Release
    */
   public playCraneDropThud(): void {
     void mobileBridge.impactHeavy();
     this.ensureAmbientStarted();
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.craneSfxEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.sfxGain) return;
 
     const now = ctx.currentTime;
 
-    // 1. Deep structural concrete/steel impact thud
+    // 1. Deep weighted concrete-on-concrete low thud
     const subOsc = ctx.createOscillator();
     const subGain = ctx.createGain();
     subOsc.type = 'sine';
-    subOsc.frequency.setValueAtTime(98, now);
-    subOsc.frequency.exponentialRampToValueAtTime(34, now + 0.22);
+    subOsc.frequency.setValueAtTime(106, now);
+    subOsc.frequency.exponentialRampToValueAtTime(32, now + 0.24);
 
     subGain.gain.setValueAtTime(0.001, now);
-    subGain.gain.linearRampToValueAtTime(0.22, now + 0.012);
-    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    subGain.gain.linearRampToValueAtTime(0.26, now + 0.01);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
 
     subOsc.connect(subGain);
     subGain.connect(this.sfxGain);
     subOsc.start(now);
-    subOsc.stop(now + 0.25);
+    subOsc.stop(now + 0.27);
 
-    // 2. Metallic grapple hook unlatch clank
+    // 2. Concrete dust / masonry grit crunch burst on contact
+    const gritNoise = ctx.createBufferSource();
+    gritNoise.buffer = this.getWhiteNoiseBuffer(ctx);
+    const gritLp = ctx.createBiquadFilter();
+    gritLp.type = 'lowpass';
+    gritLp.frequency.setValueAtTime(920, now);
+    gritLp.frequency.exponentialRampToValueAtTime(220, now + 0.14);
+    const gritGain = ctx.createGain();
+    gritGain.gain.setValueAtTime(0.001, now);
+    gritGain.gain.linearRampToValueAtTime(0.11, now + 0.008);
+    gritGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.15);
+    gritNoise.connect(gritLp);
+    gritLp.connect(gritGain);
+    gritGain.connect(this.sfxGain);
+    gritNoise.start(now);
+    gritNoise.stop(now + 0.16);
+
+    // 3. Metallic grapple hook unlatch clank + air-release hiss
     const clankOsc = ctx.createOscillator();
     const clankGain = ctx.createGain();
     clankOsc.type = 'triangle';
-    clankOsc.frequency.setValueAtTime(540, now + 0.03);
-    clankOsc.frequency.exponentialRampToValueAtTime(290, now + 0.11);
+    clankOsc.frequency.setValueAtTime(520, now + 0.035);
+    clankOsc.frequency.exponentialRampToValueAtTime(260, now + 0.12);
 
-    clankGain.gain.setValueAtTime(0.001, now + 0.03);
-    clankGain.gain.linearRampToValueAtTime(0.075, now + 0.04);
-    clankGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
+    clankGain.gain.setValueAtTime(0.001, now + 0.035);
+    clankGain.gain.linearRampToValueAtTime(0.07, now + 0.045);
+    clankGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
 
     clankOsc.connect(clankGain);
     clankGain.connect(this.sfxGain);
-    clankOsc.start(now + 0.03);
-    clankOsc.stop(now + 0.13);
+    clankOsc.start(now + 0.035);
+    clankOsc.stop(now + 0.14);
+  }
+
+  /**
+   * Short Walkie-Talkie Radio Squelch Chirp + Optional Construction Foreman Voice Callout
+   */
+  public playRadioCallout(event: RadioCalloutEvent, probability = 1): void {
+    if (this.isMuted || !this.mixPrefs.voiceEnabled) return;
+    if (probability < 1 && Math.random() > probability) return;
+
+    const nowMs = Date.now();
+    const minCooldown = event === 'level-clear' || event === 'out-of-moves' ? 400 : 2800;
+    if (nowMs - this.lastRadioTimestamp < minCooldown) return;
+    this.lastRadioTimestamp = nowMs;
+
+    // 1. Authentic short walkie-talkie squelch beep (works on all platforms)
+    const ctx = this.getContext();
+    if (ctx && this.masterGain) {
+      const now = ctx.currentTime;
+      const squelchNoise = ctx.createBufferSource();
+      squelchNoise.buffer = this.getWhiteNoiseBuffer(ctx);
+      const sqBp = ctx.createBiquadFilter();
+      sqBp.type = 'bandpass';
+      sqBp.frequency.value = 2100;
+      sqBp.Q.value = 2.4;
+      const sqGain = ctx.createGain();
+      sqGain.gain.setValueAtTime(0.001, now);
+      sqGain.gain.linearRampToValueAtTime(0.045, now + 0.008);
+      sqGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.055);
+      squelchNoise.connect(sqBp);
+      sqBp.connect(sqGain);
+      sqGain.connect(this.masterGain);
+      squelchNoise.start(now);
+      squelchNoise.stop(now + 0.06);
+
+      const chirp = ctx.createOscillator();
+      const chirpGain = ctx.createGain();
+      chirp.type = 'sine';
+      const isAlert = event === 'vip-warning' || event === 'height-cap' || event === 'out-of-moves';
+      chirp.frequency.setValueAtTime(isAlert ? 980 : 1240, now + 0.02);
+      chirp.frequency.setValueAtTime(isAlert ? 780 : 1560, now + 0.065);
+      chirpGain.gain.setValueAtTime(0.001, now + 0.02);
+      chirpGain.gain.linearRampToValueAtTime(0.045, now + 0.028);
+      chirpGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.11);
+      chirp.connect(chirpGain);
+      chirpGain.connect(this.masterGain);
+      chirp.start(now + 0.02);
+      chirp.stop(now + 0.12);
+    }
+
+    // 2. Spoken Foreman Walkie-Talkie Callout via Web Speech API (if supported)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const lines = RADIO_LINES[event];
+        const line = lines[Math.floor(Math.random() * lines.length)];
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(line);
+        utter.lang = 'en-US';
+        utter.rate = 1.15;
+        utter.pitch = 0.88;
+        utter.volume = 0.65;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // Gracefully fall back to squelch chirp only
+      }
+    }
   }
 
   public playToggle(
@@ -454,7 +717,7 @@ class CityAudioManager {
   ): void {
     void mobileBridge.impactMedium();
     this.ensureAmbientStarted();
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.craneSfxEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.sfxGain) return;
 
@@ -480,7 +743,7 @@ class CityAudioManager {
     harmonic.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.12);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.09, now + 0.012);
+    gain.gain.linearRampToValueAtTime(0.085, now + 0.012);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
 
     osc.connect(gain);
@@ -496,7 +759,7 @@ class CityAudioManager {
   public playHover(): void {
     void mobileBridge.impactLight();
     this.ensureAmbientStarted();
-    if (this.isMuted) return;
+    if (this.isMuted || !this.mixPrefs.craneSfxEnabled) return;
     const ctx = this.getContext();
     if (!ctx || !this.sfxGain) return;
 
@@ -505,11 +768,11 @@ class CityAudioManager {
     const gain = ctx.createGain();
 
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(980, now);
-    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.035);
+    osc.frequency.setValueAtTime(920, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.035);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.025, now + 0.006);
+    gain.gain.linearRampToValueAtTime(0.025, now + 0.005);
     gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.04);
 
     osc.connect(gain);
@@ -524,27 +787,28 @@ class CityAudioManager {
     this.ensureAmbientStarted();
     if (this.isMuted) return;
     const ctx = this.getContext();
-    const sfxGain = this.sfxGain;
-    if (!ctx || !sfxGain) return;
+    if (!ctx || !this.masterGain) return;
 
-    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    const now = ctx.currentTime;
+
     notes.forEach((freq, idx) => {
-      const now = ctx.currentTime + idx * 0.085;
+      const start = now + idx * 0.075;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
 
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
 
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(0.12, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.11, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.65);
 
       osc.connect(gain);
-      gain.connect(sfxGain);
+      gain.connect(this.masterGain!);
 
-      osc.start(now);
-      osc.stop(now + 0.46);
+      osc.start(start);
+      osc.stop(start + 0.68);
     });
   }
 }

@@ -114,6 +114,9 @@ interface PuzzleStoreState {
   /** Batch 2: Active 3D Blueprint Hint & remaining free hints for this level */
   activeHint: BlueprintHint | null;
   hintsRemaining: number;
+  /** Batch 3: Per-attempt mastery flags for Pure Architect achievement */
+  usedUndoThisAttempt: boolean;
+  usedHintThisAttempt: boolean;
   /** Phase 17: Most recent crane transfer operation for sequencing the 3D Tower Crane */
   lastCraneTransfer: CraneTransferOp | null;
   /** Whether the Tower Crane is currently moving a block into position */
@@ -234,6 +237,8 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
     dailyDateKey: initialMeta.dailyDateKey,
     activeHint: null,
     hintsRemaining: HINTS_PER_LEVEL,
+    usedUndoThisAttempt: false,
+    usedHintThisAttempt: false,
     lastCraneTransfer: null,
     isCraneAnimating: false,
     targetShadow: getTargetShadow(initialPieces, initialMeta.sunPosition).targetShadow,
@@ -938,6 +943,8 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         dailyDateKey: meta.dailyDateKey,
         activeHint: null,
         hintsRemaining: HINTS_PER_LEVEL,
+        usedUndoThisAttempt: false,
+        usedHintThisAttempt: false,
         lastCraneTransfer: null,
         isCraneAnimating: false,
         targetShadow: getTargetShadow(fresh, meta.sunPosition).targetShadow,
@@ -989,6 +996,8 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         dailyDateKey: null,
         activeHint: null,
         hintsRemaining: HINTS_PER_LEVEL,
+        usedUndoThisAttempt: false,
+        usedHintThisAttempt: false,
         lastCraneTransfer: null,
         isCraneAnimating: false,
         targetShadow: getTargetShadow(fresh, meta.sunPosition).targetShadow,
@@ -1036,6 +1045,8 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         dailyDateKey: meta.dailyDateKey,
         activeHint: null,
         hintsRemaining: HINTS_PER_LEVEL,
+        usedUndoThisAttempt: false,
+        usedHintThisAttempt: false,
         lastCraneTransfer: null,
         isCraneAnimating: false,
         targetShadow: getTargetShadow(fresh, meta.sunPosition).targetShadow,
@@ -1077,6 +1088,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       set({
         activeHint: hint,
         hintsRemaining: Math.max(0, state.hintsRemaining - 1),
+        usedHintThisAttempt: true,
         selectedBlockId: hint.pieceId,
         selectedPieceId: hint.pieceId,
       });
@@ -1099,6 +1111,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
           pieces: lastSnapshot.pieces,
           blocks: lastSnapshot.blocks,
           activeHint: null,
+          usedUndoThisAttempt: true,
           lastCraneTransfer: null,
           isCraneAnimating: false,
           history: nextHistory,
