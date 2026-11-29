@@ -12,11 +12,16 @@ import {
   ArrowRight,
   ArrowUp,
   Award,
+  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
+  Flame,
   Grid,
+  HelpCircle,
+  Lightbulb,
+  Lock,
   Rotate3d,
   RotateCcw,
   Star,
@@ -31,6 +36,7 @@ import {
   CameraPresetId,
   GlassThemeId,
   PUZZLE_LEVELS,
+  SUN_PRESETS,
   checkWinCondition,
 } from './types/puzzle';
 import { CubeClusterScene } from './components/CubeClusterScene';
@@ -38,16 +44,26 @@ import { MobileGameControls } from './components/MobileGameControls';
 import { usePuzzleStore } from './store/usePuzzleStore';
 import { mobileBridge } from './utils/capacitorBridge';
 import {
+  formatDailyDateLabel,
+  getDailyChallengeLevel,
+  getTodayDateKey,
+} from './utils/dailyChallenge';
+import {
+  DailyChallengeProgress,
   LevelProgressMap,
   calculateStarRating,
+  getArchitectRank,
   getTotalEarnedStars,
+  loadDailyProgress,
   loadLevelProgress,
+  saveDailyCompletion,
   saveLevelCompletion,
 } from './utils/progressStorage';
 import { soundFX } from './utils/sound';
 
 export default function App() {
   const activeLevelId = usePuzzleStore((s) => s.activeLevelId);
+  const activeCustomLevel = usePuzzleStore((s) => s.activeCustomLevel);
   const pieces = usePuzzleStore((s) => s.pieces);
   const blocks = usePuzzleStore((s) => s.blocks);
   const windowCoordinates = usePuzzleStore((s) => s.windowCoordinates);
@@ -58,6 +74,12 @@ export default function App() {
   const shadeSeekerBalconies = usePuzzleStore((s) => s.shadeSeekerBalconies);
   const parMoves = usePuzzleStore((s) => s.parMoves);
   const maxMoves = usePuzzleStore((s) => s.maxMoves);
+  const sunPreset = usePuzzleStore((s) => s.sunPreset);
+  const sunPosition = usePuzzleStore((s) => s.sunPosition);
+  const isDailyMode = usePuzzleStore((s) => s.isDailyMode);
+  const dailyDateKey = usePuzzleStore((s) => s.dailyDateKey);
+  const activeHint = usePuzzleStore((s) => s.activeHint);
+  const hintsRemaining = usePuzzleStore((s) => s.hintsRemaining);
   const hasWon = usePuzzleStore((s) => s.hasWon);
   const setHasWon = usePuzzleStore((s) => s.setHasWon);
   const selectedBlockId = usePuzzleStore((s) => s.selectedBlockId);
@@ -75,12 +97,24 @@ export default function App() {
   const movePieceTo = usePuzzleStore((s) => s.movePieceTo);
   const resetLevel = usePuzzleStore((s) => s.resetLevel);
   const setLevel = usePuzzleStore((s) => s.setLevel);
+  const setCustomLevel = usePuzzleStore((s) => s.setCustomLevel);
+  const requestBlueprintHint = usePuzzleStore((s) => s.requestBlueprintHint);
+  const clearHint = usePuzzleStore((s) => s.clearHint);
   const undo = usePuzzleStore((s) => s.undo);
+
+  const todayDateKey = useMemo(() => getTodayDateKey(), []);
+  const dailyLevel = useMemo(() => getDailyChallengeLevel(todayDateKey), [todayDateKey]);
 
   const [modalDismissedForView, setModalDismissedForView] = useState<boolean>(false);
   const [levelDrawerOpen, setLevelDrawerOpen] = useState<boolean>(false);
+  const [drawerTab, setDrawerTab] = useState<'campaign' | 'daily'>('campaign');
+  const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
+  const [briefingDismissed, setBriefingDismissed] = useState<boolean>(false);
   const [showSunRays, setShowSunRays] = useState<boolean>(false);
   const [levelProgress, setLevelProgress] = useState<LevelProgressMap>(() => loadLevelProgress());
+  const [dailyProgress, setDailyProgress] = useState<DailyChallengeProgress>(() =>
+    loadDailyProgress(getTodayDateKey())
+  );
   const [themeId] = useState<GlassThemeId>('cyan');
   const [dragPlaneMode] = useState<'XY' | 'XZ'>('XY');
   const [activeCameraPreset, setActiveCameraPreset] = useState<CameraPresetId | null>('iso-ne');
@@ -119,13 +153,27 @@ export default function App() {
   }, []);
 
   const activeLevel = useMemo(
-    () => PUZZLE_LEVELS.find((l) => l.id === activeLevelId) ?? PUZZLE_LEVELS[0],
-    [activeLevelId]
+    () =>
+      activeCustomLevel && activeCustomLevel.id === activeLevelId
+        ? activeCustomLevel
+        : PUZZLE_LEVELS.find((l) => l.id === activeLevelId) ?? PUZZLE_LEVELS[0],
+    [activeCustomLevel, activeLevelId]
   );
 
   const activeSelectedId = selectedBlockId ?? selectedPieceId;
+  const sunConfig = SUN_PRESETS[sunPreset];
+  const lockedCoreCount = useMemo(() => pieces.filter((p) => p.isLocked).length, [pieces]);
 
-  // Evaluate Right to Light balcony roles (VIP, Shade-Seeker, Ditch Permit), Zoning Height Cap & 40° shadows
+  // Auto-show a sleek 1-line tactical briefing when switching to a level with special Batch 1/2 rules
+  useEffect(() => {
+    setBriefingDismissed(false);
+    const timer = window.setTimeout(() => {
+      setBriefingDismissed(true);
+    }, 5200);
+    return () => window.clearTimeout(timer);
+  }, [activeLevelId]);
+
+  // Evaluate Right to Light balcony roles (VIP, Shade-Seeker, Ditch Permit), Zoning Height Cap & Solar Shift shadows
   const winStatus = useMemo(
     () =>
       checkWinCondition(pieces, windowCoordinates, allowedFloorSet, {
@@ -133,6 +181,7 @@ export default function App() {
         maxAllowedShaded,
         vipBalconies,
         shadeSeekerBalconies,
+        sunPosition,
       }),
     [
       pieces,
@@ -142,10 +191,11 @@ export default function App() {
       maxAllowedShaded,
       vipBalconies,
       shadeSeekerBalconies,
+      sunPosition,
     ]
   );
 
-  // Synchronize store win flag directly with the unified Batch 1 analytical validator
+  // Synchronize store win flag directly with the unified analytical validator
   useEffect(() => {
     setHasWon(winStatus.isWin);
   }, [winStatus.isWin, setHasWon]);
@@ -166,6 +216,11 @@ export default function App() {
     [levelProgress]
   );
 
+  const architectRank = useMemo(
+    () => getArchitectRank(totalEarnedStars, dailyProgress.completedDates.length),
+    [totalEarnedStars, dailyProgress.completedDates.length]
+  );
+
   const movesRemaining = Math.max(0, maxMoves - movesCount);
   const isOutOfMoves = !hasWon && !isCraneAnimating && movesCount >= maxMoves;
 
@@ -179,13 +234,18 @@ export default function App() {
     }
   }, [isOutOfMoves]);
 
-  // Trigger celebration, star persistence, haptics, and score modal ONLY after the final crane drop finishes
+  // Trigger celebration, star/streak persistence, haptics, and score modal ONLY after the final crane drop finishes
   useEffect(() => {
     if (hasWon && !isCraneAnimating && solvedCelebratedRef.current !== activeLevel.id) {
       solvedCelebratedRef.current = activeLevel.id;
       setModalDismissedForView(false);
-      const updatedProgress = saveLevelCompletion(activeLevel.id, earnedStars, movesCount);
-      setLevelProgress(updatedProgress);
+      if (isDailyMode && dailyDateKey) {
+        const updatedDaily = saveDailyCompletion(dailyDateKey, earnedStars, movesCount);
+        setDailyProgress(updatedDaily);
+      } else {
+        const updatedProgress = saveLevelCompletion(activeLevel.id, earnedStars, movesCount);
+        setLevelProgress(updatedProgress);
+      }
       soundFX.playPuzzleSolved();
       void mobileBridge.notifySuccess();
       try {
@@ -201,7 +261,7 @@ export default function App() {
       solvedCelebratedRef.current = null;
       setModalDismissedForView(false);
     }
-  }, [hasWon, isCraneAnimating, activeLevel.id, earnedStars, movesCount]);
+  }, [hasWon, isCraneAnimating, activeLevel.id, isDailyMode, dailyDateKey, earnedStars, movesCount]);
 
   const handleSelectLevel = useCallback(
     (levelId: string) => {
@@ -214,21 +274,38 @@ export default function App() {
     [setLevel]
   );
 
+  const handleSelectDailyChallenge = useCallback(() => {
+    setCustomLevel(dailyLevel);
+    solvedCelebratedRef.current = null;
+    outOfMovesNotifiedRef.current = false;
+    setModalDismissedForView(false);
+    setLevelDrawerOpen(false);
+    void mobileBridge.impactLight();
+  }, [dailyLevel, setCustomLevel]);
+
   const handlePrevLevel = useCallback(() => {
+    if (isDailyMode) {
+      handleSelectLevel(PUZZLE_LEVELS[PUZZLE_LEVELS.length - 1].id);
+      return;
+    }
     const idx = PUZZLE_LEVELS.findIndex((l) => l.id === activeLevelId);
     const prev = PUZZLE_LEVELS[(idx - 1 + PUZZLE_LEVELS.length) % PUZZLE_LEVELS.length];
     handleSelectLevel(prev.id);
-  }, [activeLevelId, handleSelectLevel]);
+  }, [activeLevelId, isDailyMode, handleSelectLevel]);
 
   const handleNextLevel = useCallback(() => {
+    if (isDailyMode) {
+      handleSelectLevel(PUZZLE_LEVELS[0].id);
+      return;
+    }
     const idx = PUZZLE_LEVELS.findIndex((l) => l.id === activeLevelId);
     const next = PUZZLE_LEVELS[(idx + 1) % PUZZLE_LEVELS.length];
     handleSelectLevel(next.id);
-  }, [activeLevelId, handleSelectLevel]);
+  }, [activeLevelId, isDailyMode, handleSelectLevel]);
 
   const handleNudgeSelected = useCallback(
     (delta: [number, number, number]) => {
-      const targetId = selectedPieceId ?? pieces[0]?.id;
+      const targetId = selectedPieceId ?? pieces.find((p) => !p.isLocked)?.id;
       if (targetId) {
         nudgePiece(targetId, delta);
       }
@@ -238,8 +315,11 @@ export default function App() {
 
   const handleRotateAxis = useCallback(
     (axis: 'x' | 'y' | 'z') => {
-      if (!activeSelectedId && pieces.length > 0) {
-        selectPiece(pieces[0].id);
+      if (!activeSelectedId) {
+        const firstMovable = pieces.find((p) => !p.isLocked);
+        if (firstMovable) {
+          selectPiece(firstMovable.id);
+        }
       }
       rotateSelectedPiece(axis);
     },
@@ -250,6 +330,11 @@ export default function App() {
     setShowSunRays((prev) => !prev);
     void mobileBridge.impactLight();
   }, []);
+
+  const handleRequestHint = useCallback(() => {
+    if (hasWon || isOutOfMoves || hintsRemaining <= 0) return;
+    requestBlueprintHint();
+  }, [hasWon, isOutOfMoves, hintsRemaining, requestBlueprintHint]);
 
   // Keyboard shortcuts for desktop users (including X, Y, C / 1, 2, 3 for 3-axis rotation and V for Sun Rays)
   useEffect(() => {
@@ -297,6 +382,13 @@ export default function App() {
         soundFX.toggleMute();
       } else if (e.key === 'v' || e.key === 'V') {
         handleToggleSunRays();
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        handleRequestHint();
+      } else if (e.key === 'Escape') {
+        setGuideModalOpen(false);
+        setLevelDrawerOpen(false);
+        clearHint();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -306,11 +398,46 @@ export default function App() {
     handleRotateAxis,
     handleNudgeSelected,
     handleToggleSunRays,
+    handleRequestHint,
+    clearHint,
     undo,
     resetLevel,
   ]);
 
   const activeLevelRecord = levelProgress[activeLevel.id];
+  const todayDailyStars = dailyProgress.bestStarsByDate[todayDateKey] ?? 0;
+  const todayDailyBestMoves = dailyProgress.bestMovesByDate[todayDateKey];
+
+  const tacticalBriefingText = useMemo(() => {
+    const parts: string[] = [];
+    if (isDailyMode) {
+      parts.push(`Daily ${formatDailyDateLabel(dailyDateKey ?? todayDateKey)}`);
+    }
+    if (sunPreset !== 'noon') {
+      parts.push(sunConfig.label);
+    }
+    if (lockedCoreCount > 0) {
+      parts.push(`${lockedCoreCount} Anchored Core`);
+    }
+    if (shadeSeekerBalconies.length > 0) {
+      parts.push(
+        `Cool ${shadeSeekerBalconies.length} Shade-Seeker${shadeSeekerBalconies.length > 1 ? 's' : ''}`
+      );
+    }
+    if (maxAllowedShaded > 0) {
+      parts.push(`${maxAllowedShaded} Ditch Permit`);
+    }
+    return parts.join(' · ');
+  }, [
+    isDailyMode,
+    dailyDateKey,
+    todayDateKey,
+    sunPreset,
+    sunConfig.label,
+    lockedCoreCount,
+    shadeSeekerBalconies.length,
+    maxAllowedShaded,
+  ]);
 
   // Build concise, high-signal balcony status string & tone for desktop header and mobile status strip
   const balconyRuleStatus = useMemo(() => {
@@ -423,16 +550,27 @@ export default function App() {
             <button
               type="button"
               data-testid="level-selector-button"
-              onClick={() => setLevelDrawerOpen((prev) => !prev)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 font-semibold transition-all cursor-pointer whitespace-nowrap"
-              title="Browse all 20 architectural Right-to-Light levels"
+              onClick={() => {
+                setDrawerTab(isDailyMode ? 'daily' : 'campaign');
+                setLevelDrawerOpen((prev) => !prev);
+              }}
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg border font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                isDailyMode
+                  ? 'bg-amber-500/20 hover:bg-amber-500/30 border-amber-400/50 text-amber-200'
+                  : 'bg-sky-500/15 hover:bg-sky-500/25 border-sky-400/30 text-sky-300'
+              }`}
+              title="Browse Campaign Levels & Daily Architect Challenge"
             >
-              <Grid className="w-4 h-4 text-sky-400 shrink-0" />
+              {isDailyMode ? (
+                <Calendar className="w-4 h-4 text-amber-300 shrink-0" />
+              ) : (
+                <Grid className="w-4 h-4 text-sky-400 shrink-0" />
+              )}
               <span className="font-mono-tabular text-xs sm:text-sm font-bold">
-                Lvl {activeLevel.number}/{PUZZLE_LEVELS.length}
+                {isDailyMode ? 'DAILY' : `Lvl ${activeLevel.number}/${PUZZLE_LEVELS.length}`}
               </span>
-              <span className="hidden xl:inline text-slate-200 font-normal text-xs max-w-[155px] truncate">
-                — {activeLevel.title.replace(/^\d+\.\s*/, '')}
+              <span className="hidden xl:inline text-slate-200 font-normal text-xs max-w-[145px] truncate">
+                — {activeLevel.title.replace(/^\d+\.\s*/, '').replace(/^Daily:\s*/, '')}
               </span>
             </button>
 
@@ -475,13 +613,26 @@ export default function App() {
               ·
             </span>
             <span className={balconyRuleStatus.className}>{balconyRuleStatus.label}</span>
-            {maxAllowedShaded > 0 && winStatus.shadedRegularBalconies.length <= maxAllowedShaded && (
+            {sunPreset !== 'noon' && (
               <>
                 <span aria-hidden="true" className="text-slate-600 hidden lg:inline">
                   ·
                 </span>
                 <span
-                  className="hidden lg:inline text-amber-300/90 font-medium"
+                  className="hidden lg:inline text-amber-300 font-semibold"
+                  title={sunConfig.description}
+                >
+                  {sunConfig.shortLabel}
+                </span>
+              </>
+            )}
+            {maxAllowedShaded > 0 && winStatus.shadedRegularBalconies.length <= maxAllowedShaded && (
+              <>
+                <span aria-hidden="true" className="text-slate-600 hidden xl:inline">
+                  ·
+                </span>
+                <span
+                  className="hidden xl:inline text-amber-300/90 font-medium"
                   title="Permit allows ditching up to 1 regular non-VIP balcony"
                 >
                   Ditch {winStatus.shadedRegularBalconies.length}/{maxAllowedShaded}
@@ -581,6 +732,26 @@ export default function App() {
             ))}
           </div>
 
+          {/* Smart Blueprint Hint Solver Button (3 free hints per level) */}
+          <button
+            type="button"
+            data-testid="blueprint-hint-button"
+            onClick={handleRequestHint}
+            disabled={hintsRemaining <= 0 || hasWon || isOutOfMoves}
+            aria-label={`Blueprint Hint (${hintsRemaining} remaining)`}
+            className={`flex items-center justify-center gap-1 min-w-[38px] min-h-[38px] px-2 sm:px-2.5 py-2 rounded-xl text-xs font-mono-tabular font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+              hintsRemaining <= 0 || hasWon || isOutOfMoves
+                ? 'bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed'
+                : activeHint
+                ? 'bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-200 border-cyan-400/70 cursor-pointer'
+                : 'bg-slate-900 hover:bg-slate-800 text-cyan-300 border-cyan-500/40 cursor-pointer'
+            }`}
+            title="Show live 3D Blueprint Hint for next optimal move (Shortcut: H)"
+          >
+            <Lightbulb className="w-4 h-4 shrink-0" />
+            <span>{hintsRemaining}</span>
+          </button>
+
           {/* 40° Sun Rays Vision Toggle */}
           <button
             type="button"
@@ -599,12 +770,28 @@ export default function App() {
             <span className="hidden xl:inline">Rays</span>
           </button>
 
+          {/* Architectural Rules Field Manual (?) */}
+          <button
+            type="button"
+            data-testid="rules-guide-button"
+            onClick={() => setGuideModalOpen((prev) => !prev)}
+            aria-label="Open Architectural Rules Guide"
+            className={`flex items-center justify-center min-w-[38px] min-h-[38px] px-2 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              guideModalOpen
+                ? 'bg-sky-500/25 text-sky-200 border-sky-400/60'
+                : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700'
+            }`}
+            title="Architectural Field Manual & Rules"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             data-testid="mute-toggle-button"
             onClick={() => soundFX.toggleMute()}
             aria-label={isMuted ? 'Unmute City & Crane Audio' : 'Mute City & Crane Audio'}
-            className={`flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] px-2.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`hidden sm:flex items-center justify-center gap-1.5 min-w-[38px] min-h-[38px] px-2.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               isMuted
                 ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-700'
                 : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/50'
@@ -652,7 +839,7 @@ export default function App() {
       </header>
 
       {/* Mobile Slim Status Strip directly under Header (Clean unboxed status + Next Block action) */}
-      <div className="sm:hidden fixed top-13 left-0 right-0 z-10 flex items-center justify-between gap-2 px-3 py-1 bg-[#090d16]/85 backdrop-blur-sm border-b border-slate-800/80 text-[11px] font-mono-tabular pointer-events-auto">
+      <div className="sm:hidden fixed top-13 left-0 right-0 z-10 flex items-center justify-between gap-2 px-3 py-1 bg-[#090d16]/90 border-b border-slate-800/80 text-[11px] font-mono-tabular pointer-events-auto">
         <div className="flex items-center gap-1.5 whitespace-nowrap overflow-x-auto">
           <span className="text-slate-100 font-semibold">
             {winStatus.placedPiecesCount}/{winStatus.totalPieces}
@@ -673,6 +860,16 @@ export default function App() {
             ·
           </span>
           <span className={balconyRuleStatus.className}>{balconyRuleStatus.shortLabel}</span>
+          {sunPreset !== 'noon' && (
+            <>
+              <span className="text-slate-600" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-amber-300 font-semibold">
+                {sunPreset === 'morning' ? 'E-Sun' : 'W-Sun'}
+              </span>
+            </>
+          )}
           {maxAllowedShaded > 0 && winStatus.shadedRegularBalconies.length <= maxAllowedShaded && (
             <>
               <span className="text-slate-600" aria-hidden="true">
@@ -693,6 +890,42 @@ export default function App() {
         </button>
       </div>
 
+      {/* Non-Obstructive Top-Center Blueprint Hint Guidance OR Auto-Dismissing Level Briefing */}
+      {!hasWon && !isOutOfMoves && !levelDrawerOpen && !guideModalOpen && (
+        <div className="fixed top-[86px] sm:top-16 left-0 right-0 z-10 flex justify-center px-3 pointer-events-none">
+          {activeHint ? (
+            <div
+              data-testid="blueprint-hint-banner"
+              className="pointer-events-auto flex items-center gap-2 max-w-xl px-3.5 py-1.5 rounded-xl bg-[#090d16]/95 border border-cyan-400/60 shadow-lg text-xs text-cyan-100"
+            >
+              <Lightbulb className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+              <span className="truncate font-medium">{activeHint.reason}</span>
+              <button
+                type="button"
+                onClick={clearHint}
+                aria-label="Dismiss Blueprint Hint"
+                className="p-0.5 rounded text-slate-400 hover:text-white cursor-pointer shrink-0"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            !briefingDismissed &&
+            tacticalBriefingText.length > 0 && (
+              <button
+                type="button"
+                data-testid="tactical-briefing-banner"
+                onClick={() => setBriefingDismissed(true)}
+                className="pointer-events-auto flex items-center gap-2 max-w-xl px-3.5 py-1.5 rounded-xl bg-[#090d16]/90 border border-slate-700/80 shadow-md text-[11px] sm:text-xs font-mono-tabular text-amber-200 hover:border-slate-500 transition-colors cursor-pointer"
+                title="Click to dismiss briefing"
+              >
+                <span className="truncate">{tacticalBriefingText}</span>
+              </button>
+            )
+          )}
+        </div>
+      )}
+
       {/* Mobile Dual-Corner Round Controls: Bottom-Left Move Joystick & Bottom-Right Rotate Wheel */}
       <MobileGameControls
         hasSelectedBlock={Boolean(activeSelectedId) && !isOutOfMoves}
@@ -700,34 +933,43 @@ export default function App() {
         onRotate={handleRotateAxis}
       />
 
-      {/* 20-Level Selection Modal Drawer */}
+      {/* Campaign & Daily Challenge Drawer */}
       {levelDrawerOpen && (
         <div
           data-testid="level-drawer-modal"
           role="dialog"
           aria-modal="true"
-          aria-label="Select Level"
+          aria-label="Campaign and Daily Architect Challenge"
           className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-black/75 pointer-events-auto"
           onClick={() => setLevelDrawerOpen(false)}
         >
           <div
-            className="w-full max-w-3xl max-h-[85dvh] overflow-y-auto rounded-2xl bg-[#0f172a] border border-slate-700 shadow-2xl p-4 sm:p-6"
+            className="w-full max-w-3xl max-h-[86dvh] overflow-y-auto rounded-2xl bg-[#0f172a] border border-slate-700 shadow-2xl p-4 sm:p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-800">
+            <div className="flex items-start justify-between gap-3 pb-3 mb-4 border-b border-slate-800">
               <div>
-                <div className="flex items-center gap-2 text-[10px] sm:text-xs font-mono-tabular uppercase tracking-widest font-semibold">
-                  <span className="text-sky-400">Right to Light Campaign</span>
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-xs font-mono-tabular uppercase tracking-wider font-semibold">
+                  <span className="text-sky-400">{architectRank.title}</span>
                   <span aria-hidden="true" className="text-slate-600">
                     ·
                   </span>
                   <span className="inline-flex items-center gap-1 text-amber-300">
                     <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    {totalEarnedStars} / {PUZZLE_LEVELS.length * 3}
+                    {totalEarnedStars}/{PUZZLE_LEVELS.length * 3}
+                  </span>
+                  <span aria-hidden="true" className="text-slate-600">
+                    ·
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-orange-300">
+                    <Flame className="w-3.5 h-3.5 text-orange-400" />
+                    {dailyProgress.currentStreak}d Streak
                   </span>
                 </div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-white">
-                  Select Architectural Level (01 – {PUZZLE_LEVELS.length})
+                <h2 className="mt-0.5 font-display text-lg sm:text-xl font-bold text-white">
+                  {drawerTab === 'campaign'
+                    ? `Architectural Campaign (01 – ${PUZZLE_LEVELS.length})`
+                    : `Daily Architect Challenge`}
                 </h2>
               </div>
               <button
@@ -740,67 +982,295 @@ export default function App() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              {PUZZLE_LEVELS.map((lvl) => {
-                const isCurrent = lvl.id === activeLevelId;
-                const rec = levelProgress[lvl.id];
-                const bestStars = rec?.bestStars ?? 0;
-                const rulesSummary: string[] = [];
-                if ((lvl.vipBalconies?.length ?? 0) > 0) rulesSummary.push('VIP');
-                if ((lvl.shadeSeekerBalconies?.length ?? 0) > 0) rulesSummary.push('Shade');
-                const ditchQuota = lvl.maxAllowedShaded ?? 0;
-                if (ditchQuota > 0) rulesSummary.push(`${ditchQuota} Ditch`);
+            {/* Segmented Mode Tabs */}
+            <div className="flex items-center gap-2 mb-4">
+              <button
+                type="button"
+                data-testid="drawer-tab-campaign"
+                onClick={() => setDrawerTab('campaign')}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  drawerTab === 'campaign'
+                    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Grid className="w-3.5 h-3.5" />
+                <span>Campaign ({PUZZLE_LEVELS.length})</span>
+              </button>
+              <button
+                type="button"
+                data-testid="drawer-tab-daily"
+                onClick={() => setDrawerTab('daily')}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer whitespace-nowrap ${
+                  drawerTab === 'daily'
+                    ? 'bg-amber-500/20 border-amber-400 text-amber-200'
+                    : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Daily Challenge</span>
+                {todayDailyStars > 0 && (
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 ml-0.5" />
+                )}
+              </button>
+            </div>
 
-                return (
+            {drawerTab === 'campaign' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {PUZZLE_LEVELS.map((lvl) => {
+                  const isCurrent = !isDailyMode && lvl.id === activeLevelId;
+                  const rec = levelProgress[lvl.id];
+                  const bestStars = rec?.bestStars ?? 0;
+                  const lvlSun = lvl.sunPreset ?? 'noon';
+                  const hasCore = lvl.pieces.some((p) => p.isLocked);
+                  const rulesSummary: string[] = [];
+                  if (lvlSun !== 'noon') rulesSummary.push(SUN_PRESETS[lvlSun].shortLabel);
+                  if (hasCore) rulesSummary.push('Core');
+                  if ((lvl.vipBalconies?.length ?? 0) > 0) rulesSummary.push('VIP');
+                  if ((lvl.shadeSeekerBalconies?.length ?? 0) > 0) rulesSummary.push('Shade');
+                  const ditchQuota = lvl.maxAllowedShaded ?? 0;
+                  if (ditchQuota > 0) rulesSummary.push(`${ditchQuota} Ditch`);
+
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      data-testid={`select-level-${lvl.number}`}
+                      onClick={() => handleSelectLevel(lvl.id)}
+                      className={`flex flex-col items-start text-left p-3 rounded-xl border transition-all cursor-pointer ${
+                        isCurrent
+                          ? 'bg-sky-500/20 border-sky-400 text-white shadow-lg'
+                          : 'bg-slate-900/90 hover:bg-slate-800/90 border-slate-800 text-slate-300'
+                      }`}
+                    >
+                      <div className="w-full flex items-center justify-between gap-1 mb-1">
+                        <span className="font-mono-tabular text-xs font-bold text-sky-400">
+                          LVL {lvl.number}
+                        </span>
+                        <div className="flex items-center gap-0.5" aria-label={`${bestStars} of 3 stars`}>
+                          {[1, 2, 3].map((starIdx) => (
+                            <Star
+                              key={starIdx}
+                              className={`w-3 h-3 ${
+                                starIdx <= bestStars
+                                  ? 'fill-amber-400 text-amber-400'
+                                  : 'text-slate-700'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <div className="font-semibold text-xs text-white line-clamp-1">
+                        {lvl.title.replace(/^\d+\.\s*/, '')}
+                      </div>
+                      <div className="mt-1 font-mono-tabular text-[10px] text-slate-400">
+                        Cap {lvl.maxHeight ?? 5}F · Par {lvl.parMoves ?? 20} · {lvl.pieces.length} Blks
+                      </div>
+                      {rulesSummary.length > 0 && (
+                        <div className="mt-0.5 font-mono-tabular text-[10px] text-amber-300/90 line-clamp-1">
+                          {rulesSummary.join(' · ')}
+                        </div>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                data-testid="daily-challenge-panel"
+                className="rounded-2xl bg-[#090d16] border border-slate-800 p-4 sm:p-5"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+                  <div>
+                    <div className="font-mono-tabular text-[11px] uppercase tracking-wider text-amber-400 font-semibold">
+                      {formatDailyDateLabel(todayDateKey)} · Seeded Architectural Site
+                    </div>
+                    <h3 className="mt-0.5 font-display text-lg font-bold text-white">
+                      {dailyLevel.title}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {SUN_PRESETS[dailyLevel.sunPreset ?? 'noon'].description}
+                    </p>
+                  </div>
                   <button
-                    key={lvl.id}
                     type="button"
-                    data-testid={`select-level-${lvl.number}`}
-                    onClick={() => handleSelectLevel(lvl.id)}
-                    className={`flex flex-col items-start text-left p-3 rounded-xl border transition-all cursor-pointer ${
-                      isCurrent
-                        ? 'bg-sky-500/20 border-sky-400 text-white shadow-lg'
-                        : 'bg-slate-900/90 hover:bg-slate-800/90 border-slate-800 text-slate-300'
-                    }`}
+                    data-testid="play-daily-challenge-button"
+                    onClick={handleSelectDailyChallenge}
+                    className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 active:scale-95 transition-all cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <div className="w-full flex items-center justify-between gap-1 mb-1">
-                      <span className="font-mono-tabular text-xs font-bold text-sky-400">
-                        LVL {lvl.number}
-                      </span>
-                      <div className="flex items-center gap-0.5" aria-label={`${bestStars} of 3 stars`}>
-                        {[1, 2, 3].map((starIdx) => (
-                          <Star
-                            key={starIdx}
-                            className={`w-3 h-3 ${
-                              starIdx <= bestStars
-                                ? 'fill-amber-400 text-amber-400'
-                                : 'text-slate-700'
-                            }`}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="font-semibold text-xs text-white line-clamp-1">
-                      {lvl.title.replace(/^\d+\.\s*/, '')}
-                    </div>
-                    <div className="mt-1 font-mono-tabular text-[10px] text-slate-400">
-                      Cap {lvl.maxHeight ?? 5}F · Par {lvl.parMoves ?? 20} · {lvl.pieces.length} Blks
-                    </div>
-                    {rulesSummary.length > 0 && (
-                      <div className="mt-0.5 font-mono-tabular text-[10px] text-amber-300/90">
-                        {rulesSummary.join(' · ')}
-                      </div>
-                    )}
+                    <Calendar className="w-4 h-4" />
+                    <span>{todayDailyStars > 0 ? 'Replay Daily' : "Play Today's Challenge"}</span>
                   </button>
-                );
-              })}
+                </div>
+
+                {/* Daily Rules & Site Specs */}
+                <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono-tabular text-xs">
+                  <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="text-[10px] text-slate-400 uppercase">Solar Shift</div>
+                    <div className="mt-0.5 font-bold text-amber-300">
+                      {SUN_PRESETS[dailyLevel.sunPreset ?? 'noon'].shortLabel}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="text-[10px] text-slate-400 uppercase">Zoning / Par</div>
+                    <div className="mt-0.5 font-bold text-cyan-300">
+                      {dailyLevel.maxHeight ?? 5}F · Par {dailyLevel.parMoves ?? 18}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="text-[10px] text-slate-400 uppercase">Balcony Rules</div>
+                    <div className="mt-0.5 font-bold text-white">
+                      {dailyLevel.vipBalconies?.length ?? 0} VIP ·{' '}
+                      {dailyLevel.shadeSeekerBalconies?.length ?? 0} Shade
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <div className="text-[10px] text-slate-400 uppercase">Site Modifiers</div>
+                    <div className="mt-0.5 font-bold text-slate-200">
+                      {dailyLevel.pieces.some((p) => p.isLocked) ? 'Anchored Core' : 'Open Lot'}
+                      {(dailyLevel.maxAllowedShaded ?? 0) > 0
+                        ? ` · ${dailyLevel.maxAllowedShaded} Ditch`
+                        : ''}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Streak & Rank Career Progress */}
+                <div className="mt-4 pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs font-mono-tabular text-slate-300">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="inline-flex items-center gap-1 text-orange-300 font-semibold">
+                      <Flame className="w-3.5 h-3.5 text-orange-400" />
+                      Streak {dailyProgress.currentStreak}d
+                    </span>
+                    <span className="text-slate-600" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>Best {dailyProgress.bestStreak}d</span>
+                    <span className="text-slate-600" aria-hidden="true">
+                      ·
+                    </span>
+                    <span>Cleared {dailyProgress.completedDates.length}</span>
+                    {todayDailyStars > 0 && todayDailyBestMoves !== undefined && (
+                      <>
+                        <span className="text-slate-600" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-emerald-400 font-semibold">
+                          Today: {todayDailyStars}★ ({todayDailyBestMoves} moves)
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div className="text-sky-300">
+                    Rank: {architectRank.title}
+                    {architectRank.nextTitle
+                      ? ` (${architectRank.starsToNext} pts to ${architectRank.nextTitle})`
+                      : ' (Max Rank)'}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Architectural Field Manual (?) Rules Modal */}
+      {guideModalOpen && (
+        <div
+          data-testid="rules-guide-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Architectural Field Manual"
+          className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-5 bg-black/75 pointer-events-auto"
+          onClick={() => setGuideModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[85dvh] overflow-y-auto rounded-2xl bg-[#0f172a] border border-slate-700 shadow-2xl p-4 sm:p-6"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-800">
+              <div>
+                <div className="text-[10px] sm:text-xs font-mono-tabular uppercase tracking-widest text-sky-400 font-semibold">
+                  Right to Light Regulations
+                </div>
+                <h2 className="font-display text-lg sm:text-xl font-bold text-white">
+                  Architectural Field Manual
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGuideModalOpen(false)}
+                className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                aria-label="Close Field Manual"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-300">
+              <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
+                <div className="font-semibold text-amber-300 mb-1">Gold VIP Balconies</div>
+                <p className="text-slate-400 leading-relaxed">
+                  VIP suites with golden awnings have strict solar rights. Never cast a shadow on a
+                  Gold VIP balcony.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
+                <div className="font-semibold text-cyan-300 mb-1">Cool-Blue Shade-Seekers</div>
+                <p className="text-slate-400 leading-relaxed">
+                  Overheated balconies that must be deliberately shaded by a solid tower module to
+                  cool down.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
+                <div className="font-semibold text-orange-300 mb-1">Ditch-a-Balcony Permit</div>
+                <p className="text-slate-400 leading-relaxed">
+                  On tight lots with a 1 Ditch permit, you may sacrifice 1 regular (non-VIP)
+                  balcony to make your tower fit.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
+                <div className="font-semibold text-sky-300 mb-1">Zoning Height Cap</div>
+                <p className="text-slate-400 leading-relaxed">
+                  The glowing cyan ceiling marks the maximum height (4F–6F). No block may stack
+                  above the zoning cap.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
+                <div className="font-semibold text-amber-200 mb-1">Dynamic Solar Shifts</div>
+                <p className="text-slate-400 leading-relaxed">
+                  Morning East and Golden West levels angle the sun diagonally. Toggle Sun Rays (V)
+                  to trace exact light corridors.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
+                <div className="font-semibold text-slate-200 mb-1 flex items-center gap-1.5">
+                  <Lock className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Anchored Cores &amp; Pipe-Frames</span>
+                </div>
+                <p className="text-slate-400 leading-relaxed">
+                  Hazard-striped concrete cores are locked to the lot—build around or cantilever
+                  over them. Hollow Pipe-Frames let sunlight pass straight through.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-slate-400">
+              <span>Shortcuts: WASD/Arrows Move · X/Y/C Rotate · V Sun Rays · H Hint · Z Undo</span>
+              <button
+                type="button"
+                onClick={() => setGuideModalOpen(false)}
+                className="px-4 py-1.5 rounded-lg bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold cursor-pointer"
+              >
+                Got It
+              </button>
             </div>
           </div>
         </div>
       )}
 
       {/* Out of Crane Moves Modal */}
-      {isOutOfMoves && !levelDrawerOpen && (
+      {isOutOfMoves && !levelDrawerOpen && !guideModalOpen && (
         <div
           data-testid="out-of-moves-modal"
           role="dialog"
@@ -823,8 +1293,9 @@ export default function App() {
               Out of Crane Moves
             </h2>
             <p className="mt-1.5 text-xs sm:text-sm text-slate-300">
-              You used all {maxMoves} crane moves on Level {activeLevel.number}. Undo a step to
-              re-route your tower or retry cleanly for 3 stars.
+              You used all {maxMoves} crane moves on{' '}
+              {isDailyMode ? "today's Daily Challenge" : `Level ${activeLevel.number}`}. Undo a
+              step to re-route your tower or retry cleanly for 3 stars.
             </p>
 
             <div className="mt-4 flex items-center justify-center gap-3 font-mono-tabular text-xs text-slate-400">
@@ -907,13 +1378,15 @@ export default function App() {
             </div>
 
             <div className="text-[10px] sm:text-[11px] font-mono-tabular font-semibold uppercase tracking-widest text-emerald-400 mb-1">
-              Right to Light Certified
+              {isDailyMode
+                ? `Daily Challenge Certified · ${dailyProgress.currentStreak}d Streak`
+                : 'Right to Light Certified'}
             </div>
             <h2
               id="level-complete-title"
               className="font-display text-xl sm:text-2xl font-bold text-white tracking-tight"
             >
-              Level {activeLevel.number} Cleared
+              {isDailyMode ? 'Daily Challenge Cleared' : `Level ${activeLevel.number} Cleared`}
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-slate-300">{levelClearedSubtitle}</p>
 
@@ -939,11 +1412,18 @@ export default function App() {
               </div>
             </div>
 
-            {activeLevelRecord && (
-              <div className="mt-2.5 font-mono-tabular text-[11px] text-slate-400">
-                Best: {activeLevelRecord.bestStars}★ · {activeLevelRecord.bestMoves} Moves
-                {earnedStars < 3 ? ` · Beat ${parMoves} moves for 3★` : ' · Master Architect!'}
+            {isDailyMode ? (
+              <div className="mt-2.5 font-mono-tabular text-[11px] text-amber-300">
+                Streak: {dailyProgress.currentStreak}d (Best {dailyProgress.bestStreak}d) · Rank:{' '}
+                {architectRank.title}
               </div>
+            ) : (
+              activeLevelRecord && (
+                <div className="mt-2.5 font-mono-tabular text-[11px] text-slate-400">
+                  Best: {activeLevelRecord.bestStars}★ · {activeLevelRecord.bestMoves} Moves
+                  {earnedStars < 3 ? ` · Beat ${parMoves} moves for 3★` : ' · Master Architect!'}
+                </div>
+              )
             )}
 
             {/* Modal Actions */}
@@ -975,7 +1455,7 @@ export default function App() {
                 className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-950 bg-emerald-400 hover:bg-emerald-300 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Next Level</span>
+                <span>{isDailyMode ? 'Play Campaign' : 'Next Level'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -997,6 +1477,9 @@ export default function App() {
           shadeSeekerSet={winStatus.shadeSeekerSet}
           maxHeight={maxHeight}
           showSunRays={showSunRays}
+          sunPreset={sunPreset}
+          sunPosition={sunPosition}
+          activeHint={activeHint}
           wallStencils={winStatus.wallStencils}
           floorStencils={winStatus.floorStencils}
           lastCraneTransfer={lastCraneTransfer}

@@ -48,6 +48,8 @@ export interface WallPiece {
   wallSilhouette: SilhouetteProfile;
   /** 2D silhouette shape cast onto the Ground (XZ) */
   floorSilhouette: SilhouetteProfile;
+  /** Batch 2: Immovable pre-built structural concrete core anchored on the site */
+  isLocked?: boolean;
 }
 
 export type CameraPresetId = 'iso-ne' | 'iso-nw' | 'iso-se' | 'top' | 'front' | 'side';
@@ -207,7 +209,30 @@ export interface PuzzleLevel {
   parMoves?: number;
   /** Batch 1: Hard crane move limit */
   maxMoves?: number;
+  /** Batch 2: Solar azimuth preset controlling diagonal shadow direction & sky atmosphere */
+  sunPreset?: SunPreset;
+  /** Batch 2: Optional badge flag indicating a Daily Architect Challenge */
+  isDailyChallenge?: boolean;
+  /** Batch 2: YYYY-MM-DD key when this level is a Daily Challenge */
+  dailyDateKey?: string;
   pieces: Omit<WallPiece, 'position'>[];
+}
+
+export type SunPreset = 'noon' | 'morning' | 'afternoon';
+
+export interface SunPresetConfig {
+  id: SunPreset;
+  label: string;
+  shortLabel: string;
+  description: string;
+  lightPosition: [number, number, number];
+  skyColor: string;
+  fogColor: string;
+  sunColor: string;
+  sunIntensity: number;
+  ambientColor: string;
+  hemiSkyColor: string;
+  hemiGroundColor: string;
 }
 
 /**
@@ -216,6 +241,55 @@ export interface PuzzleLevel {
  * Horizontal distance = 12; Vertical height = 12 * tan(40°) ≈ 10.07
  */
 export const LIGHT_POSITION: [number, number, number] = [0, 10.07, 12];
+
+export const SUN_PRESETS: Record<SunPreset, SunPresetConfig> = {
+  noon: {
+    id: 'noon',
+    label: 'Noon South (40°)',
+    shortLabel: 'Noon',
+    description: '40° South sun casts shadows straight north toward the neighbor wall.',
+    lightPosition: [0, 10.07, 12],
+    skyColor: '#bae6fd',
+    fogColor: '#bae6fd',
+    sunColor: '#fffbeb',
+    sunIntensity: 2.35,
+    ambientColor: '#f8fafc',
+    hemiSkyColor: '#e0f2fe',
+    hemiGroundColor: '#cbd5e1',
+  },
+  morning: {
+    id: 'morning',
+    label: 'Morning East (Diagonal)',
+    shortLabel: 'Morning E',
+    description: 'East-angled morning sun casts diagonal shadows toward the West (-X).',
+    lightPosition: [5.4, 10.07, 12],
+    skyColor: '#dbeafe',
+    fogColor: '#dbeafe',
+    sunColor: '#fef9c3',
+    sunIntensity: 2.3,
+    ambientColor: '#eff6ff',
+    hemiSkyColor: '#dbeafe',
+    hemiGroundColor: '#cbd5e1',
+  },
+  afternoon: {
+    id: 'afternoon',
+    label: 'Golden West (Diagonal)',
+    shortLabel: 'Golden W',
+    description: 'West-angled golden-hour sun casts diagonal shadows toward the East (+X).',
+    lightPosition: [-5.4, 10.07, 12],
+    skyColor: '#fde68a',
+    fogColor: '#fed7aa',
+    sunColor: '#fde68a',
+    sunIntensity: 2.45,
+    ambientColor: '#fff7ed',
+    hemiSkyColor: '#fef3c7',
+    hemiGroundColor: '#d6d3d1',
+  },
+};
+
+export function getSunPosition(preset?: SunPreset): [number, number, number] {
+  return SUN_PRESETS[preset ?? 'noon'].lightPosition;
+}
 
 /** Grid Z coordinate of the protruding Neighboring Building balconies (just behind row z = -2) */
 export const BALCONY_GRID_Z = -2.75;
@@ -1013,11 +1087,13 @@ export interface WinCheckOptions {
   maxAllowedShaded?: number;
   vipBalconies?: Array<[number, number]>;
   shadeSeekerBalconies?: Array<[number, number]>;
+  sunPosition?: [number, number, number];
 }
 
 /**
- * Phase 16 + Batch 1: "Right to Light" Analytical Validator with Zoning Height Cap,
- * Gold VIP Balconies, Cool-Blue Shade-Seeker Balconies, and Permit Quota ("Ditch a Balcony").
+ * Phase 16 + Batch 1 & 2: "Right to Light" Analytical Validator with Zoning Height Cap,
+ * Gold VIP Balconies, Cool-Blue Shade-Seeker Balconies, Permit Quota ("Ditch a Balcony"),
+ * and Dynamic Solar Azimuth Shifts (Morning / Noon / Afternoon).
  */
 export function checkWinCondition(
   pieces: WallPiece[],
@@ -1027,6 +1103,7 @@ export function checkWinCondition(
 ): WinCheckResult {
   const maxHeight = options?.maxHeight ?? GRID_Y_MAX + 1;
   const maxAllowedShaded = options?.maxAllowedShaded ?? 0;
+  const sunPos = options?.sunPosition ?? LIGHT_POSITION;
   const vipBalconySet = new Set<string>(
     (options?.vipBalconies ?? []).map(([x, y]) => `${x}-${y}`)
   );
@@ -1075,7 +1152,7 @@ export function checkWinCondition(
 
   for (const [wx, wy] of windowCoordinates) {
     const key = `${wx}-${wy}`;
-    const isShaded = isBalconyShadedByBlocks(wx, wy, centralZoneBlocks, LIGHT_POSITION);
+    const isShaded = isBalconyShadedByBlocks(wx, wy, centralZoneBlocks, sunPos);
     const isVip = vipBalconySet.has(key);
     const isShadeSeeker = shadeSeekerSet.has(key);
 
@@ -1120,13 +1197,13 @@ export function checkWinCondition(
   }
   const allBlocksPlaced = unplacedPiecesCount === 0 && pieces.length > 0;
 
-  // Angled Floor Shadow Projection under 40° Sun
+  // Angled Floor Shadow Projection under active Solar Angle
   const { targetShadow, coords: targetShadowCoords } = getTargetShadow(
     pieces,
-    LIGHT_POSITION
+    sunPos
   );
   const { shadowSet: currentShadow, coords: currentShadowCoords } =
-    projectAngledShadow(centralZoneBlocks, LIGHT_POSITION);
+    projectAngledShadow(centralZoneBlocks, sunPos);
 
   let angledMatchedCount = 0;
   for (const key of targetShadow) {
@@ -1190,7 +1267,7 @@ export function checkWinCondition(
       windowCoordinates.some(([wx, wy]) => {
         const key = `${wx}-${wy}`;
         if (shadeSeekerSet.has(key)) return false;
-        return isBalconyShadedByBlocks(wx, wy, pieceBlocks, LIGHT_POSITION);
+        return isBalconyShadedByBlocks(wx, wy, pieceBlocks, sunPos);
       });
 
     if (inCentral && !blocksAnyProtectedBalcony && cy + h <= maxHeight) {
@@ -1421,41 +1498,144 @@ interface LevelRuleProfile {
   maxAllowedShaded: number;
   vipCount: number;
   shadeSeekerCount: number;
+  sunPreset: SunPreset;
+  lockCentralCore?: boolean;
 }
 
 /**
- * Curated Batch 1 Progression Curve across all 20 levels:
+ * Curated Batch 1 + Batch 2 Progression Curve across all 20 levels:
  * - Tight zoning height caps (4–6 blocks) eliminate trivial single-column chimney stacking.
  * - Gold VIP balconies can NEVER be shaded.
- * - Cool-Blue Shade-Seeker balconies MUST be deliberately shaded by routing a block into their 40° sunbeam.
- * - Permit Quota ("Ditch a Balcony") levels force choosing at most 1 non-VIP balcony to sacrifice while weaving through tight pads.
+ * - Cool-Blue Shade-Seeker balconies MUST be deliberately shaded by routing a block into their sunbeam.
+ * - Permit Quota ("Ditch a Balcony") levels force choosing at most 1 non-VIP balcony to sacrifice.
+ * - Batch 2 Solar Shifts (Morning East & Golden West) cast diagonal shadows across columns!
+ * - Batch 2 Anchored Concrete Cores sit immovable on select lots, forcing players to weave and cantilever around them.
  */
 const LEVEL_BATCH1_PROFILES: LevelRuleProfile[] = [
   // District 1: Downtown Basics (01-04)
-  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 2, shadeSeekerCount: 0 }, // 01: Zoning Cap + VIP Intro
-  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 2, shadeSeekerCount: 1 }, // 02: First Shade-Seeker Balcony
-  { maxHeight: 4, maxAllowedShaded: 1, vipCount: 3, shadeSeekerCount: 0 }, // 03: First Ditch-a-Balcony Permit
-  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 1 }, // 04: Low-Cap Weaving
-  // District 2: Midtown Weaving (05-10)
-  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 1 }, // 05
-  { maxHeight: 4, maxAllowedShaded: 1, vipCount: 4, shadeSeekerCount: 1 }, // 06: Shade-Seeker + Ditch Permit
-  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 1 }, // 07
-  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 2 }, // 08: Dual Shade-Seekers
-  { maxHeight: 5, maxAllowedShaded: 1, vipCount: 4, shadeSeekerCount: 1 }, // 09: Ditch Permit + VIP Gauntlet
-  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 2 }, // 10
+  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 2, shadeSeekerCount: 0, sunPreset: 'noon' }, // 01: Zoning Cap + VIP Intro
+  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 2, shadeSeekerCount: 1, sunPreset: 'noon' }, // 02: First Shade-Seeker Balcony
+  { maxHeight: 4, maxAllowedShaded: 1, vipCount: 3, shadeSeekerCount: 0, sunPreset: 'noon' }, // 03: First Ditch-a-Balcony Permit
+  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 1, sunPreset: 'noon' }, // 04: Low-Cap Weaving
+  // District 2: Midtown Solar Shifts (05-10)
+  { maxHeight: 4, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 1, sunPreset: 'morning' }, // 05: First Morning East Diagonal Sun!
+  { maxHeight: 4, maxAllowedShaded: 1, vipCount: 4, shadeSeekerCount: 1, sunPreset: 'noon' }, // 06: Shade-Seeker + Ditch Permit
+  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 1, sunPreset: 'noon', lockCentralCore: true }, // 07: First Anchored Core!
+  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 3, shadeSeekerCount: 2, sunPreset: 'afternoon' }, // 08: Golden West Sun + Dual Shade-Seekers
+  { maxHeight: 5, maxAllowedShaded: 1, vipCount: 4, shadeSeekerCount: 1, sunPreset: 'noon' }, // 09: Ditch Permit + VIP Gauntlet
+  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 2, sunPreset: 'morning', lockCentralCore: true }, // 10: Morning Sun + Anchored Core
   // District 3: Glass Gardens & Tight Permits (11-16)
-  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 1 }, // 11
-  { maxHeight: 5, maxAllowedShaded: 1, vipCount: 4, shadeSeekerCount: 1 }, // 12: Tight Ditch Permit
-  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 2 }, // 13
-  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 1 }, // 14
-  { maxHeight: 6, maxAllowedShaded: 1, vipCount: 5, shadeSeekerCount: 2 }, // 15: Dual Shade-Seekers + Ditch Permit
-  { maxHeight: 6, maxAllowedShaded: 0, vipCount: 5, shadeSeekerCount: 1 }, // 16
+  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 1, sunPreset: 'afternoon' }, // 11: Golden West Weaving
+  { maxHeight: 5, maxAllowedShaded: 1, vipCount: 4, shadeSeekerCount: 1, sunPreset: 'noon' }, // 12: Tight Ditch Permit
+  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 2, sunPreset: 'noon', lockCentralCore: true }, // 13: Anchored Core Dual Shade
+  { maxHeight: 5, maxAllowedShaded: 0, vipCount: 4, shadeSeekerCount: 1, sunPreset: 'morning' }, // 14: Morning Diagonal Slats
+  { maxHeight: 6, maxAllowedShaded: 1, vipCount: 5, shadeSeekerCount: 2, sunPreset: 'afternoon' }, // 15: Golden West + Dual Shade + Ditch Permit
+  { maxHeight: 6, maxAllowedShaded: 0, vipCount: 5, shadeSeekerCount: 1, sunPreset: 'noon', lockCentralCore: true }, // 16: Anchored Tower Core
   // District 4: Skyline Architect Mastery (17-20)
-  { maxHeight: 6, maxAllowedShaded: 0, vipCount: 5, shadeSeekerCount: 2 }, // 17
-  { maxHeight: 6, maxAllowedShaded: 1, vipCount: 5, shadeSeekerCount: 1 }, // 18: Expert Ditch Permit
-  { maxHeight: 6, maxAllowedShaded: 0, vipCount: 5, shadeSeekerCount: 2 }, // 19
-  { maxHeight: 6, maxAllowedShaded: 1, vipCount: 6, shadeSeekerCount: 2 }, // 20: Grand Arcology Finale
+  { maxHeight: 6, maxAllowedShaded: 0, vipCount: 5, shadeSeekerCount: 2, sunPreset: 'morning' }, // 17: Morning Skyline Mastery
+  { maxHeight: 6, maxAllowedShaded: 1, vipCount: 5, shadeSeekerCount: 1, sunPreset: 'afternoon', lockCentralCore: true }, // 18: Golden West + Anchored Core + Ditch
+  { maxHeight: 6, maxAllowedShaded: 0, vipCount: 5, shadeSeekerCount: 2, sunPreset: 'afternoon' }, // 19: Golden Hour Twin Shade
+  { maxHeight: 6, maxAllowedShaded: 1, vipCount: 6, shadeSeekerCount: 2, sunPreset: 'morning', lockCentralCore: true }, // 20: Grand Arcology Finale
 ];
+
+/**
+ * Assigns cleanly targetable Cool-Blue Shade-Seeker balconies and active Gold VIP balconies
+ * for a given level geometry, zoning cap, ditch permit, and active solar angle.
+ * Optional `seedOffset` rotates candidates deterministically for Daily Architect Challenges.
+ */
+export function assignBalconyRolesForSun(
+  windowCoordinates: Array<[number, number]>,
+  allowedFloorCells: Array<[number, number]>,
+  maxHeight: number,
+  maxAllowedShaded: number,
+  vipCount: number,
+  shadeSeekerCount: number,
+  sunPosition: [number, number, number],
+  seedOffset = 0
+): {
+  vipBalconies: Array<[number, number]>;
+  shadeSeekerBalconies: Array<[number, number]>;
+} {
+  const balconyShadeInfo = windowCoordinates.map(([wx, wy]) => {
+    let bestCollateral = Infinity;
+    let canShade = false;
+    for (const [fx, fz] of allowedFloorCells) {
+      for (let y = 0; y < maxHeight; y++) {
+        const probe: BlockState[] = [
+          { id: 'probe', pieceId: 'probe', shape: 'cube', x: fx, y, z: fz, visible: true },
+        ];
+        if (!isBalconyShadedByBlocks(wx, wy, probe, sunPosition)) continue;
+        canShade = true;
+        let collateral = 0;
+        for (const [ox, oy] of windowCoordinates) {
+          if (ox === wx && oy === wy) continue;
+          if (isBalconyShadedByBlocks(ox, oy, probe, sunPosition)) {
+            collateral++;
+          }
+        }
+        if (collateral < bestCollateral) {
+          bestCollateral = collateral;
+        }
+      }
+    }
+    return { coord: [wx, wy] as [number, number], canShade, bestCollateral };
+  });
+
+  const targetableForShade = balconyShadeInfo
+    .filter((b) => b.canShade && b.bestCollateral <= 1)
+    .sort((a, b) => a.bestCollateral - b.bestCollateral || a.coord[1] - b.coord[1]);
+
+  // Deterministically rotate within equal-quality buckets when seedOffset > 0 (Daily Challenges)
+  const rotatedTargetable =
+    seedOffset > 0 && targetableForShade.length > 1
+      ? [
+          ...targetableForShade.slice(seedOffset % targetableForShade.length),
+          ...targetableForShade.slice(0, seedOffset % targetableForShade.length),
+        ]
+      : targetableForShade;
+
+  const shadeSeekerBalconies: Array<[number, number]> = [];
+  const usedKeys = new Set<string>();
+  for (const candidate of rotatedTargetable) {
+    if (shadeSeekerBalconies.length >= shadeSeekerCount) break;
+    const key = `${candidate.coord[0]}-${candidate.coord[1]}`;
+    if (
+      shadeSeekerBalconies.length > 0 &&
+      shadeSeekerBalconies.some(([sx]) => sx === candidate.coord[0]) &&
+      rotatedTargetable.length > shadeSeekerCount
+    ) {
+      continue;
+    }
+    shadeSeekerBalconies.push(candidate.coord);
+    usedKeys.add(key);
+  }
+
+  const remainingForVip = balconyShadeInfo
+    .filter((b) => !usedKeys.has(`${b.coord[0]}-${b.coord[1]}`))
+    .sort((a, b) => Number(b.canShade) - Number(a.canShade) || b.coord[1] - a.coord[1]);
+
+  const rotatedVipPool =
+    seedOffset > 0 && remainingForVip.length > 1
+      ? [
+          ...remainingForVip.slice(seedOffset % remainingForVip.length),
+          ...remainingForVip.slice(0, seedOffset % remainingForVip.length),
+        ]
+      : remainingForVip;
+
+  const vipBalconies: Array<[number, number]> = [];
+  for (const candidate of rotatedVipPool) {
+    if (vipBalconies.length >= vipCount) break;
+    const remainingRegularAfter =
+      windowCoordinates.length -
+      shadeSeekerBalconies.length -
+      (vipBalconies.length + 1);
+    if (maxAllowedShaded > 0 && remainingRegularAfter < 2) break;
+    vipBalconies.push(candidate.coord);
+    usedKeys.add(`${candidate.coord[0]}-${candidate.coord[1]}`);
+  }
+
+  return { vipBalconies, shadeSeekerBalconies };
+}
 
 function enrichLevelsWithHalfHeightBlocks(baseLevels: PuzzleLevel[]): PuzzleLevel[] {
   return baseLevels.map((lvl, idx) => {
@@ -1482,81 +1662,87 @@ function enrichLevelsWithHalfHeightBlocks(baseLevels: PuzzleLevel[]): PuzzleLeve
     const profile =
       LEVEL_BATCH1_PROFILES[idx] ??
       LEVEL_BATCH1_PROFILES[LEVEL_BATCH1_PROFILES.length - 1];
+    const sunPosition = getSunPosition(profile.sunPreset);
 
-    // Identify balconies that can be cleanly shaded by a valid ground-supported cell under maxHeight
-    // WITHOUT forcing collateral shadow onto unrelated balconies
-    const balconyShadeInfo = lvl.windowCoordinates.map(([wx, wy]) => {
-      let bestCollateral = Infinity;
-      let canShade = false;
-      for (const [fx, fz] of lvl.allowedFloorCells) {
-        for (let y = 0; y < profile.maxHeight; y++) {
-          const probe: BlockState[] = [
-            { id: 'probe', pieceId: 'probe', shape: 'cube', x: fx, y, z: fz, visible: true },
-          ];
-          if (!isBalconyShadedByBlocks(wx, wy, probe, LIGHT_POSITION)) continue;
-          canShade = true;
-          let collateral = 0;
-          for (const [ox, oy] of lvl.windowCoordinates) {
-            if (ox === wx && oy === wy) continue;
-            if (isBalconyShadedByBlocks(ox, oy, probe, LIGHT_POSITION)) {
-              collateral++;
+    const { vipBalconies, shadeSeekerBalconies } = assignBalconyRolesForSun(
+      lvl.windowCoordinates,
+      lvl.allowedFloorCells,
+      profile.maxHeight,
+      profile.maxAllowedShaded,
+      profile.vipCount,
+      profile.shadeSeekerCount,
+      sunPosition
+    );
+
+    // Batch 2: Optionally anchor 1 ground-level central solid block as an immovable Concrete Core
+    // Guaranteed to sit strictly on allowedFloorCells, under maxHeight, and never shade a VIP or exceed ditch quota!
+    const allowedSet = new Set(lvl.allowedFloorCells.map(([fx, fz]) => `${fx},${fz}`));
+    const vipKeySet = new Set(vipBalconies.map(([vx, vy]) => `${vx}-${vy}`));
+    const shadeKeySet = new Set(shadeSeekerBalconies.map(([sx, sy]) => `${sx}-${sy}`));
+    let lockedPieceId: string | null = null;
+
+    if (profile.lockCentralCore) {
+      const centralGroundCandidates = allPieces.filter((p) => {
+        if (!doesShapeBlockSun(p.shape)) return false;
+        if (p.initialPosition[1] !== 0) return false;
+        if (p.initialPosition[2] < GRID_Z_MIN || p.initialPosition[2] + p.dims[2] - 1 > GRID_Z_MAX) {
+          return false;
+        }
+        if (p.initialPosition[1] + p.dims[1] > profile.maxHeight) return false;
+        // Verify all footprint cells sit on allowedFloorCells
+        for (let dx = 0; dx < p.dims[0]; dx++) {
+          for (let dz = 0; dz < p.dims[2]; dz++) {
+            if (!allowedSet.has(`${p.initialPosition[0] + dx},${p.initialPosition[2] + dz}`)) {
+              return false;
             }
           }
-          if (collateral < bestCollateral) {
-            bestCollateral = collateral;
+        }
+        // Verify it doesn't shade any VIP or regular balcony on its own
+        const probeBlocks = deriveBlocksFromPieces([
+          { ...p, position: p.initialPosition },
+        ]);
+        for (const [wx, wy] of lvl.windowCoordinates) {
+          const key = `${wx}-${wy}`;
+          if (isBalconyShadedByBlocks(wx, wy, probeBlocks, sunPosition)) {
+            if (vipKeySet.has(key) || !shadeKeySet.has(key)) {
+              return false;
+            }
           }
         }
-      }
-      return { coord: [wx, wy] as [number, number], canShade, bestCollateral };
-    });
+        return true;
+      });
 
-    // Pick Cool-Blue Shade-Seeker balconies from cleanly targetable balconies (prefer 0 collateral!)
-    const targetableForShade = balconyShadeInfo
-      .filter((b) => b.canShade && b.bestCollateral <= 1)
-      .sort((a, b) => a.bestCollateral - b.bestCollateral || a.coord[1] - b.coord[1]);
-
-    const shadeSeekerBalconies: Array<[number, number]> = [];
-    const usedKeys = new Set<string>();
-    for (const candidate of targetableForShade) {
-      if (shadeSeekerBalconies.length >= profile.shadeSeekerCount) break;
-      const key = `${candidate.coord[0]}-${candidate.coord[1]}`;
-      // Spread shade-seekers across distinct columns when picking 2
-      if (
-        shadeSeekerBalconies.length > 0 &&
-        shadeSeekerBalconies.some(([sx]) => sx === candidate.coord[0]) &&
-        targetableForShade.length > profile.shadeSeekerCount
-      ) {
-        continue;
+      // Prefer a compact 1×1×1 or 1×2×1 core piece
+      centralGroundCandidates.sort(
+        (a, b) => a.dims[0] * a.dims[2] - b.dims[0] * b.dims[2]
+      );
+      if (centralGroundCandidates.length > 0) {
+        lockedPieceId = centralGroundCandidates[0].id;
       }
-      shadeSeekerBalconies.push(candidate.coord);
-      usedKeys.add(key);
     }
 
-    // Pick Gold VIP balconies from remaining balconies (prefer active shadeable columns so VIP protection matters!)
-    const remainingForVip = balconyShadeInfo
-      .filter((b) => !usedKeys.has(`${b.coord[0]}-${b.coord[1]}`))
-      .sort((a, b) => Number(b.canShade) - Number(a.canShade) || b.coord[1] - a.coord[1]);
-
-    const vipBalconies: Array<[number, number]> = [];
-    for (const candidate of remainingForVip) {
-      if (vipBalconies.length >= profile.vipCount) break;
-      // Leave at least 2 regular balconies on ditch-permit levels so the player has a real choice of which balcony to ditch
-      const remainingRegularAfter =
-        lvl.windowCoordinates.length -
-        shadeSeekerBalconies.length -
-        (vipBalconies.length + 1);
-      if (profile.maxAllowedShaded > 0 && remainingRegularAfter < 2) break;
-      vipBalconies.push(candidate.coord);
-      usedKeys.add(`${candidate.coord[0]}-${candidate.coord[1]}`);
-    }
+    const finalPieces = allPieces.map((p) =>
+      p.id === lockedPieceId
+        ? {
+            ...p,
+            name: 'Anchored Concrete Core (Fixed)',
+            accentColor: '#94a3b8',
+            isLocked: true,
+          }
+        : p
+    );
 
     // Calibrate tight, competitive Par Moves & Hard Crane Move Budget
-    const stagingCount = allPieces.filter(
+    const movablePieces = finalPieces.filter((p) => !p.isLocked);
+    const stagingCount = movablePieces.filter(
       (p) => p.initialPosition[2] >= STAGING_Z_MIN
     ).length;
-    const relocatedCentralCount = allPieces.length - stagingCount;
+    const relocatedCentralCount = movablePieces.length - stagingCount;
     const parMoves =
-      stagingCount + Math.ceil(relocatedCentralCount * 0.75) + 4 + (profile.shadeSeekerCount > 0 ? 1 : 0);
+      stagingCount +
+      Math.ceil(relocatedCentralCount * 0.75) +
+      4 +
+      (profile.shadeSeekerCount > 0 ? 1 : 0);
     const maxMoves = parMoves + 12;
 
     return {
@@ -1565,10 +1751,11 @@ function enrichLevelsWithHalfHeightBlocks(baseLevels: PuzzleLevel[]): PuzzleLeve
       maxAllowedShaded: profile.maxAllowedShaded,
       vipBalconies,
       shadeSeekerBalconies,
+      sunPreset: profile.sunPreset,
       parMoves,
       maxMoves,
-      subtitle: `${lvl.subtitle.replace(/\b\d+\s+(?:skyscraper\s+|modular\s+|structural\s+|arcology\s+)?(?:modules|blocks|units)\b/i, `${allPieces.length} half-story modules`)}`,
-      pieces: allPieces,
+      subtitle: `${lvl.subtitle.replace(/\b\d+\s+(?:skyscraper\s+|modular\s+|structural\s+|arcology\s+)?(?:modules|blocks|units)\b/i, `${finalPieces.length} half-story modules`)}`,
+      pieces: finalPieces,
     };
   });
 }

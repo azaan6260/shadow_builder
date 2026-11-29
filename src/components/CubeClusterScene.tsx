@@ -26,8 +26,10 @@ import {
   GRID_Z_MIN,
   LIGHT_POSITION,
   STAGING_Z_COORDS,
+  SUN_PRESETS,
   ShapeKind,
   StencilElement,
+  SunPreset,
   WallPiece,
   deriveBlocksFromPieces,
   doesShapeBlockSun,
@@ -37,6 +39,7 @@ import {
   resolveBestPlacementAnchor,
 } from '../types/puzzle';
 import type { CraneTransferOp } from '../store/usePuzzleStore';
+import type { BlueprintHint } from '../utils/hintSolver';
 import { soundFX } from '../utils/sound';
 import { mobileBridge } from '../utils/capacitorBridge';
 
@@ -1262,6 +1265,7 @@ export interface ShapeMeshProps {
   spacing: number;
   isSelected: boolean;
   isHovered: boolean;
+  isLocked?: boolean;
   theme: GlassTheme;
   outerEdgeColor: string;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
@@ -1277,6 +1281,7 @@ export function ShapeMesh({
   spacing,
   isSelected,
   isHovered,
+  isLocked = false,
   theme,
   outerEdgeColor,
   onClick,
@@ -1428,14 +1433,26 @@ export function ShapeMesh({
 
           {/* Modular Skyscraper Unit Material (Pre-Cast Concrete / Curtain Glass / Steel Framing) */}
           <meshPhysicalMaterial
-            color={isSelected ? '#7dd3fc' : theme.glassColor}
-            roughness={0.5}
-            clearcoat={0.28}
+            color={
+              isLocked
+                ? '#334155'
+                : isSelected
+                ? '#7dd3fc'
+                : theme.glassColor
+            }
+            roughness={isLocked ? 0.78 : 0.5}
+            clearcoat={isLocked ? 0.08 : 0.28}
             clearcoatRoughness={0.22}
-            metalness={0.2}
-            reflectivity={0.5}
-            emissive={isSelected ? '#0284c7' : '#000000'}
-            emissiveIntensity={isSelected ? 0.2 : 0}
+            metalness={isLocked ? 0.38 : 0.2}
+            reflectivity={isLocked ? 0.25 : 0.5}
+            emissive={
+              isLocked
+                ? '#78350f'
+                : isSelected
+                ? '#0284c7'
+                : '#000000'
+            }
+            emissiveIntensity={isLocked ? 0.12 : isSelected ? 0.2 : 0}
           />
 
           {/* Steel Framing Structural Edges */}
@@ -1451,9 +1468,9 @@ export function ShapeMesh({
             raycast={() => null}
           >
             <lineBasicMaterial
-              color={outerEdgeColor}
+              color={isLocked ? '#f59e0b' : outerEdgeColor}
               transparent={true}
-              opacity={isSelected || isHovered ? 1.0 : 0.8}
+              opacity={isLocked ? 0.95 : isSelected || isHovered ? 1.0 : 0.8}
             />
           </lineSegments>
         </mesh>
@@ -1575,8 +1592,9 @@ function MovableShapeMesh({
         spacing={spacing}
         isSelected={isSelected}
         isHovered={isHovered}
+        isLocked={Boolean(piece.isLocked)}
         theme={theme}
-        outerEdgeColor={outerEdgeColor}
+        outerEdgeColor={piece.isLocked ? '#f59e0b' : outerEdgeColor}
         onClick={handleClick}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -1598,8 +1616,54 @@ function MovableShapeMesh({
         }}
       />
 
-      {/* Animated Accessory Group (Selection Wireframe & Internal Core) */}
+      {/* Animated Accessory Group (Selection Wireframe, Anchored Core Collar & Internal Core) */}
       <a.group position={animatedPosition as unknown as [number, number, number]}>
+        {/* Anchored Concrete Core Hazard Steel Base & Top Trim Bands */}
+        {piece.isLocked && (
+          <group raycast={() => null}>
+            <mesh
+              position={[0, -piece.dims[1] * spacing * BLOCK_HEIGHT_SCALE * 0.44, 0]}
+              castShadow={false}
+              receiveShadow={false}
+              raycast={() => null}
+            >
+              <boxGeometry
+                args={[
+                  piece.dims[0] * spacing * 0.99,
+                  spacing * 0.08,
+                  piece.dims[2] * spacing * 0.99,
+                ]}
+              />
+              <meshStandardMaterial
+                color="#f59e0b"
+                roughness={0.4}
+                metalness={0.55}
+                emissive="#b45309"
+                emissiveIntensity={0.28}
+              />
+            </mesh>
+            <mesh
+              position={[0, piece.dims[1] * spacing * BLOCK_HEIGHT_SCALE * 0.44, 0]}
+              castShadow={false}
+              receiveShadow={false}
+              raycast={() => null}
+            >
+              <boxGeometry
+                args={[
+                  piece.dims[0] * spacing * 0.99,
+                  spacing * 0.06,
+                  piece.dims[2] * spacing * 0.99,
+                ]}
+              />
+              <meshStandardMaterial
+                color="#d97706"
+                roughness={0.42}
+                metalness={0.6}
+              />
+            </mesh>
+          </group>
+        )}
+
         {/* Transparent Glowing Wireframe Box (using Edges) around the Currently Selected Block */}
         {isSelected && (
           <mesh
@@ -2721,6 +2785,7 @@ interface DualShadowStageProps {
   maxHeight: number;
   isExceedingCapPreview: boolean;
   showSunRays: boolean;
+  sunPosition: [number, number, number];
   wallStencils: StencilElement[];
   floorStencils: StencilElement[];
   spacing: number;
@@ -2742,6 +2807,7 @@ function DualShadowStage({
   maxHeight,
   isExceedingCapPreview,
   showSunRays,
+  sunPosition,
   spacing,
   hasSelectedBlock,
   occupiedGroundSet,
@@ -2754,14 +2820,14 @@ function DualShadowStage({
   const sunRayVectors = useMemo(() => {
     if (!showSunRays) return [];
     const sunDir = new THREE.Vector3(
-      LIGHT_POSITION[0],
-      LIGHT_POSITION[1],
-      LIGHT_POSITION[2]
+      sunPosition[0],
+      sunPosition[1],
+      sunPosition[2]
     ).normalize();
     const upAxis = new THREE.Vector3(0, 1, 0);
     const quat = new THREE.Quaternion().setFromUnitVectors(upAxis, sunDir);
     const euler = new THREE.Euler().setFromQuaternion(quat);
-    const rayLength = 6.2;
+    const rayLength = 6.4;
 
     return windowCoordinates.map(([wx, wy]) => {
       const key = `${wx}-${wy}`;
@@ -2797,6 +2863,7 @@ function DualShadowStage({
     });
   }, [
     showSunRays,
+    sunPosition,
     windowCoordinates,
     spacing,
     vipBalconySet,
@@ -3304,6 +3371,99 @@ function DualShadowStage({
   );
 }
 
+/**
+ * Smoothly updates scene sky background & horizon fog to match active Solar Shift preset
+ */
+function DynamicAtmosphere({ skyColor, fogColor }: { skyColor: string; fogColor: string }) {
+  const { scene } = useThree();
+  useEffect(() => {
+    scene.background = new THREE.Color(skyColor);
+    scene.fog = new THREE.FogExp2(fogColor, 0.0045);
+  }, [scene, skyColor, fogColor]);
+  return null;
+}
+
+/**
+ * Batch 2: 3D Holographic Blueprint Hint Ghost at the recommended architectural target coordinates
+ */
+function BlueprintHintGhost({
+  hint,
+  spacing,
+}: {
+  hint: BlueprintHint;
+  spacing: number;
+}) {
+  const beaconRef = useRef<THREE.Mesh>(null);
+  const pulseMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  const worldCenter = useMemo(
+    () => getPieceWorldCenter(hint.targetPos, hint.targetDims, spacing),
+    [hint.targetPos, hint.targetDims, spacing]
+  );
+
+  useFrame((state) => {
+    const t = state.clock.elapsedTime;
+    if (beaconRef.current) {
+      beaconRef.current.rotation.y = t * 2.1;
+      beaconRef.current.position.y =
+        hint.targetDims[1] * spacing * BLOCK_HEIGHT_SCALE * 0.5 +
+        0.26 +
+        Math.sin(t * 3.4) * 0.05;
+    }
+    if (pulseMatRef.current) {
+      pulseMatRef.current.opacity = 0.22 + Math.sin(t * 3.6) * 0.08;
+    }
+  });
+
+  const ghostColor =
+    hint.actionType === 'cool-shade-seeker'
+      ? '#22d3ee'
+      : hint.actionType === 'fix-vip'
+      ? '#fbbf24'
+      : '#38bdf8';
+
+  return (
+    <group position={worldCenter} raycast={() => null}>
+      <mesh
+        scale={[
+          hint.targetDims[0] * spacing * 0.98,
+          hint.targetDims[1] * spacing * BLOCK_HEIGHT_SCALE * 0.98,
+          hint.targetDims[2] * spacing * 0.98,
+        ]}
+        castShadow={false}
+        receiveShadow={false}
+        raycast={() => null}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshBasicMaterial
+          ref={pulseMatRef}
+          color={ghostColor}
+          transparent
+          opacity={0.24}
+          depthWrite={false}
+        />
+        <Edges scale={1.01} threshold={15} color="#ffffff" />
+      </mesh>
+      <mesh
+        ref={beaconRef}
+        position={[0, hint.targetDims[1] * spacing * BLOCK_HEIGHT_SCALE * 0.5 + 0.26, 0]}
+        castShadow={false}
+        receiveShadow={false}
+        raycast={() => null}
+      >
+        <octahedronGeometry args={[0.11, 0]} />
+        <meshStandardMaterial
+          color={ghostColor}
+          emissive={ghostColor}
+          emissiveIntensity={0.85}
+          roughness={0.2}
+          metalness={0.4}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 export interface CubeClusterSceneProps {
   pieces: WallPiece[];
   blocks: BlockState[];
@@ -3315,6 +3475,9 @@ export interface CubeClusterSceneProps {
   shadeSeekerSet: Set<string>;
   maxHeight: number;
   showSunRays: boolean;
+  sunPreset: SunPreset;
+  sunPosition: [number, number, number];
+  activeHint: BlueprintHint | null;
   lastCraneTransfer: CraneTransferOp | null;
   selectedPieceId: string | null;
   wallStencils: StencilElement[];
@@ -3347,6 +3510,9 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   shadeSeekerSet,
   maxHeight,
   showSunRays,
+  sunPreset,
+  sunPosition,
+  activeHint,
   lastCraneTransfer,
   selectedPieceId,
   wallStencils,
@@ -3623,9 +3789,13 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
     };
   }, [selectedPiece, hoveredColumn, pieces, allowedFloorSet, spacing, maxHeight]);
 
-  // Compute projected floor shadow mesh grids for all placed blocks + pre-lock 40° ray trajectory preview
+  // Compute projected floor shadow mesh grids for all placed blocks + pre-lock solar ray trajectory preview
+  const sunConfig = SUN_PRESETS[sunPreset] ?? SUN_PRESETS.noon;
+  const activeSunPos = sunPosition ?? LIGHT_POSITION;
+
   const projectedShadowData = useMemo(() => {
-    const cotSun = LIGHT_POSITION[2] / LIGHT_POSITION[1]; // cot(40°) ≈ 1.19175 (directed straight along -Z)
+    const cotSunZ = activeSunPos[2] / activeSunPos[1];
+    const cotSunX = activeSunPos[0] / activeSunPos[1];
 
     const computePieceShadowFootprint = (
       pos: [number, number, number],
@@ -3646,19 +3816,27 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
       const deltaTopY = Math.max(0.1, topWorldY - FLOOR_Y);
       const deltaBottomY = Math.max(0, bottomWorldY - FLOOR_Y);
 
-      // 40-degree shadow projection straight towards the Neighboring Buildings (-Z)
-      const rawTipZ = minWorldZ - deltaTopY * cotSun;
-      const rawStartZ = maxWorldZ - deltaBottomY * cotSun;
-
+      // Dynamic solar shadow projection (supports Noon South, Morning East, and Golden West diagonal shifts)
+      const rawTipZ = minWorldZ - deltaTopY * cotSunZ;
+      const rawStartZ = maxWorldZ - deltaBottomY * cotSunZ;
       const clampedTipZ = Math.max(WALL_Z + 0.04, rawTipZ);
       const clampedStartZ = Math.max(clampedTipZ + 0.16, rawStartZ);
 
-      const centerX = (minWorldX + maxWorldX) * 0.5;
-      const widthX = Math.max(0.18, maxWorldX - minWorldX);
+      const tFactor =
+        rawTipZ < WALL_Z + 0.04 && cotSunZ > 0.001
+          ? Math.max(0, (minWorldZ - (WALL_Z + 0.04)) / (deltaTopY * cotSunZ))
+          : 1;
+      const shiftTipX = -deltaTopY * cotSunX * tFactor;
+      const shiftStartX = -deltaBottomY * cotSunX;
+
+      const projMinX = Math.min(minWorldX + shiftTipX, minWorldX + shiftStartX);
+      const projMaxX = Math.max(maxWorldX + shiftTipX, maxWorldX + shiftStartX);
+      const centerX = (projMinX + projMaxX) * 0.5;
+      const widthX = Math.max(0.18, projMaxX - projMinX);
       const centerZ = (clampedTipZ + clampedStartZ) * 0.5;
       const depthZ = Math.max(0.18, clampedStartZ - clampedTipZ);
 
-      // Check if this piece alone shades any Neighboring Building balcony resident under the 40° Sun
+      // Check if this piece alone shades any Neighboring Building balcony resident under active Sun
       const pieceBlocks = deriveBlocksFromPieces([
         {
           id: pieceId,
@@ -3677,7 +3855,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
       const shadedBalconies: Array<[number, number]> = [];
       let shadesProtectedBalcony = false;
       for (const [wx, wy] of windowCoordinates) {
-        if (isBalconyShadedByBlocks(wx, wy, pieceBlocks, LIGHT_POSITION)) {
+        if (isBalconyShadedByBlocks(wx, wy, pieceBlocks, activeSunPos)) {
           shadedBalconies.push([wx, wy]);
           if (!shadeSeekerSet.has(`${wx}-${wy}`)) {
             shadesProtectedBalcony = true;
@@ -3685,50 +3863,57 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
         }
       }
 
-      // Build 40-degree solar ray trajectory line segments from the block's top corners to the floor shadow
       const rayEndY =
         rawTipZ < WALL_Z + 0.04
           ? Math.max(
               FLOOR_Y,
-              topWorldY - (minWorldZ - (WALL_Z + 0.04)) / cotSun
+              topWorldY - (minWorldZ - (WALL_Z + 0.04)) / cotSunZ
             )
           : FLOOR_Y + 0.02;
 
+      const blockCenterX = (minWorldX + maxWorldX) * 0.5;
+      const rearRayZ = Math.max(WALL_Z + 0.06, maxWorldZ - deltaTopY * cotSunZ);
+      const rearT =
+        maxWorldZ - deltaTopY * cotSunZ < WALL_Z + 0.06 && cotSunZ > 0.001
+          ? Math.max(0, (maxWorldZ - (WALL_Z + 0.06)) / (deltaTopY * cotSunZ))
+          : 1;
+      const rearShiftX = -deltaTopY * cotSunX * rearT;
+
       const rayPositions = new Float32Array([
-        // Left top-back ray (40° angle to shadow tip)
+        // Left top-back ray to shadow tip
         minWorldX,
         topWorldY,
         minWorldZ,
-        minWorldX,
+        minWorldX + shiftTipX,
         rayEndY,
         clampedTipZ,
-        // Right top-back ray (40° angle to shadow tip)
+        // Right top-back ray to shadow tip
         maxWorldX,
         topWorldY,
         minWorldZ,
-        maxWorldX,
+        maxWorldX + shiftTipX,
         rayEndY,
         clampedTipZ,
-        // Center 40° trajectory spine
-        centerX,
+        // Center solar trajectory spine
+        blockCenterX,
         topWorldY,
         minWorldZ,
-        centerX,
+        blockCenterX + shiftTipX,
         rayEndY,
         clampedTipZ,
         // Front top edge to shadow rear boundary
         minWorldX,
         topWorldY,
         maxWorldZ,
-        minWorldX,
+        minWorldX + rearShiftX,
         FLOOR_Y + 0.02,
-        Math.max(WALL_Z + 0.06, maxWorldZ - deltaTopY * cotSun),
+        rearRayZ,
         maxWorldX,
         topWorldY,
         maxWorldZ,
-        maxWorldX,
+        maxWorldX + rearShiftX,
         FLOOR_Y + 0.02,
-        Math.max(WALL_Z + 0.06, maxWorldZ - deltaTopY * cotSun),
+        rearRayZ,
       ]);
       const rayGeo = new THREE.BufferGeometry();
       rayGeo.setAttribute('position', new THREE.BufferAttribute(rayPositions, 3));
@@ -3776,7 +3961,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
       activePieceShadows,
       previewShadow,
     };
-  }, [pieces, selectedPiece, candidatePlacement, windowCoordinates, shadeSeekerSet, spacing]);
+  }, [pieces, selectedPiece, candidatePlacement, windowCoordinates, shadeSeekerSet, spacing, activeSunPos]);
 
   useEffect(() => {
     if (hoveredPieceId || (selectedPieceId && hoveredColumn)) {
@@ -3816,22 +4001,23 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
           scene.fog = new THREE.FogExp2('#bae6fd', 0.0045);
         }}
       >
-        <color attach="background" args={['#bae6fd']} />
+        <color attach="background" args={[sunConfig.skyColor]} />
+        <DynamicAtmosphere skyColor={sunConfig.skyColor} fogColor={sunConfig.fogColor} />
         <SoftShadows size={12} samples={16} focus={0.85} />
         <StudioEnvironment />
 
-        {/* High-Contrast Architectural Daylight (Lower ambient so the 40° Sun shadow is bold and prominent) */}
-        <ambientLight intensity={0.48} color="#f8fafc" />
+        {/* High-Contrast Architectural Daylight calibrated per Solar Shift (Morning / Noon / Afternoon) */}
+        <ambientLight intensity={0.48} color={sunConfig.ambientColor} />
         <hemisphereLight
-          args={['#e0f2fe', '#cbd5e1', 0.48]}
+          args={[sunConfig.hemiSkyColor, sunConfig.hemiGroundColor, 0.48]}
           position={[0, 20, 0]}
         />
 
-        {/* SINGLE SHADOW-CASTING SUN AT TOP-BACK AT A 40-DEGREE ANGLE (NO VISIBLE SUN ORB IN SCENE) */}
+        {/* SINGLE SHADOW-CASTING SUN AT ACTIVE SOLAR AZIMUTH & 40-DEGREE ELEVATION */}
         <directionalLight
-          position={LIGHT_POSITION}
-          intensity={2.35}
-          color="#fffbeb"
+          position={activeSunPos}
+          intensity={sunConfig.sunIntensity}
+          color={sunConfig.sunColor}
           castShadow
           shadow-mapSize={[2048, 2048]}
           shadow-camera-left={-22}
@@ -3879,6 +4065,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
             candidatePlacement?.isHoveringNewColumn && candidatePlacement?.exceedsCap
           )}
           showSunRays={showSunRays}
+          sunPosition={activeSunPos}
           wallStencils={wallStencils}
           floorStencils={floorStencils}
           spacing={spacing}
@@ -4145,6 +4332,9 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
               />
             </mesh>
           )}
+
+        {/* Batch 2: 3D Blueprint Hint Hologram Ghost when player requests an architectural hint */}
+        {activeHint && <BlueprintHintGhost hint={activeHint} spacing={spacing} />}
 
         {/* Modular Skyscraper Units (Active moving block is driven in 100% lockstep by craneSpring.blockPos) */}
         <group>

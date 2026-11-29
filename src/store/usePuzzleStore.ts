@@ -7,11 +7,14 @@ import {
   GRID_Z_MAX,
   GRID_Z_MIN,
   PUZZLE_LEVELS,
+  PuzzleLevel,
   STAGING_Z_MIN,
+  SunPreset,
   WallPiece,
   calculateGravityDrop,
   countSupportedBottomCells,
   deriveBlocksFromPieces,
+  getSunPosition,
   getTargetFloorShape,
   getTargetShadow,
   getTargetWallShape,
@@ -22,9 +25,17 @@ import {
 } from '../types/puzzle';
 import { soundFX } from '../utils/sound';
 import { mobileBridge } from '../utils/capacitorBridge';
+import { BlueprintHint, computeBlueprintHint } from '../utils/hintSolver';
 
-function getLevelMeta(levelId: string) {
-  const level = PUZZLE_LEVELS.find((l) => l.id === levelId) ?? PUZZLE_LEVELS[0];
+const HINTS_PER_LEVEL = 3;
+
+function resolveLevelDef(levelId: string, customLevel?: PuzzleLevel | null): PuzzleLevel {
+  if (customLevel && customLevel.id === levelId) return customLevel;
+  return PUZZLE_LEVELS.find((l) => l.id === levelId) ?? PUZZLE_LEVELS[0];
+}
+
+function getLevelMetaFromDef(level: PuzzleLevel) {
+  const sunPreset: SunPreset = level.sunPreset ?? 'noon';
   return {
     maxHeight: level.maxHeight ?? 5,
     maxAllowedShaded: level.maxAllowedShaded ?? 0,
@@ -34,29 +45,23 @@ function getLevelMeta(levelId: string) {
     ),
     parMoves: level.parMoves ?? 20,
     maxMoves: level.maxMoves ?? 32,
+    sunPreset,
+    sunPosition: getSunPosition(sunPreset),
+    isDailyMode: Boolean(level.isDailyChallenge),
+    dailyDateKey: level.dailyDateKey ?? null,
   };
 }
 
-function instantiateLevelPieces(levelId: string): WallPiece[] {
-  const level = PUZZLE_LEVELS.find((l) => l.id === levelId) ?? PUZZLE_LEVELS[0];
+function instantiatePiecesFromDef(level: PuzzleLevel): WallPiece[] {
   const raw = level.pieces.map((p) => ({
     ...p,
     dims: [...p.dims] as [number, number, number],
     baseDims: [...(p.baseDims ?? p.dims)] as [number, number, number],
     rotation: [...(p.rotation ?? [0, 0, 0])] as [number, number, number],
     position: [...p.initialPosition] as [number, number, number],
+    isLocked: Boolean(p.isLocked),
   }));
   return settlePiecesWithGravity(raw);
-}
-
-function getLevelWindowCoordinates(levelId: string): Array<[number, number]> {
-  const level = PUZZLE_LEVELS.find((l) => l.id === levelId) ?? PUZZLE_LEVELS[0];
-  return level.windowCoordinates.map(([wx, wy]) => [wx, wy]);
-}
-
-function getLevelAllowedFloorCells(levelId: string): Array<[number, number]> {
-  const level = PUZZLE_LEVELS.find((l) => l.id === levelId) ?? PUZZLE_LEVELS[0];
-  return level.allowedFloorCells.map(([fx, fz]) => [fx, fz]);
 }
 
 function buildAllowedFloorSet(cells: Array<[number, number]>): Set<string> {
@@ -99,6 +104,16 @@ interface PuzzleStoreState {
   parMoves: number;
   /** Batch 1: Hard crane fuel move limit */
   maxMoves: number;
+  /** Batch 2: Solar azimuth shift preset & 3D light position */
+  sunPreset: SunPreset;
+  sunPosition: [number, number, number];
+  /** Batch 2: Active custom level object (used for Daily Architect Challenge) */
+  activeCustomLevel: PuzzleLevel | null;
+  isDailyMode: boolean;
+  dailyDateKey: string | null;
+  /** Batch 2: Active 3D Blueprint Hint & remaining free hints for this level */
+  activeHint: BlueprintHint | null;
+  hintsRemaining: number;
   /** Phase 17: Most recent crane transfer operation for sequencing the 3D Tower Crane */
   lastCraneTransfer: CraneTransferOp | null;
   /** Whether the Tower Crane is currently moving a block into position */
@@ -160,9 +175,24 @@ interface PuzzleStoreState {
   resetLevel: () => void;
 
   /**
-   * Switches to a specific level
+   * Switches to a specific campaign level
    */
   setLevel: (levelId: string) => void;
+
+  /**
+   * Batch 2: Loads a custom generated level (such as today's Daily Architect Challenge)
+   */
+  setCustomLevel: (level: PuzzleLevel) => void;
+
+  /**
+   * Batch 2: Runs the real-time 3D architectural solver and displays a Blueprint Hint ghost
+   */
+  requestBlueprintHint: () => BlueprintHint | null;
+
+  /**
+   * Batch 2: Clears the currently displayed Blueprint Hint ghost
+   */
+  clearHint: () => void;
 
   /**
    * Pops the last snapshot from history and restores it as the active blocks & pieces state
@@ -173,18 +203,23 @@ interface PuzzleStoreState {
 let craneOpCounter = 1;
 
 export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
-  const defaultLevelId = PUZZLE_LEVELS[0].id;
-  const initialPieces = instantiateLevelPieces(defaultLevelId);
+  const defaultLevel = PUZZLE_LEVELS[0];
+  const initialPieces = instantiatePiecesFromDef(defaultLevel);
   const initialBlocks = deriveBlocksFromPieces(initialPieces);
-  const initialAllowedCells = getLevelAllowedFloorCells(defaultLevelId);
+  const initialAllowedCells = defaultLevel.allowedFloorCells.map(
+    ([fx, fz]): [number, number] => [fx, fz]
+  );
   const initialAllowedSet = buildAllowedFloorSet(initialAllowedCells);
-  const initialMeta = getLevelMeta(defaultLevelId);
+  const initialMeta = getLevelMetaFromDef(defaultLevel);
 
   return {
-    activeLevelId: defaultLevelId,
+    activeLevelId: defaultLevel.id,
+    activeCustomLevel: null,
     pieces: initialPieces,
     blocks: initialBlocks,
-    windowCoordinates: getLevelWindowCoordinates(defaultLevelId),
+    windowCoordinates: defaultLevel.windowCoordinates.map(
+      ([wx, wy]): [number, number] => [wx, wy]
+    ),
     allowedFloorCells: initialAllowedCells,
     allowedFloorSet: initialAllowedSet,
     maxHeight: initialMeta.maxHeight,
@@ -193,9 +228,15 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
     shadeSeekerBalconies: initialMeta.shadeSeekerBalconies,
     parMoves: initialMeta.parMoves,
     maxMoves: initialMeta.maxMoves,
+    sunPreset: initialMeta.sunPreset,
+    sunPosition: initialMeta.sunPosition,
+    isDailyMode: initialMeta.isDailyMode,
+    dailyDateKey: initialMeta.dailyDateKey,
+    activeHint: null,
+    hintsRemaining: HINTS_PER_LEVEL,
     lastCraneTransfer: null,
     isCraneAnimating: false,
-    targetShadow: getTargetShadow(initialPieces).targetShadow,
+    targetShadow: getTargetShadow(initialPieces, initialMeta.sunPosition).targetShadow,
     targetWallShape: getTargetWallShape(initialPieces),
     targetFloorShape: getTargetFloorShape(initialPieces),
     hasWon: false,
@@ -215,6 +256,13 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
     },
 
     selectPiece: (id) => {
+      if (id) {
+        const piece = get().pieces.find((p) => p.id === id);
+        if (piece?.isLocked) {
+          void mobileBridge.notifyWarning();
+          return;
+        }
+      }
       set({ selectedBlockId: id, selectedPieceId: id });
       if (id) {
         soundFX.playHover();
@@ -224,9 +272,10 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
 
     cycleSelectedPiece: () => {
       const { pieces, selectedPieceId } = get();
-      if (pieces.length === 0) return;
-      const idx = pieces.findIndex((p) => p.id === selectedPieceId);
-      const next = pieces[(idx + 1) % pieces.length];
+      const movable = pieces.filter((p) => !p.isLocked);
+      if (movable.length === 0) return;
+      const idx = movable.findIndex((p) => p.id === selectedPieceId);
+      const next = movable[(idx + 1) % movable.length];
       set({ selectedBlockId: next.id, selectedPieceId: next.id });
       soundFX.playHover();
       void mobileBridge.impactLight();
@@ -251,7 +300,10 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       }
 
       const target = pieces.find((p) => p.id === activeId);
-      if (!target) return false;
+      if (!target || target.isLocked) {
+        if (target?.isLocked) void mobileBridge.notifyWarning();
+        return false;
+      }
 
       const currentRot: [number, number, number] = target.rotation ?? [0, 0, 0];
       const { dims: nextDims, rotation: nextRotation } = rotatePieceByAxis(
@@ -497,6 +549,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         selectedPieceId: activeId,
         lastCraneTransfer: null,
         isCraneAnimating: false,
+        activeHint: null,
         history: [
           ...state.history.slice(-49),
           { pieces: state.pieces, blocks: state.blocks },
@@ -533,7 +586,10 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       }
 
       const target = pieces.find((p) => p.id === activeId);
-      if (!target) return false;
+      if (!target || target.isLocked) {
+        if (target?.isLocked) void mobileBridge.notifyWarning();
+        return false;
+      }
 
       const fromPos: [number, number, number] = [...target.position];
 
@@ -593,6 +649,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         selectedBlockId: null,
         selectedPieceId: null,
         isCraneAnimating: true,
+        activeHint: null,
         lastCraneTransfer: {
           seq: ++craneOpCounter,
           pieceId: activeId,
@@ -621,7 +678,10 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         return false;
       }
       const target = pieces.find((p) => p.id === id);
-      if (!target) return false;
+      if (!target || target.isLocked) {
+        if (target?.isLocked) void mobileBridge.notifyWarning();
+        return false;
+      }
 
       const fromPos: [number, number, number] = [...target.position];
       const nextX = target.position[0] + delta[0];
@@ -695,6 +755,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
           selectedBlockId: id,
           selectedPieceId: id,
           isCraneAnimating: true,
+          activeHint: null,
           lastCraneTransfer: {
             seq: ++craneOpCounter,
             pieceId: id,
@@ -751,6 +812,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         selectedBlockId: id,
         selectedPieceId: id,
         isCraneAnimating: true,
+        activeHint: null,
         lastCraneTransfer: {
           seq: ++craneOpCounter,
           pieceId: id,
@@ -776,7 +838,10 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         return false;
       }
       const target = pieces.find((p) => p.id === id);
-      if (!target) return false;
+      if (!target || target.isLocked) {
+        if (target?.isLocked) void mobileBridge.notifyWarning();
+        return false;
+      }
 
       const fromPos: [number, number, number] = [...target.position];
 
@@ -822,6 +887,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         selectedBlockId: id,
         selectedPieceId: id,
         isCraneAnimating: true,
+        activeHint: null,
         lastCraneTransfer: {
           seq: ++craneOpCounter,
           pieceId: id,
@@ -841,18 +907,23 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
     },
 
     resetLevel: () => {
-      const { activeLevelId } = get();
-      const fresh = instantiateLevelPieces(activeLevelId);
+      const { activeLevelId, activeCustomLevel } = get();
+      const levelDef = resolveLevelDef(activeLevelId, activeCustomLevel);
+      const fresh = instantiatePiecesFromDef(levelDef);
       const freshBlocks = deriveBlocksFromPieces(fresh);
-      const allowedCells = getLevelAllowedFloorCells(activeLevelId);
+      const allowedCells = levelDef.allowedFloorCells.map(
+        ([fx, fz]): [number, number] => [fx, fz]
+      );
       const allowedSet = buildAllowedFloorSet(allowedCells);
-      const meta = getLevelMeta(activeLevelId);
+      const meta = getLevelMetaFromDef(levelDef);
       soundFX.playToggle(true, [0, 0, 0]);
       void mobileBridge.impactLight();
       set((state) => ({
         pieces: fresh,
         blocks: freshBlocks,
-        windowCoordinates: getLevelWindowCoordinates(activeLevelId),
+        windowCoordinates: levelDef.windowCoordinates.map(
+          ([wx, wy]): [number, number] => [wx, wy]
+        ),
         allowedFloorCells: allowedCells,
         allowedFloorSet: allowedSet,
         maxHeight: meta.maxHeight,
@@ -861,9 +932,15 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         shadeSeekerBalconies: meta.shadeSeekerBalconies,
         parMoves: meta.parMoves,
         maxMoves: meta.maxMoves,
+        sunPreset: meta.sunPreset,
+        sunPosition: meta.sunPosition,
+        isDailyMode: meta.isDailyMode,
+        dailyDateKey: meta.dailyDateKey,
+        activeHint: null,
+        hintsRemaining: HINTS_PER_LEVEL,
         lastCraneTransfer: null,
         isCraneAnimating: false,
-        targetShadow: getTargetShadow(fresh).targetShadow,
+        targetShadow: getTargetShadow(fresh, meta.sunPosition).targetShadow,
         targetWallShape: getTargetWallShape(fresh),
         targetFloorShape: getTargetFloorShape(fresh),
         hasWon: false,
@@ -880,18 +957,24 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
     },
 
     setLevel: (levelId) => {
-      const fresh = instantiateLevelPieces(levelId);
+      const levelDef = resolveLevelDef(levelId, null);
+      const fresh = instantiatePiecesFromDef(levelDef);
       const freshBlocks = deriveBlocksFromPieces(fresh);
-      const allowedCells = getLevelAllowedFloorCells(levelId);
+      const allowedCells = levelDef.allowedFloorCells.map(
+        ([fx, fz]): [number, number] => [fx, fz]
+      );
       const allowedSet = buildAllowedFloorSet(allowedCells);
-      const meta = getLevelMeta(levelId);
+      const meta = getLevelMetaFromDef(levelDef);
       soundFX.playToggle(true, [0, 1, 0]);
       void mobileBridge.impactLight();
       set({
-        activeLevelId: levelId,
+        activeLevelId: levelDef.id,
+        activeCustomLevel: null,
         pieces: fresh,
         blocks: freshBlocks,
-        windowCoordinates: getLevelWindowCoordinates(levelId),
+        windowCoordinates: levelDef.windowCoordinates.map(
+          ([wx, wy]): [number, number] => [wx, wy]
+        ),
         allowedFloorCells: allowedCells,
         allowedFloorSet: allowedSet,
         maxHeight: meta.maxHeight,
@@ -900,9 +983,15 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         shadeSeekerBalconies: meta.shadeSeekerBalconies,
         parMoves: meta.parMoves,
         maxMoves: meta.maxMoves,
+        sunPreset: meta.sunPreset,
+        sunPosition: meta.sunPosition,
+        isDailyMode: false,
+        dailyDateKey: null,
+        activeHint: null,
+        hintsRemaining: HINTS_PER_LEVEL,
         lastCraneTransfer: null,
         isCraneAnimating: false,
-        targetShadow: getTargetShadow(fresh).targetShadow,
+        targetShadow: getTargetShadow(fresh, meta.sunPosition).targetShadow,
         targetWallShape: getTargetWallShape(fresh),
         targetFloorShape: getTargetFloorShape(fresh),
         hasWon: false,
@@ -913,6 +1002,89 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         movesCount: 0,
         lastMoveInfo: null,
       });
+    },
+
+    setCustomLevel: (levelDef) => {
+      const fresh = instantiatePiecesFromDef(levelDef);
+      const freshBlocks = deriveBlocksFromPieces(fresh);
+      const allowedCells = levelDef.allowedFloorCells.map(
+        ([fx, fz]): [number, number] => [fx, fz]
+      );
+      const allowedSet = buildAllowedFloorSet(allowedCells);
+      const meta = getLevelMetaFromDef(levelDef);
+      soundFX.playToggle(true, [0, 1, 0]);
+      void mobileBridge.impactMedium();
+      set({
+        activeLevelId: levelDef.id,
+        activeCustomLevel: levelDef,
+        pieces: fresh,
+        blocks: freshBlocks,
+        windowCoordinates: levelDef.windowCoordinates.map(
+          ([wx, wy]): [number, number] => [wx, wy]
+        ),
+        allowedFloorCells: allowedCells,
+        allowedFloorSet: allowedSet,
+        maxHeight: meta.maxHeight,
+        maxAllowedShaded: meta.maxAllowedShaded,
+        vipBalconies: meta.vipBalconies,
+        shadeSeekerBalconies: meta.shadeSeekerBalconies,
+        parMoves: meta.parMoves,
+        maxMoves: meta.maxMoves,
+        sunPreset: meta.sunPreset,
+        sunPosition: meta.sunPosition,
+        isDailyMode: meta.isDailyMode,
+        dailyDateKey: meta.dailyDateKey,
+        activeHint: null,
+        hintsRemaining: HINTS_PER_LEVEL,
+        lastCraneTransfer: null,
+        isCraneAnimating: false,
+        targetShadow: getTargetShadow(fresh, meta.sunPosition).targetShadow,
+        targetWallShape: getTargetWallShape(fresh),
+        targetFloorShape: getTargetFloorShape(fresh),
+        hasWon: false,
+        selectedBlockId: null,
+        selectedPieceId: null,
+        history: [],
+        blocksHistory: [],
+        movesCount: 0,
+        lastMoveInfo: null,
+      });
+    },
+
+    requestBlueprintHint: () => {
+      const state = get();
+      if (state.hasWon || state.hintsRemaining <= 0) {
+        void mobileBridge.notifyWarning();
+        return null;
+      }
+      const hint = computeBlueprintHint({
+        pieces: state.pieces,
+        windowCoordinates: state.windowCoordinates,
+        allowedFloorCells: state.allowedFloorCells,
+        allowedFloorSet: state.allowedFloorSet,
+        maxHeight: state.maxHeight,
+        maxAllowedShaded: state.maxAllowedShaded,
+        vipBalconies: state.vipBalconies,
+        shadeSeekerBalconies: state.shadeSeekerBalconies,
+        sunPosition: state.sunPosition,
+      });
+      if (!hint) {
+        void mobileBridge.notifyWarning();
+        return null;
+      }
+      soundFX.playHover();
+      void mobileBridge.impactMedium();
+      set({
+        activeHint: hint,
+        hintsRemaining: Math.max(0, state.hintsRemaining - 1),
+        selectedBlockId: hint.pieceId,
+        selectedPieceId: hint.pieceId,
+      });
+      return hint;
+    },
+
+    clearHint: () => {
+      set({ activeHint: null });
     },
 
     undo: () => {
@@ -926,6 +1098,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         return {
           pieces: lastSnapshot.pieces,
           blocks: lastSnapshot.blocks,
+          activeHint: null,
           lastCraneTransfer: null,
           isCraneAnimating: false,
           history: nextHistory,
