@@ -49,44 +49,93 @@ func _init() -> void:
 	])
 	_assert_true(PuzzleRules.calculate_gravity_drop(0, 0, stack_blocks, "", Vector3i(1, 1, 1)) == 2, "Gravity stacks on top of 2-tall pillar")
 
-	# 4. Validate all 20 verbatim levels compute cleanly without errors + report summary
+	# 4. Validate all 20 tuned levels: non-trivial start, zero overlaps, locked cores pinned, verified winning target + Light Tunnels!
 	for lvl in repo.levels:
+		var num: String = lvl["number"]
 		var allowed := {}
 		for fc in lvl["allowed_floor_cells"]:
 			allowed["%d,%d" % [fc.x, fc.y]] = true
+
+		# Initial state checks
 		var init_pieces := PuzzleRules.settle_pieces_with_gravity(lvl["pieces"])
-		var status := PuzzleRules.check_win_condition(init_pieces, lvl["window_coordinates"], allowed, {
+		var init_seen := {}
+		var init_overlap := false
+		for p in init_pieces:
+			for c in PuzzleRules.get_occupied_cells(p["position"], p["dims"]):
+				var ck := "%d,%d,%d" % [c.x, c.y, c.z]
+				if init_seen.has(ck):
+					init_overlap = true
+				init_seen[ck] = true
+		_assert_true(not init_overlap, "Level %s initial state has no overlaps" % num)
+
+		var init_status := PuzzleRules.check_win_condition(init_pieces, lvl["window_coordinates"], allowed, {
 			"max_height": lvl["max_height"],
 			"max_allowed_shaded": lvl["max_allowed_shaded"],
 			"vip_balconies": lvl["vip_balconies"],
 			"shade_seeker_balconies": lvl["shade_seeker_balconies"],
 			"sun_position": lvl["sun_position"],
 		})
-		_assert_true(status["total_pieces"] == lvl["pieces"].size(), "Level %s piece count intact" % lvl["number"])
-		_assert_true(status["blank_blocks_in_staging"] + status["blank_blocks_placed"] >= 2, "Level %s includes blank blocks" % lvl["number"])
+		_assert_true(not init_status["is_win"], "Level %s does not start pre-solved" % num)
+		_assert_true(init_status["angry_balconies_count"] >= 1, "Level %s shows yelling/overheating clue on start" % num)
+		_assert_true(init_status["blank_blocks_in_staging"] + init_status["blank_blocks_placed"] >= 2, "Level %s includes >=2 blank blocks" % num)
+
+		# Target solution checks
+		var target_raw: Array = []
+		var locked_ok := true
+		for p in lvl["pieces"]:
+			var tp: Dictionary = p.duplicate(true)
+			if bool(tp.get("is_locked", false)) and tp["initial_position"] != tp["target_position"]:
+				locked_ok = false
+			tp["position"] = tp["target_position"]
+			target_raw.append(tp)
+		_assert_true(locked_ok, "Level %s locked cores stay pinned in target" % num)
+
+		var target_pieces := PuzzleRules.settle_pieces_with_gravity(target_raw)
+		var tgt_seen := {}
+		var tgt_overlap := false
+		for p in target_pieces:
+			for c in PuzzleRules.get_occupied_cells(p["position"], p["dims"]):
+				var tk := "%d,%d,%d" % [c.x, c.y, c.z]
+				if tgt_seen.has(tk):
+					tgt_overlap = true
+				tgt_seen[tk] = true
+		_assert_true(not tgt_overlap, "Level %s target state has no overlaps" % num)
+
+		var target_status := PuzzleRules.check_win_condition(target_pieces, lvl["window_coordinates"], allowed, {
+			"max_height": lvl["max_height"],
+			"max_allowed_shaded": lvl["max_allowed_shaded"],
+			"vip_balconies": lvl["vip_balconies"],
+			"shade_seeker_balconies": lvl["shade_seeker_balconies"],
+			"sun_position": lvl["sun_position"],
+		})
+		_assert_true(target_status["is_win"], "Level %s target solution wins" % num)
+		_assert_true(target_status["current_max_top_y"] <= lvl["max_height"], "Level %s target respects height cap" % num)
+		_assert_true(target_status["light_tunnel_count"] >= 1, "Level %s target uses >=1 Blank Block Light Tunnel" % num)
+		_assert_true(target_status["blank_blocks_placed"] >= 2, "Level %s target places >=2 Blank Blocks" % num)
 
 	# 5. Daily Challenge deterministic check
 	var d1 = repo.get_daily_challenge_level("2026-12-24")
 	var d2 = repo.get_daily_challenge_level("2026-12-24")
 	_assert_true(d1["id"] == d2["id"] and d1["sun_preset"] == d2["sun_preset"] and d1["vip_balconies"] == d2["vip_balconies"], "Daily challenge deterministic")
 
-	# 6. HintSolver returns valid recommendation on Level 01
-	var l1: Dictionary = repo.levels[0]
-	var a1 := {}
-	for fc in l1["allowed_floor_cells"]:
-		a1["%d,%d" % [fc.x, fc.y]] = true
-	var hint := HintSolver.compute_blueprint_hint({
-		"pieces": PuzzleRules.settle_pieces_with_gravity(l1["pieces"]),
-		"window_coordinates": l1["window_coordinates"],
-		"allowed_floor_cells": l1["allowed_floor_cells"],
-		"allowed_floor_set": a1,
-		"max_height": l1["max_height"],
-		"max_allowed_shaded": l1["max_allowed_shaded"],
-		"vip_balconies": l1["vip_balconies"],
-		"shade_seeker_balconies": l1["shade_seeker_balconies"],
-		"sun_position": l1["sun_position"],
-	})
-	_assert_true(not hint.is_empty(), "HintSolver returns a move on Level 01")
+	# 6. HintSolver returns valid recommendations across districts (Levels 01, 05, 10, 15, 20)
+	for li in [0, 4, 9, 14, 19]:
+		var lv: Dictionary = repo.levels[li]
+		var al := {}
+		for fc in lv["allowed_floor_cells"]:
+			al["%d,%d" % [fc.x, fc.y]] = true
+		var hint := HintSolver.compute_blueprint_hint({
+			"pieces": PuzzleRules.settle_pieces_with_gravity(lv["pieces"]),
+			"window_coordinates": lv["window_coordinates"],
+			"allowed_floor_cells": lv["allowed_floor_cells"],
+			"allowed_floor_set": al,
+			"max_height": lv["max_height"],
+			"max_allowed_shaded": lv["max_allowed_shaded"],
+			"vip_balconies": lv["vip_balconies"],
+			"shade_seeker_balconies": lv["shade_seeker_balconies"],
+			"sun_position": lv["sun_position"],
+		})
+		_assert_true(not hint.is_empty(), "HintSolver returns a move on Level %s" % lv["number"])
 
 	print("PrismGrid Godot Tests: %d checks, %d failures" % [_checks, _failures])
 	repo.free()

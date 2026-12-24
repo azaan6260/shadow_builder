@@ -45,6 +45,10 @@ godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
 - **V:** Toggle volumetric sun rays · **G:** Cycle camera presets · **H:** Blueprint Hint
 - **Z:** Undo · **R:** Reset · **M:** Mute audio
 
-## Next Step (Level Tuning)
+## Level Progression (Verified)
 
-All 20 levels are currently ported **verbatim** from the web prototype. As noted in the initial audit, 15 of the 20 original `targetPosition` layouts shade balconies due to `EXTRA_HALF_HEIGHT_POOL` overlays; tuning those levels and adding deliberate blank-block Light Tunnel solutions is the next clean iteration.
+All 20 campaign levels in `data/levels.json` are mathematically verified by `tests/test_puzzle_rules.gd`:
+- Crisp progression curve (`6` pieces on Level 01 scaling up to `15` pieces on Level 20, `par` `8–18`).
+- Every level has a **gravity-settled, zero-overlap winning solution** respecting its zoning cap, Gold VIPs, Shade-Seekers, Ditch permit, and locked cores.
+- Every level's solution actively routes sunlight through at least one **Blank Block (`pipe-frame`) Light Tunnel** (up to 3 simultaneous Light Tunnels on Level 20).
+- Every level opens with at least one visibly yelling/overheating balcony so the goal reads immediately on frame 1.
