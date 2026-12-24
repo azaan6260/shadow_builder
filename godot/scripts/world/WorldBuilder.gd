@@ -1,0 +1,599 @@
+class_name WorldBuilder
+extends Node3D
+
+## Builds & updates the full native 3D PrismGrid scene:
+## - Dynamic Sun DirectionalLight3D + Sky/Fog atmosphere (Morning E / Noon / Golden W)
+## - Neighboring Residential Towers with yelling BalconyNodes & volumetric sun-ray corridors
+## - Buildable concrete pads vs restricted courtyard gardens + staging apron
+## - Zoning height cap laser plane
+## - Exact 4-corner angled parallelogram floor shadows & pre-lock hover previews
+## - Golden pass-through preview rays for hollow Blank Blocks ('pipe-frame')
+## - TowerCraneNode with lockstep hoisting & landing shockwave ring
+
+signal hover_shadow_feedback(feedback: Dictionary)
+
+const WALL_Z := -3.22 * PuzzleRules.BLOCK_SPACING
+
+var camera_rig: CameraRig
+var _env_node: WorldEnvironment
+var _sun_light: DirectionalLight3D
+var _sun_beacon: MeshInstance3D
+var _crane: TowerCraneNode
+
+var _static_stage_root: Node3D
+var _balconies_root: Node3D
+var _rays_root: Node3D
+var _pieces_root: Node3D
+var _shadows_root: Node3D
+var _preview_root: Node3D
+var _hint_root: Node3D
+
+var _balcony_nodes: Dictionary = {} # "x-y" -> BalconyNode
+var _piece_nodes: Dictionary = {}   # piece_id -> Node3D
+var _hovered_col: Vector2i = Vector2i(-999, -999)
+var _hovered_prefer_left: bool = false
+var _hovered_prefer_back: bool = false
+var _active_transfer_piece_id: String = ""
+
+
+func _ready() -> void:
+	_setup_environment()
+	_static_stage_root = Node3D.new(); add_child(_static_stage_root)
+	_balconies_root = Node3D.new(); add_child(_balconies_root)
+	_rays_root = Node3D.new(); add_child(_rays_root)
+	_shadows_root = Node3D.new(); add_child(_shadows_root)
+	_preview_root = Node3D.new(); add_child(_preview_root)
+	_hint_root = Node3D.new(); add_child(_hint_root)
+	_pieces_root = Node3D.new(); add_child(_pieces_root)
+
+	_crane = TowerCraneNode.new()
+	_crane.transfer_finished.connect(_on_crane_transfer_finished)
+	add_child(_crane)
+
+	GameState.level_loaded.connect(func(_lvl): rebuild_all())
+	GameState.state_changed.connect(_on_game_state_changed)
+	GameState.crane_transfer_requested.connect(_on_crane_transfer_requested)
+	GameState.hint_changed.connect(_rebuild_hint_ghost)
+	GameState.selection_changed.connect(_on_selection_changed)
+
+	rebuild_all()
+
+
+func _setup_environment() -> void:
+	_env_node = WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("#bae6fd")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#f8fafc")
+	env.ambient_light_energy = 0.55
+	env.fog_enabled = true
+	env.fog_light_color = Color("#bae6fd")
+	env.fog_density = 0.008
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	_env_node.environment = env
+	add_child(_env_node)
+
+	_sun_light = DirectionalLight3D.new()
+	_sun_light.shadow_enabled = true
+	_sun_light.directional_shadow_max_distance = 36.0
+	_sun_light.shadow_bias = 0.02
+	_sun_light.light_energy = 1.9
+	add_child(_sun_light)
+
+	_sun_beacon = MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.35
+	sm.height = 2.7
+	_sun_beacon.mesh = sm
+	var s_mat := StandardMaterial3D.new()
+	s_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	s_mat.albedo_color = Color("#fef08a")
+	_sun_beacon.material_override = s_mat
+	_sun_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sun_beacon)
+
+
+func _apply_sun_atmosphere() -> void:
+	var cfg := LevelRepository.get_sun_preset_config(GameState.sun_preset)
+	var sky_col := Color(str(cfg.get("skyColor", "#bae6fd")))
+	var sun_col := Color(str(cfg.get("sunColor", "#fffbeb")))
+	var env := _env_node.environment
+	env.background_color = sky_col
+	env.fog_light_color = Color(str(cfg.get("fogColor", "#bae6fd")))
+	env.ambient_light_color = Color(str(cfg.get("ambientColor", "#f8fafc")))
+
+	_sun_light.light_color = sun_col
+	_sun_light.light_energy = float(cfg.get("sunIntensity", 2.2)) * 0.85
+	var sun_pos := GameState.sun_position
+	_sun_light.look_at_from_position(sun_pos, Vector3.ZERO, Vector3.UP)
+	_sun_beacon.position = sun_pos.normalized() * 26.0
+	_sun_beacon.position.y = maxf(7.5, _sun_beacon.position.y)
+
+
+func rebuild_all() -> void:
+	_apply_sun_atmosphere()
+	_rebuild_stage()
+	_rebuild_balconies_and_rays()
+	_rebuild_pieces()
+	_rebuild_shadows()
+	_rebuild_hint_ghost(GameState.active_hint)
+	_update_preview()
+
+
+func _on_game_state_changed() -> void:
+	_rebuild_balconies_and_rays()
+	if _active_transfer_piece_id == "":
+		_rebuild_pieces()
+	_rebuild_shadows()
+	_update_preview()
+
+
+func _on_selection_changed(piece_id: String) -> void:
+	if piece_id != "":
+		var p := GameState.get_piece(piece_id)
+		if not p.is_empty():
+			_crane.hover_above(PuzzleRules.get_piece_world_center(p["position"], p["dims"]))
+	_update_preview()
+
+
+func _on_crane_transfer_requested(op: Dictionary) -> void:
+	var pid := str(op["piece_id"])
+	_active_transfer_piece_id = pid
+	var node: Node3D = _piece_nodes.get(pid, null)
+	if node == null or not is_instance_valid(node):
+		_rebuild_pieces()
+		node = _piece_nodes.get(pid, null)
+	if node:
+		_crane.run_transfer(node, op, ProgressStore.crane_speed_mode)
+	else:
+		_active_transfer_piece_id = ""
+		GameState.notify_crane_transfer_complete()
+
+
+func _on_crane_transfer_finished(_piece_id: String, landing_pos: Vector3, radius: float) -> void:
+	_active_transfer_piece_id = ""
+	_spawn_landing_ring(landing_pos, radius)
+	_rebuild_pieces()
+	GameState.notify_crane_transfer_complete()
+
+
+func _spawn_landing_ring(pos: Vector3, radius: float) -> void:
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.42
+	tm.outer_radius = 0.54
+	tm.rings = 24
+	var mi := MeshInstance3D.new()
+	mi.mesh = tm
+	mi.position = pos + Vector3(0.0, 0.02, 0.0)
+	mi.scale = Vector3(radius * 0.7, 1.0, radius * 0.7)
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.89, 0.91, 0.94, 0.55)
+	mi.material_override = mat
+	add_child(mi)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(mi, "scale", Vector3(radius * 1.9, 1.0, radius * 1.9), 0.48)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.48)
+	tw.chain().tween_callback(mi.queue_free)
+
+
+func _clear_children(node: Node) -> void:
+	for c in node.get_children():
+		c.queue_free()
+
+
+func _rebuild_stage() -> void:
+	_clear_children(_static_stage_root)
+	var spacing := PuzzleRules.BLOCK_SPACING
+	var floor_y := PuzzleRules.FLOOR_WORLD_Y
+
+	# Expansive urban ground plane
+	var ground := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(64.0, 0.08, 64.0)
+	ground.mesh = gm
+	var g_mat := StandardMaterial3D.new()
+	g_mat.albedo_color = Color("#cbd5e1")
+	g_mat.roughness = 0.94
+	ground.material_override = g_mat
+	ground.position = Vector3(0.0, floor_y - 0.08, 0.0)
+	_static_stage_root.add_child(ground)
+
+	# West & East Neighboring Residential Towers behind balconies
+	var tower_mat := StandardMaterial3D.new()
+	tower_mat.albedo_color = Color("#334155")
+	tower_mat.roughness = 0.86
+	for td in [
+		{"x": -2.02 * spacing, "w": 3.24 * spacing, "h": 7.8},
+		{"x": 1.62 * spacing, "w": 4.24 * spacing, "h": 8.4},
+	]:
+		var tm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(td["w"], td["h"], 1.5)
+		tm.mesh = bm
+		tm.material_override = tower_mat
+		tm.position = Vector3(td["x"], floor_y + float(td["h"]) * 0.5, WALL_Z - 0.75)
+		_static_stage_root.add_child(tm)
+
+	# Central Building Zone concrete base sub-slab
+	var base := MeshInstance3D.new()
+	var bsm := BoxMesh.new()
+	bsm.size = Vector3(7.45 * spacing, 0.04, 5.45 * spacing)
+	base.mesh = bsm
+	var b_mat := StandardMaterial3D.new()
+	b_mat.albedo_color = Color("#94a3b8")
+	base.material_override = b_mat
+	base.position = Vector3(0.0, floor_y - 0.02, 0.0)
+	_static_stage_root.add_child(base)
+
+	# Buildable concrete pads vs restricted courtyard gardens
+	for x in range(PuzzleRules.GRID_MIN, PuzzleRules.GRID_MAX + 1):
+		for z in range(PuzzleRules.GRID_Z_MIN, PuzzleRules.GRID_Z_MAX + 1):
+			var allowed := GameState.allowed_floor_set.is_empty() or GameState.allowed_floor_set.has("%d,%d" % [x, z])
+			var cell := MeshInstance3D.new()
+			var cm := BoxMesh.new()
+			cm.size = Vector3(0.94 * spacing, 0.03 if allowed else 0.06, 0.94 * spacing)
+			cell.mesh = cm
+			var c_mat := StandardMaterial3D.new()
+			c_mat.albedo_color = Color("#e2e8f0") if allowed else Color("#4d7c0f")
+			c_mat.roughness = 0.85
+			cell.material_override = c_mat
+			cell.position = Vector3(float(x) * spacing, floor_y + (0.005 if allowed else 0.02), float(z) * spacing)
+			_static_stage_root.add_child(cell)
+
+			# Clickable floor cell collider (even gardens so cantilevered blocks at y>0 can hover/drop over them!)
+			var sb := StaticBody3D.new()
+			sb.set_meta("floor_cell", Vector2i(x, z))
+			var col := CollisionShape3D.new()
+			var cs := BoxShape3D.new()
+			cs.size = Vector3(spacing, 0.1, spacing)
+			col.shape = cs
+			sb.add_child(col)
+			sb.position = Vector3(float(x) * spacing, floor_y + 0.01, float(z) * spacing)
+			_static_stage_root.add_child(sb)
+
+	# Staging Area Apron (Z = 3..4)
+	var stage_apron := MeshInstance3D.new()
+	var sam := BoxMesh.new()
+	sam.size = Vector3(7.45 * spacing, 0.04, 2.25 * spacing)
+	stage_apron.mesh = sam
+	var sa_mat := StandardMaterial3D.new()
+	sa_mat.albedo_color = Color("#64748b")
+	stage_apron.material_override = sa_mat
+	stage_apron.position = Vector3(0.0, floor_y - 0.015, 3.5 * spacing)
+	_static_stage_root.add_child(stage_apron)
+
+	# Zoning Height Cap translucent laser ceiling
+	var cap_y := floor_y + float(GameState.max_height) * spacing
+	var cap := BlockMeshFactory._create_wire_box(
+		Vector3(7.12 * spacing, 0.02, 5.12 * spacing),
+		Color("#38bdf8"),
+		Color("#38bdf8"),
+		0.07
+	)
+	cap.position = Vector3(0.0, cap_y, 0.0)
+	_static_stage_root.add_child(cap)
+
+
+func _rebuild_balconies_and_rays() -> void:
+	_clear_children(_balconies_root)
+	_clear_children(_rays_root)
+	_balcony_nodes.clear()
+
+	var ws := GameState.win_status
+	var blocked_set: Dictionary = ws.get("blocked_window_set", {})
+	var angry_set: Dictionary = ws.get("angry_balcony_set", {})
+	var vip_set: Dictionary = ws.get("vip_balcony_set", {})
+	var seeker_set: Dictionary = ws.get("shade_seeker_set", {})
+	var tunnel_set: Dictionary = ws.get("light_tunnel_balcony_set", {})
+	var spacing := PuzzleRules.BLOCK_SPACING
+	var sun_dir := GameState.sun_position.normalized()
+
+	for wc in GameState.window_coordinates:
+		var key := "%d-%d" % [wc.x, wc.y]
+		var role := "vip" if vip_set.has(key) else "shade-seeker" if seeker_set.has(key) else "regular"
+		var is_shaded := blocked_set.has(key)
+		var is_angry := angry_set.has(key)
+		var bn := BalconyNode.new()
+		bn.setup(wc.x, wc.y, role, is_shaded, is_angry, tunnel_set.has(key), WALL_Z)
+		_balconies_root.add_child(bn)
+		_balcony_nodes[key] = bn
+
+		if GameState.show_sun_rays:
+			var ray_len := 6.2
+			var ray_mesh := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.04
+			cm.bottom_radius = 0.11
+			cm.height = ray_len
+			cm.radial_segments = 8
+			ray_mesh.mesh = cm
+			var r_mat := StandardMaterial3D.new()
+			r_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			r_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			r_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			var rcol := Color("#ef4444") if (is_angry and role != "shade-seeker") else Color("#f97316") if is_angry else Color("#22d3ee") if role == "shade-seeker" else Color("#fbbf24") if role == "vip" else Color("#fde047")
+			var ralpha := 0.24 if is_angry else 0.17 if role != "regular" else 0.10
+			r_mat.albedo_color = Color(rcol.r, rcol.g, rcol.b, ralpha)
+			ray_mesh.material_override = r_mat
+			ray_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var origin := bn.position
+			var mid := origin + sun_dir * (ray_len * 0.5)
+			var quat := Quaternion(Vector3.UP, sun_dir)
+			ray_mesh.transform = Transform3D(Basis(quat), mid)
+			_rays_root.add_child(ray_mesh)
+
+
+func _rebuild_pieces() -> void:
+	_clear_children(_pieces_root)
+	_piece_nodes.clear()
+	var theme_cfg: Dictionary = LevelRepository.glass_themes.get(ProgressStore.selected_theme, LevelRepository.glass_themes.get("cyan", {}))
+	var tunnel_pipes: Dictionary = GameState.win_status.get("light_tunnel_pipe_keys", {})
+
+	for p in GameState.pieces:
+		var pos: Vector3i = p["position"]
+		var is_tunnel := (not PuzzleRules.does_shape_block_sun(p["shape"])) and tunnel_pipes.has("%d,%d,%d" % [pos.x, pos.y, pos.z])
+		var node := BlockMeshFactory.create_piece_node(p, theme_cfg, p["id"] == GameState.selected_piece_id, is_tunnel)
+		node.position = PuzzleRules.get_piece_world_center(pos, p["dims"])
+		_pieces_root.add_child(node)
+		_piece_nodes[p["id"]] = node
+
+
+func _project_floor_corner(wx: float, wy: float, wz: float, cot_x: float, cot_z: float) -> Vector3:
+	var floor_y := PuzzleRules.FLOOR_WORLD_Y
+	var dy := maxf(0.0, wy - floor_y)
+	var raw_z := wz - dy * cot_z
+	var t := clampf((wz - (WALL_Z + 0.04)) / maxf(0.001, dy * cot_z), 0.0, 1.0) if (raw_z < WALL_Z + 0.04 and cot_z > 0.001) else 1.0
+	return Vector3(wx - dy * cot_x * t, floor_y + 0.025, maxf(WALL_Z + 0.04, wz - dy * cot_z * t))
+
+
+func _add_angled_shadow_quad(parent: Node3D, pos: Vector3i, dims: Vector3i, fill_col: Color, edge_col: Color, alpha: float) -> void:
+	var sp := PuzzleRules.BLOCK_SPACING
+	var cot_x := GameState.sun_position.x / maxf(0.01, GameState.sun_position.y)
+	var cot_z := GameState.sun_position.z / maxf(0.01, GameState.sun_position.y)
+	var min_x := (float(pos.x) - 0.46) * sp
+	var max_x := (float(pos.x + dims.x) - 0.54) * sp
+	var min_z := (float(pos.z) - 0.46) * sp
+	var max_z := (float(pos.z + dims.z) - 0.54) * sp
+	var bot_y := maxf(PuzzleRules.FLOOR_WORLD_Y, PuzzleRules.FLOOR_WORLD_Y + float(pos.y) * sp)
+	var top_y := PuzzleRules.FLOOR_WORLD_Y + float(pos.y + dims.y) * sp
+
+	var fl := _project_floor_corner(min_x, bot_y, max_z, cot_x, cot_z)
+	var fr := _project_floor_corner(max_x, bot_y, max_z, cot_x, cot_z)
+	var bl := _project_floor_corner(min_x, top_y, min_z, cot_x, cot_z)
+	var br := _project_floor_corner(max_x, top_y, min_z, cot_x, cot_z)
+
+	var im := ImmediateMesh.new()
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [fl, fr, br, fl, br, bl]:
+		im.surface_add_vertex(v)
+	im.surface_end()
+	var mi := MeshInstance3D.new()
+	mi.mesh = im
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(fill_col.r, fill_col.g, fill_col.b, alpha)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+	var em := ImmediateMesh.new()
+	em.surface_begin(Mesh.PRIMITIVE_LINES)
+	for pair in [[fl, fr], [fr, br], [br, bl], [bl, fl]]:
+		em.surface_add_vertex(pair[0] + Vector3(0.0, 0.004, 0.0))
+		em.surface_add_vertex(pair[1] + Vector3(0.0, 0.004, 0.0))
+	em.surface_end()
+	var emi := MeshInstance3D.new()
+	emi.mesh = em
+	var emat := StandardMaterial3D.new()
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.albedo_color = edge_col
+	emi.material_override = emat
+	emi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(emi)
+
+
+func _rebuild_shadows() -> void:
+	_clear_children(_shadows_root)
+	var ws := GameState.win_status
+	var seeker_set: Dictionary = ws.get("shade_seeker_set", {})
+	for p in GameState.pieces:
+		if not PuzzleRules.does_shape_block_sun(p["shape"]):
+			continue
+		var pblocks := PuzzleRules.derive_blocks_from_pieces([p]).filter(func(b): return b["z"] >= PuzzleRules.GRID_Z_MIN and b["z"] <= PuzzleRules.GRID_Z_MAX)
+		var hits_prot := false
+		var hits_seeker := false
+		for wc in GameState.window_coordinates:
+			if PuzzleRules.is_balcony_shaded_by_blocks(wc.x, wc.y, pblocks, GameState.sun_position):
+				if seeker_set.has("%d-%d" % [wc.x, wc.y]):
+					hits_seeker = true
+				else:
+					hits_prot = true
+		var fc := Color("#450a0a") if hits_prot else Color("#083344") if hits_seeker else Color("#090d16")
+		var ec := Color("#ef4444") if hits_prot else Color("#06b6d4") if hits_seeker else Color("#020617")
+		_add_angled_shadow_quad(_shadows_root, p["position"], p["dims"], fc, ec, 0.56 if hits_prot else 0.44)
+
+
+func _rebuild_hint_ghost(hint: Dictionary) -> void:
+	_clear_children(_hint_root)
+	if hint.is_empty():
+		return
+	var is_blank := bool(hint.get("is_blank_block", false))
+	var tp: Vector3i = hint["target_pos"]
+	var td: Vector3i = hint["target_dims"]
+	var sp := PuzzleRules.BLOCK_SPACING
+	var col := Color("#fde047") if is_blank else Color("#22d3ee") if hint.get("action_type", "") == "cool-shade-seeker" else Color("#38bdf8")
+	var ghost := BlockMeshFactory._create_wire_box(
+		Vector3(td.x * sp * 0.98, td.y * sp * 0.98, td.z * sp * 0.98),
+		Color("#eab308") if is_blank else Color.WHITE,
+		col,
+		0.15 if is_blank else 0.25
+	)
+	ghost.position = PuzzleRules.get_piece_world_center(tp, td)
+	_hint_root.add_child(ghost)
+
+
+func _update_preview() -> void:
+	_clear_children(_preview_root)
+	for bn in _balcony_nodes.values():
+		bn.set_preview_hit("")
+
+	if GameState.selected_piece_id == "":
+		hover_shadow_feedback.emit({})
+		return
+	var piece := GameState.get_piece(GameState.selected_piece_id)
+	if piece.is_empty():
+		hover_shadow_feedback.emit({})
+		return
+
+	var is_blank := not PuzzleRules.does_shape_block_sun(piece["shape"])
+	if is_blank and _hovered_col.x == -999:
+		hover_shadow_feedback.emit({"kind": "blank", "message": "Blank Block: 100% sunlight passes straight through — ideal stilt!"})
+		return
+	if _hovered_col.x == -999:
+		hover_shadow_feedback.emit({})
+		return
+
+	var res := PuzzleRules.resolve_best_placement_anchor(
+		piece, _hovered_col.x, _hovered_col.y, GameState.pieces, GameState.allowed_floor_set,
+		_hovered_prefer_left, _hovered_prefer_back, true, GameState.max_height
+	)
+	var gp: Vector3i = res["grid_pos"]
+	var is_valid := bool(res["is_valid"])
+	var sp := PuzzleRules.BLOCK_SPACING
+
+	if is_blank:
+		var ghost := BlockMeshFactory._create_wire_box(
+			Vector3(piece["dims"].x * sp, piece["dims"].y * sp, piece["dims"].z * sp),
+			Color("#eab308") if is_valid else Color("#dc2626"),
+			Color("#fde047") if is_valid else Color("#ef4444"),
+			0.18
+		)
+		ghost.position = PuzzleRules.get_piece_world_center(gp, piece["dims"])
+		_preview_root.add_child(ghost)
+
+		# Golden sun-through beam line
+		var c := PuzzleRules.get_piece_world_center(gp, piece["dims"])
+		var dir := GameState.sun_position.normalized()
+		var bm := ImmediateMesh.new()
+		bm.surface_begin(Mesh.PRIMITIVE_LINES)
+		for ox in [-0.12, 0.0, 0.12]:
+			bm.surface_add_vertex(c + Vector3(ox, 0.0, 0.0) + dir * 2.4)
+			bm.surface_add_vertex(c + Vector3(ox, 0.0, 0.0) - dir * 2.8)
+		bm.surface_end()
+		var bmi := MeshInstance3D.new()
+		bmi.mesh = bm
+		var bmat := StandardMaterial3D.new()
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.albedo_color = Color("#facc15")
+		bmi.material_override = bmat
+		_preview_root.add_child(bmi)
+		hover_shadow_feedback.emit({"kind": "blank", "message": "Blank Block: 100% sunlight passes straight through — ideal stilt!"})
+		return
+
+	# Solid block angled shadow preview & balcony hit check
+	var pblocks := PuzzleRules.derive_blocks_from_pieces([{"id": piece["id"], "shape": piece["shape"], "position": gp, "dims": piece["dims"]}]).filter(func(b): return b["z"] >= PuzzleRules.GRID_Z_MIN and b["z"] <= PuzzleRules.GRID_Z_MAX)
+	var vip_set: Dictionary = GameState.win_status.get("vip_balcony_set", {})
+	var seeker_set: Dictionary = GameState.win_status.get("shade_seeker_set", {})
+	var hit_vips := 0
+	var hit_reg := 0
+	var hit_cool := 0
+	for wc in GameState.window_coordinates:
+		if PuzzleRules.is_balcony_shaded_by_blocks(wc.x, wc.y, pblocks, GameState.sun_position):
+			var key := "%d-%d" % [wc.x, wc.y]
+			if seeker_set.has(key):
+				hit_cool += 1
+				if _balcony_nodes.has(key):
+					_balcony_nodes[key].set_preview_hit("cool")
+			else:
+				if vip_set.has(key):
+					hit_vips += 1
+				else:
+					hit_reg += 1
+				if _balcony_nodes.has(key):
+					_balcony_nodes[key].set_preview_hit("danger")
+
+	var danger := (not is_valid) or hit_vips > 0 or hit_reg > 0
+	var cool := (not danger) and hit_cool > 0
+	var fill_col := Color("#ef4444") if danger else Color("#22d3ee") if cool else Color("#10b981")
+	var edge_col := Color("#b91c1c") if danger else Color("#0891b2") if cool else Color("#047857")
+	var ghost := BlockMeshFactory._create_wire_box(
+		Vector3(piece["dims"].x * sp, piece["dims"].y * sp, piece["dims"].z * sp),
+		edge_col, fill_col, 0.25
+	)
+	ghost.position = PuzzleRules.get_piece_world_center(gp, piece["dims"])
+	_preview_root.add_child(ghost)
+	_add_angled_shadow_quad(_preview_root, gp, piece["dims"], fill_col, edge_col, 0.36)
+
+	if hit_vips > 0:
+		hover_shadow_feedback.emit({"kind": "danger", "message": "VIP balcony will yell if placed here!"})
+	elif hit_reg > 0:
+		hover_shadow_feedback.emit({"kind": "danger", "message": "Shadow hits %d %s — neighbors will yell!" % [hit_reg, "balconies" if hit_reg > 1 else "balcony"]})
+	elif hit_cool > 0:
+		hover_shadow_feedback.emit({"kind": "cool", "message": "Perfect! Cools %d Shade-Seeker balcony!" % hit_cool})
+	elif is_valid:
+		hover_shadow_feedback.emit({"kind": "safe", "message": "Trace clear — shadow misses every sunny balcony."})
+
+
+func _raycast_screen(screen_pos: Vector2) -> Dictionary:
+	if camera_rig == null or camera_rig.camera == null:
+		return {}
+	var cam := camera_rig.camera
+	var from := cam.project_ray_origin(screen_pos)
+	var to := from + cam.project_ray_normal(screen_pos) * 120.0
+	var query := PhysicsRayQueryParameters3D.create(from, to)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		var hit := _raycast_screen((event as InputEventMouseMotion).position)
+		if hit.is_empty():
+			if _hovered_col.x != -999:
+				_hovered_col = Vector2i(-999, -999)
+				_update_preview()
+			return
+		var col_obj: Object = hit["collider"]
+		var hit_pos: Vector3 = hit["position"]
+		var sp := PuzzleRules.BLOCK_SPACING
+		if col_obj.has_meta("floor_cell"):
+			var fc: Vector2i = col_obj.get_meta("floor_cell")
+			_hovered_col = fc
+			_hovered_prefer_left = (hit_pos.x / sp - float(fc.x)) < 0.0
+			_hovered_prefer_back = (hit_pos.z / sp - float(fc.y)) < 0.0
+			_update_preview()
+		elif col_obj.has_meta("piece_id"):
+			var pid := str(col_obj.get_meta("piece_id"))
+			if pid != GameState.selected_piece_id:
+				var raw_x := roundi(hit_pos.x / sp)
+				var raw_z := roundi(hit_pos.z / sp)
+				_hovered_col = Vector2i(raw_x, raw_z)
+				_hovered_prefer_left = (hit_pos.x / sp - float(raw_x)) < 0.0
+				_hovered_prefer_back = (hit_pos.z / sp - float(raw_z)) < 0.0
+				_update_preview()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and camera_rig.drag_distance < 8.0:
+			var hit := _raycast_screen(mb.position)
+			if hit.is_empty():
+				return
+			var col_obj: Object = hit["collider"]
+			var hit_pos: Vector3 = hit["position"]
+			var sp := PuzzleRules.BLOCK_SPACING
+			if col_obj.has_meta("piece_id"):
+				var pid := str(col_obj.get_meta("piece_id"))
+				if GameState.selected_piece_id != "" and GameState.selected_piece_id != pid:
+					var raw_x := roundi(hit_pos.x / sp)
+					var raw_z := roundi(hit_pos.z / sp)
+					if GameState.move_selected_with_gravity(raw_x, raw_z, (hit_pos.x / sp - float(raw_x)) < 0.0, (hit_pos.z / sp - float(raw_z)) < 0.0):
+						return
+				GameState.select_piece("" if GameState.selected_piece_id == pid else pid)
+			elif col_obj.has_meta("floor_cell") and GameState.selected_piece_id != "":
+				var fc: Vector2i = col_obj.get_meta("floor_cell")
+				GameState.move_selected_with_gravity(fc.x, fc.y, (hit_pos.x / sp - float(fc.x)) < 0.0, (hit_pos.z / sp - float(fc.y)) < 0.0)
+				_hovered_col = Vector2i(-999, -999)
+				_update_preview()

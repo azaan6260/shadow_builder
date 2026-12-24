@@ -1,0 +1,42 @@
+; Engine configuration file.
+; Best edited using the Godot 4 Editor UI and not directly,
+; though all settings here are valid Godot 4.3+ format.
+
+config_version=5
+
+[application]
+
+config/name="PrismGrid 3D"
+config/description="Right to Light 3D architectural shadow puzzle game with yelling balcony residents and hollow sun-through blank blocks."
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.3", "Mobile")
+
+[autoload]
+
+LevelRepository="*res://scripts/core/LevelRepository.gd"
+ProgressStore="*res://scripts/core/ProgressStore.gd"
+SoundManager="*res://scripts/audio/SoundManager.gd"
+GameState="*res://scripts/core/GameState.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/canvas_textures/default_texture_filter=1
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=2
