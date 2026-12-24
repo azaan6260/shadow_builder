@@ -149,6 +149,16 @@ export interface WinCheckResult {
   unplacedPiecesCount: number;
   /** Phase 16: True when all blocks have been moved out of the Staging Area into the Central Building Zone */
   allBlocksPlaced: boolean;
+  /** Blank-block (pipe-frame) telemetry: sunlit balconies fed by rays passing through a hollow blank block */
+  lightTunnelBalconies: Array<[number, number]>;
+  /** Set of "x,y,z" pipe-frame cell keys actively transmitting sunlight to a neighbor balcony */
+  lightTunnelPipeKeys: Set<string>;
+  /** Count of sunlit balconies actively saved via a hollow pipe-frame light tunnel */
+  lightTunnelCount: number;
+  /** Count of hollow pipe-frame blank blocks still sitting in the Staging Area */
+  blankBlocksInStaging: number;
+  /** Count of hollow pipe-frame blank blocks placed inside the Central Building Zone */
+  blankBlocksPlaced: number;
   /** Phase 12: Target angled shadow Set of projected 2D floor coordinates ("shadowX,shadowZ") */
   targetShadow: Set<string>;
   /** Phase 12: Current player angled shadow Set of projected 2D floor coordinates ("shadowX,shadowZ") */
@@ -1087,6 +1097,86 @@ export function isBalconyShadedByBlocks(
   return false;
 }
 
+/**
+ * Returns the keys ("x,y,z") of any hollow blank blocks ('pipe-frame') whose cavity intersects
+ * the sunlight ray reaching balcony `[wx, wy]`. When a sunlit balcony has rays passing through
+ * a hollow blank block, it forms an active "Light Tunnel"!
+ */
+export function findPipeFramesOnBalconyRay(
+  wx: number,
+  wy: number,
+  centralZoneBlocks: BlockState[],
+  lightPosition: [number, number, number] = LIGHT_POSITION
+): string[] {
+  const pipeBlocks = centralZoneBlocks.filter(
+    (b) => b.visible && !doesShapeBlockSun(b.shape)
+  );
+  if (pipeBlocks.length === 0) return [];
+
+  const [lx, ly, lz] = lightPosition;
+  const [offX, offY, offZ] = getBalconyOffset(wx, wy);
+  const bx = wx + offX;
+  const by =
+    BALCONY_BASE_BLOCK_Y +
+    (wy + offY) * BUILDING_FLOOR_BLOCK_RATIO;
+  const bz = BALCONY_GRID_Z + offZ;
+
+  const samplePoints: Array<[number, number, number]> = [
+    [bx, by, bz],
+    [bx - 0.18, by, bz],
+    [bx + 0.18, by, bz],
+    [bx, by + 0.28, bz - 0.04],
+  ];
+
+  const slabAxis = (
+    minVal: number,
+    maxVal: number,
+    originVal: number,
+    dirVal: number
+  ): [number, number] | null => {
+    if (Math.abs(dirVal) < 1e-6) {
+      if (originVal < minVal || originVal > maxVal) return null;
+      return [-Infinity, Infinity];
+    }
+    const t1 = (minVal - originVal) / dirVal;
+    const t2 = (maxVal - originVal) / dirVal;
+    return [Math.min(t1, t2), Math.max(t1, t2)];
+  };
+
+  const hitKeys: string[] = [];
+  for (const block of pipeBlocks) {
+    const minX = block.x - 0.48;
+    const maxX = block.x + 0.48;
+    const minY = block.y * BLOCK_HEIGHT_SCALE;
+    const maxY = (block.y + 1) * BLOCK_HEIGHT_SCALE;
+    const minZ = block.z - 0.48;
+    const maxZ = block.z + 0.48;
+
+    let intersects = false;
+    for (const [px, py, pz] of samplePoints) {
+      const sx = slabAxis(minX, maxX, px, lx);
+      if (!sx) continue;
+      const sy = slabAxis(minY, maxY, py, ly);
+      if (!sy) continue;
+      const sz = slabAxis(minZ, maxZ, pz, lz);
+      if (!sz) continue;
+
+      const tEnter = Math.max(0.001, sx[0], sy[0], sz[0]);
+      const tExit = Math.min(sx[1], sy[1], sz[1]);
+      if (tEnter <= tExit) {
+        intersects = true;
+        break;
+      }
+    }
+
+    if (intersects) {
+      hitKeys.push(`${block.x},${block.y},${block.z}`);
+    }
+  }
+
+  return hitKeys;
+}
+
 export interface WinCheckOptions {
   maxHeight?: number;
   maxAllowedShaded?: number;
@@ -1190,14 +1280,32 @@ export function checkWinCondition(
   const happyBalconiesCount = windowCoordinates.length - angryBalconySet.size;
   const angryBalconiesCount = angryBalconySet.size;
 
+  // 3b. Blank-block (hollow pipe-frame) Light Tunnels: sunlit balconies receiving rays passing through a blank block
+  const lightTunnelBalconies: Array<[number, number]> = [];
+  const lightTunnelPipeKeys = new Set<string>();
+  for (const [wx, wy] of windowCoordinates) {
+    const key = `${wx}-${wy}`;
+    if (blockedWindowSet.has(key) || shadeSeekerSet.has(key)) continue;
+    const hitPipeKeys = findPipeFramesOnBalconyRay(wx, wy, centralZoneBlocks, sunPos);
+    if (hitPipeKeys.length > 0) {
+      lightTunnelBalconies.push([wx, wy]);
+      hitPipeKeys.forEach((pk) => lightTunnelPipeKeys.add(pk));
+    }
+  }
+
   // 4. Staging Area vs Central Building Zone placement check (respecting limited allowedFloorSet)
   let placedPiecesCount = 0;
   let unplacedPiecesCount = 0;
+  let blankBlocksInStaging = 0;
+  let blankBlocksPlaced = 0;
   for (const piece of pieces) {
+    const isBlank = !doesShapeBlockSun(piece.shape);
     if (isPieceInCentralZone(piece, allowedFloorSet)) {
       placedPiecesCount++;
+      if (isBlank) blankBlocksPlaced++;
     } else {
       unplacedPiecesCount++;
+      if (isBlank) blankBlocksInStaging++;
     }
   }
   const allBlocksPlaced = unplacedPiecesCount === 0 && pieces.length > 0;
@@ -1335,6 +1443,11 @@ export function checkWinCondition(
     placedPiecesCount,
     unplacedPiecesCount,
     allBlocksPlaced,
+    lightTunnelBalconies,
+    lightTunnelPipeKeys,
+    lightTunnelCount: lightTunnelBalconies.length,
+    blankBlocksInStaging,
+    blankBlocksPlaced,
     targetShadow,
     currentShadow,
     targetShadowCoords,

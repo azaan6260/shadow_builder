@@ -10,7 +10,8 @@ export type AchievementId =
   | 'core-cantilever'
   | 'daily-devotee'
   | 'streak-builder'
-  | 'skyline-legend';
+  | 'skyline-legend'
+  | 'light-tunnel-master';
 
 export interface AchievementDef {
   id: AchievementId;
@@ -80,6 +81,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     description: 'Accumulate 30 or more campaign stars across the skyline.',
     category: 'mastery',
   },
+  {
+    id: 'light-tunnel-master',
+    title: 'Sky-Bridge Architect',
+    description: 'Route sunlight straight through a hollow Blank Block into a neighbor balcony.',
+    category: 'mastery',
+  },
 ];
 
 const ACHIEVEMENTS_STORAGE_KEY = 'prismgrid_achievements_v1';
@@ -110,6 +117,7 @@ export interface AchievementEvalContext {
   isDailyMode: boolean;
   dailyStreak: number;
   totalCampaignStars: number;
+  lightTunnelCount?: number;
 }
 
 export function evaluateAndUnlockAchievements(ctx: AchievementEvalContext): {
@@ -130,6 +138,7 @@ export function evaluateAndUnlockAchievements(ctx: AchievementEvalContext): {
   if (ctx.isDailyMode) candidates.push('daily-devotee');
   if (ctx.dailyStreak >= 3) candidates.push('streak-builder');
   if (ctx.totalCampaignStars >= 30) candidates.push('skyline-legend');
+  if ((ctx.lightTunnelCount ?? 0) > 0) candidates.push('light-tunnel-master');
 
   const newlyUnlocked: AchievementDef[] = [];
   for (const id of candidates) {

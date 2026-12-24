@@ -23,6 +23,7 @@ export interface BlueprintHint {
   targetRotation: [number, number, number];
   reason: string;
   actionType: 'fix-vip' | 'cool-shade-seeker' | 'place-safe' | 'clear-ditch';
+  isBlankBlock?: boolean;
 }
 
 export interface HintSolverInput {
@@ -389,8 +390,9 @@ export function computeBlueprintHint(input: HintSolverInput): BlueprintHint | nu
       targetDims: bestPlacement.dims,
       targetRotation: bestPlacement.rotation,
       actionType: 'place-safe',
+      isBlankBlock: isPipe,
       reason: isPipe
-        ? `Stack sun-through ${shortName(bestPlacement.piece.name)} here${rotNote}`
+        ? `Blank Block: sun passes right through — place at [${bestPlacement.pos.join(',')}]${rotNote}`
         : `Place ${shortName(bestPlacement.piece.name)} on blueprint ghost${rotNote}`,
     };
   }

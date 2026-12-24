@@ -14,6 +14,7 @@ import {
   calculateGravityDrop,
   countSupportedBottomCells,
   deriveBlocksFromPieces,
+  doesShapeBlockSun,
   getSunPosition,
   getTargetFloorShape,
   getTargetShadow,
@@ -71,6 +72,7 @@ function buildAllowedFloorSet(cells: Array<[number, number]>): Set<string> {
 export interface HistorySnapshot {
   pieces: WallPiece[];
   blocks: BlockState[];
+  movesCount: number;
 }
 
 export interface CraneTransferOp {
@@ -144,6 +146,7 @@ interface PuzzleStoreState {
   selectPiece: (id: string | null) => void;
   deselectPieceIfMatching: (pieceId: string) => void;
   cycleSelectedPiece: () => void;
+  selectNextBlankBlock: () => void;
 
   /**
    * Rotates the currently selected block 90 degrees around the world X, Y, or Z axis,
@@ -289,6 +292,20 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       if (movable.length === 0) return;
       const idx = movable.findIndex((p) => p.id === selectedPieceId);
       const next = movable[(idx + 1) % movable.length];
+      set({ selectedBlockId: next.id, selectedPieceId: next.id });
+      soundFX.playHover();
+      void mobileBridge.impactLight();
+    },
+
+    selectNextBlankBlock: () => {
+      const { pieces, selectedPieceId } = get();
+      const blanks = pieces.filter((p) => !p.isLocked && !doesShapeBlockSun(p.shape));
+      if (blanks.length === 0) return;
+      // Prefer blank blocks still in staging first, then cycle through all blanks
+      const stagingBlanks = blanks.filter((p) => p.position[2] >= STAGING_Z_MIN);
+      const pool = stagingBlanks.length > 0 ? stagingBlanks : blanks;
+      const idx = pool.findIndex((p) => p.id === selectedPieceId);
+      const next = pool[(idx + 1) % pool.length];
       set({ selectedBlockId: next.id, selectedPieceId: next.id });
       soundFX.playHover();
       void mobileBridge.impactLight();
@@ -565,7 +582,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         activeHint: null,
         history: [
           ...state.history.slice(-49),
-          { pieces: state.pieces, blocks: state.blocks },
+          { pieces: state.pieces, blocks: state.blocks, movesCount: state.movesCount },
         ],
         blocksHistory: [...state.blocksHistory.slice(-49), state.blocks],
         movesCount: state.movesCount + 1,
@@ -672,7 +689,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         },
         history: [
           ...state.history.slice(-49),
-          { pieces: state.pieces, blocks: state.blocks },
+          { pieces: state.pieces, blocks: state.blocks, movesCount: state.movesCount },
         ],
         blocksHistory: [...state.blocksHistory.slice(-49), state.blocks],
         movesCount: state.movesCount + 1,
@@ -755,7 +772,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         const finalPos =
           nextPieces.find((p) => p.id === id)?.position ?? candidatePos;
 
-        soundFX.playToggle(finalPos[2] <= GRID_MAX, [
+        soundFX.playToggle(finalPos[2] <= GRID_Z_MAX, [
           Math.sign(finalPos[0]),
           Math.sign(finalPos[1]),
           Math.sign(finalPos[2]),
@@ -778,7 +795,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
           },
           history: [
             ...state.history.slice(-49),
-            { pieces: state.pieces, blocks: state.blocks },
+            { pieces: state.pieces, blocks: state.blocks, movesCount: state.movesCount },
           ],
           blocksHistory: [...state.blocksHistory.slice(-49), state.blocks],
           movesCount: state.movesCount + 1,
@@ -812,7 +829,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       );
       const nextBlocks = deriveBlocksFromPieces(nextPieces);
 
-      soundFX.playToggle(candidatePos[2] <= GRID_MAX, [
+      soundFX.playToggle(candidatePos[2] <= GRID_Z_MAX, [
         Math.sign(candidatePos[0]),
         Math.sign(candidatePos[1]),
         Math.sign(candidatePos[2]),
@@ -835,7 +852,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         },
         history: [
           ...state.history.slice(-49),
-          { pieces: state.pieces, blocks: state.blocks },
+          { pieces: state.pieces, blocks: state.blocks, movesCount: state.movesCount },
         ],
         blocksHistory: [...state.blocksHistory.slice(-49), state.blocks],
         movesCount: state.movesCount + 1,
@@ -887,7 +904,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
       const finalPos =
         nextPieces.find((p) => p.id === id)?.position ?? candidatePos;
 
-      soundFX.playToggle(finalPos[2] <= GRID_MAX, [
+      soundFX.playToggle(finalPos[2] <= GRID_Z_MAX, [
         Math.sign(finalPos[0]),
         Math.sign(finalPos[1]),
         Math.sign(finalPos[2]),
@@ -910,7 +927,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         },
         history: [
           ...state.history.slice(-49),
-          { pieces: state.pieces, blocks: state.blocks },
+          { pieces: state.pieces, blocks: state.blocks, movesCount: state.movesCount },
         ],
         blocksHistory: [...state.blocksHistory.slice(-49), state.blocks],
         movesCount: state.movesCount + 1,
@@ -963,7 +980,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
         selectedPieceId: null,
         history: [
           ...state.history.slice(-49),
-          { pieces: state.pieces, blocks: state.blocks },
+          { pieces: state.pieces, blocks: state.blocks, movesCount: state.movesCount },
         ],
         blocksHistory: [...state.blocksHistory.slice(-49), state.blocks],
         movesCount: 0,
@@ -1124,7 +1141,7 @@ export const usePuzzleStore = create<PuzzleStoreState>((set, get) => {
           isCraneAnimating: false,
           history: nextHistory,
           blocksHistory: nextBlocksHistory,
-          movesCount: Math.max(0, state.movesCount - 1),
+          movesCount: lastSnapshot.movesCount,
           lastMoveInfo: `Undid last move (${nextHistory.length} left in history)`,
         };
       });

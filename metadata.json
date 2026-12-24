@@ -1,6 +1,6 @@
 {
-  "name": "PrismGrid 3D — Isometric Glass Cube Puzzle",
-  "description": "An interactive 3D spatial puzzle game built with React Three Fiber featuring a 3x3x3 floating glass cube cluster, isometric orthographic projection, OrbitControls, and precision raycast visibility toggling.",
+  "name": "PrismGrid 3D — Right to Light Puzzle",
+  "description": "An interactive 3D architectural shadow puzzle game built with React Three Fiber. Trace sunlight corridors, prevent angry neighbors from yelling on shaded balconies, and engineer sky-bridges with hollow sun-through blank blocks.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -711,6 +711,137 @@ class CityAudioManager {
     }
   }
 
+  private lastYellTimestamp = 0;
+
+  /**
+   * Playful synthesized multi-formant character yells when a balcony's residents get hit by shadow,
+   * overheat in direct sun (Shade-Seekers), or cheer in relief when sunlight returns!
+   */
+  public playBalconyYell(kind: 'regular' | 'vip' | 'heat' | 'relieved', count = 1): void {
+    this.ensureAmbientStarted();
+    if (this.isMuted || (!this.mixPrefs.craneSfxEnabled && !this.mixPrefs.voiceEnabled)) return;
+
+    const nowMs = Date.now();
+    const minCooldown = kind === 'relieved' ? 420 : 650;
+    if (nowMs - this.lastYellTimestamp < minCooldown) return;
+    this.lastYellTimestamp = nowMs;
+
+    const ctx = this.getContext();
+    if (!ctx || !this.sfxGain) return;
+
+    const now = ctx.currentTime;
+    const voices = Math.min(kind === 'vip' ? 2 : 3, Math.max(1, count));
+
+    for (let v = 0; v < voices; v++) {
+      const start = now + v * (kind === 'vip' ? 0.14 : 0.085);
+      const dur =
+        kind === 'relieved' ? 0.24 : kind === 'heat' ? 0.3 : kind === 'vip' ? 0.22 : 0.26;
+
+      // Saw/triangle vocal glottal carrier passed through vowel formant bandpass filters
+      const osc = ctx.createOscillator();
+      const vib = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      const formant1 = ctx.createBiquadFilter();
+      const formant2 = ctx.createBiquadFilter();
+      const amp = ctx.createGain();
+
+      osc.type = kind === 'relieved' ? 'triangle' : 'sawtooth';
+      const basePitch =
+        kind === 'vip'
+          ? 340 + v * 65
+          : kind === 'heat'
+          ? 240 - v * 28
+          : kind === 'relieved'
+          ? 310 + v * 55
+          : 215 + v * 58 + Math.random() * 25;
+
+      osc.frequency.setValueAtTime(basePitch, start);
+      if (kind === 'relieved') {
+        // Cheerful upward "WOO!" contour
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 1.48, start + dur * 0.55);
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 1.32, start + dur);
+      } else if (kind === 'heat') {
+        // Overheated drooping groan "UGHH!"
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 0.72, start + dur);
+      } else if (kind === 'vip') {
+        // Sharp indignant double-pitch shout "HEY!"
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 1.38, start + dur * 0.28);
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 0.92, start + dur);
+      } else {
+        // Classic cartoon balcony yell "HEY! MOVE IT!"
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 1.28, start + dur * 0.22);
+        osc.frequency.exponentialRampToValueAtTime(basePitch * 0.84, start + dur);
+      }
+
+      vib.type = 'sine';
+      vib.frequency.value = kind === 'vip' ? 28 : 19;
+      vibGain.gain.value = kind === 'relieved' ? 9 : 14;
+      vib.connect(vibGain);
+      vibGain.connect(osc.frequency);
+
+      // Vowel formants ("EH/AY" for hey, "AH/UH" for heat, "OO" for relieved cheer)
+      formant1.type = 'bandpass';
+      formant1.frequency.setValueAtTime(
+        kind === 'relieved' ? 520 : kind === 'heat' ? 680 : 780,
+        start
+      );
+      formant1.Q.value = 3.2;
+
+      formant2.type = 'bandpass';
+      formant2.frequency.setValueAtTime(
+        kind === 'relieved' ? 1120 : kind === 'heat' ? 1240 : 1850,
+        start
+      );
+      formant2.Q.value = 4.0;
+
+      const peakGain = kind === 'vip' ? 0.14 : kind === 'relieved' ? 0.1 : 0.125;
+      amp.gain.setValueAtTime(0.0008, start);
+      amp.gain.linearRampToValueAtTime(peakGain, start + 0.025);
+      amp.gain.exponentialRampToValueAtTime(peakGain * 0.72, start + dur * 0.65);
+      amp.gain.exponentialRampToValueAtTime(0.0008, start + dur);
+
+      osc.connect(formant1);
+      osc.connect(formant2);
+      formant1.connect(amp);
+      formant2.connect(amp);
+      amp.connect(this.sfxGain);
+
+      osc.start(start);
+      vib.start(start);
+      osc.stop(start + dur + 0.02);
+      vib.stop(start + dur + 0.02);
+    }
+
+    // Optional short comic spoken exclamation if Foreman Radio/Voices channel is enabled
+    if (
+      this.mixPrefs.voiceEnabled &&
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      kind !== 'relieved' &&
+      nowMs - this.lastRadioTimestamp > 3200
+    ) {
+      try {
+        this.lastRadioTimestamp = nowMs;
+        const phrases =
+          kind === 'vip'
+            ? ['Hey! VIP balcony here!', 'My golden view! Move it!']
+            : kind === 'heat'
+            ? ['Too hot! Need shade!', 'We are melting up here!']
+            : ['Hey! You blocked my sun!', 'Move that block!', 'Whoa, my balcony!'];
+        const utter = new SpeechSynthesisUtterance(
+          phrases[Math.floor(Math.random() * phrases.length)]
+        );
+        utter.lang = 'en-US';
+        utter.rate = 1.24;
+        utter.pitch = kind === 'vip' ? 1.28 : kind === 'heat' ? 0.92 : 1.08;
+        utter.volume = 0.58;
+        window.speechSynthesis.speak(utter);
+      } catch {
+        // Ignore restricted WebView speech errors
+      }
+    }
+  }
+
   public playToggle(
     isVisibleNow: boolean,
     coords: [number, number, number]

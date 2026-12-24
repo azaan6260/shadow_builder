@@ -12,6 +12,7 @@ import {
   ArrowRight,
   ArrowUp,
   Award,
+  Box,
   Calendar,
   Camera,
   Check,
@@ -47,7 +48,7 @@ import {
   SUN_PRESETS,
   checkWinCondition,
 } from './types/puzzle';
-import { CubeClusterScene } from './components/CubeClusterScene';
+import { CubeClusterScene, HoverShadowFeedback } from './components/CubeClusterScene';
 import { MobileGameControls } from './components/MobileGameControls';
 import { usePuzzleStore } from './store/usePuzzleStore';
 import { mobileBridge } from './utils/capacitorBridge';
@@ -136,6 +137,7 @@ export default function App() {
   const selectPiece = usePuzzleStore((s) => s.selectPiece);
   const deselectPieceIfMatching = usePuzzleStore((s) => s.deselectPieceIfMatching);
   const cycleSelectedPiece = usePuzzleStore((s) => s.cycleSelectedPiece);
+  const selectNextBlankBlock = usePuzzleStore((s) => s.selectNextBlankBlock);
   const rotateSelectedPiece = usePuzzleStore((s) => s.rotateSelectedPiece);
   const moveSelectedWithGravity = usePuzzleStore((s) => s.moveSelectedWithGravity);
   const nudgePiece = usePuzzleStore((s) => s.nudgePiece);
@@ -155,7 +157,8 @@ export default function App() {
   const [drawerTab, setDrawerTab] = useState<'campaign' | 'daily' | 'studio' | 'trophies'>('campaign');
   const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
   const [briefingDismissed, setBriefingDismissed] = useState<boolean>(false);
-  const [showSunRays, setShowSunRays] = useState<boolean>(false);
+  const [showSunRays, setShowSunRays] = useState<boolean>(true);
+  const [hoverShadowFeedback, setHoverShadowFeedback] = useState<HoverShadowFeedback | null>(null);
   const [levelProgress, setLevelProgress] = useState<LevelProgressMap>(() => loadLevelProgress());
   const [dailyProgress, setDailyProgress] = useState<DailyChallengeProgress>(() =>
     loadDailyProgress(getTodayDateKey())
@@ -176,7 +179,10 @@ export default function App() {
   const solvedCelebratedRef = useRef<string | null>(null);
   const outOfMovesNotifiedRef = useRef<boolean>(false);
   const prevShadedVipsRef = useRef<number>(0);
+  const prevShadedRegularRef = useRef<number>(0);
+  const prevUnsatSeekersRef = useRef<number>(0);
   const prevCooledSeekersRef = useRef<number>(0);
+  const prevAngryCountRef = useRef<number>(0);
   const prevHeightValidRef = useRef<boolean>(true);
 
   // Safety fallback timer so isCraneAnimating never stays true if a spring animation is interrupted
@@ -223,11 +229,15 @@ export default function App() {
   const sunConfig = SUN_PRESETS[sunPreset];
   const lockedCoreCount = useMemo(() => pieces.filter((p) => p.isLocked).length, [pieces]);
 
-  // Auto-show a sleek 1-line tactical briefing & reset foreman voice delta trackers on level switch
+  // Auto-show a sleek 1-line tactical briefing & reset foreman voice / yell delta trackers on level switch
   useEffect(() => {
     setBriefingDismissed(false);
+    setHoverShadowFeedback(null);
     prevShadedVipsRef.current = 0;
+    prevShadedRegularRef.current = 0;
+    prevUnsatSeekersRef.current = 0;
     prevCooledSeekersRef.current = 0;
+    prevAngryCountRef.current = 0;
     prevHeightValidRef.current = true;
     const timer = window.setTimeout(() => {
       setBriefingDismissed(true);
@@ -297,33 +307,50 @@ export default function App() {
     }
   }, [isOutOfMoves]);
 
-  // Reactive Foreman walkie-talkie callouts when a settled crane drop violates height cap, shades a VIP, or cools a Shade-Seeker
+  // Reactive balcony resident yells, cheers & Foreman walkie-talkie callouts on settled crane drops
   useEffect(() => {
     if (isCraneAnimating) return;
 
     const shadedVips = winStatus.shadedVipBalconies.length;
+    const shadedRegular = winStatus.shadedRegularBalconies.length;
+    const unsatSeekers = winStatus.unsatisfiedShadeSeekers.length;
     const cooledSeekers = winStatus.satisfiedShadeSeekers.length;
+    const angryCount = winStatus.angryBalconiesCount;
     const heightValid = winStatus.isHeightValid;
 
     if (movesCount > 0 && !hasWon) {
       if (!heightValid && prevHeightValidRef.current) {
         soundFX.playRadioCallout('height-cap', 1);
       } else if (shadedVips > prevShadedVipsRef.current) {
+        soundFX.playBalconyYell('vip', shadedVips - prevShadedVipsRef.current);
         soundFX.playRadioCallout('vip-warning', 1);
+      } else if (shadedRegular > prevShadedRegularRef.current) {
+        soundFX.playBalconyYell('regular', shadedRegular - prevShadedRegularRef.current);
+      } else if (unsatSeekers > prevUnsatSeekersRef.current) {
+        soundFX.playBalconyYell('heat', unsatSeekers - prevUnsatSeekersRef.current);
       } else if (cooledSeekers > prevCooledSeekersRef.current) {
+        soundFX.playBalconyYell('relieved', 1);
         soundFX.playRadioCallout('shade-cooled', 1);
+      } else if (angryCount < prevAngryCountRef.current) {
+        soundFX.playBalconyYell('relieved', 1);
       }
     }
 
     prevShadedVipsRef.current = shadedVips;
+    prevShadedRegularRef.current = shadedRegular;
+    prevUnsatSeekersRef.current = unsatSeekers;
     prevCooledSeekersRef.current = cooledSeekers;
+    prevAngryCountRef.current = angryCount;
     prevHeightValidRef.current = heightValid;
   }, [
     isCraneAnimating,
     movesCount,
     hasWon,
     winStatus.shadedVipBalconies.length,
+    winStatus.shadedRegularBalconies.length,
+    winStatus.unsatisfiedShadeSeekers.length,
     winStatus.satisfiedShadeSeekers.length,
+    winStatus.angryBalconiesCount,
     winStatus.isHeightValid,
   ]);
 
@@ -370,6 +397,7 @@ export default function App() {
         isDailyMode,
         dailyStreak: nextDailyStreak,
         totalCampaignStars: nextCampaignStars,
+        lightTunnelCount: winStatus.lightTunnelCount,
       });
       setUnlockedAchievements(unlockedIds);
       setNewlyUnlockedRun(newlyUnlocked);
@@ -407,6 +435,7 @@ export default function App() {
     usedUndoThisAttempt,
     usedHintThisAttempt,
     winStatus.shadedRegularBalconies.length,
+    winStatus.lightTunnelCount,
     maxAllowedShaded,
     shadeSeekerBalconies.length,
     sunPreset,
@@ -641,6 +670,9 @@ export default function App() {
       } else if (e.key === 'h' || e.key === 'H') {
         e.preventDefault();
         handleRequestHint();
+      } else if (e.key === 'b' || e.key === 'B') {
+        e.preventDefault();
+        selectNextBlankBlock();
       } else if (e.key === 'Escape') {
         setGuideModalOpen(false);
         setLevelDrawerOpen(false);
@@ -651,6 +683,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     cycleSelectedPiece,
+    selectNextBlankBlock,
     handleRotateAxis,
     handleNudgeSelected,
     handleToggleSunRays,
@@ -1010,6 +1043,34 @@ export default function App() {
             <span>{hintsRemaining}</span>
           </button>
 
+          {/* Blank Block (Sun-Through Pipe-Frame) Quick-Select Button */}
+          {(winStatus.blankBlocksInStaging > 0 || winStatus.blankBlocksPlaced > 0) && (
+            <button
+              type="button"
+              data-testid="select-blank-block-button"
+              onClick={selectNextBlankBlock}
+              disabled={hasWon || isOutOfMoves}
+              aria-label={`Select Blank Sun-Through Block (${winStatus.blankBlocksInStaging} in staging)`}
+              className={`flex items-center justify-center gap-1 min-w-[38px] min-h-[38px] px-2 sm:px-2.5 py-2 rounded-xl text-xs font-mono-tabular font-semibold border transition-colors whitespace-nowrap shrink-0 ${
+                hasWon || isOutOfMoves
+                  ? 'bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed'
+                  : winStatus.lightTunnelCount > 0
+                  ? 'bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border-amber-300/70 cursor-pointer'
+                  : 'bg-slate-900 hover:bg-slate-800 text-amber-200/90 border-amber-400/40 cursor-pointer'
+              }`}
+              title={`Select hollow Blank Block — 100% sunlight passes through (${winStatus.blankBlocksInStaging} left in staging, ${winStatus.lightTunnelCount} light tunnels active). Shortcut: B`}
+            >
+              <Box className="w-4 h-4 shrink-0 text-amber-300" />
+              <span>
+                {winStatus.blankBlocksInStaging > 0
+                  ? winStatus.blankBlocksInStaging
+                  : winStatus.lightTunnelCount > 0
+                  ? `${winStatus.lightTunnelCount}☀`
+                  : '0'}
+              </span>
+            </button>
+          )}
+
           {/* Quick Camera Preset Cycle (Iso NE / Iso NW / Wall / Plan) */}
           <button
             type="button"
@@ -1186,7 +1247,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Non-Obstructive Top-Center Blueprint Hint Guidance OR Auto-Dismissing Level Briefing */}
+      {/* Non-Obstructive Top-Center Live Shadow-Trace Feedback / Hint / Yell Alert / Briefing */}
       {!hasWon && !isOutOfMoves && !levelDrawerOpen && !guideModalOpen && (
         <div className="fixed top-[86px] sm:top-16 left-0 right-0 z-10 flex justify-center px-3 pointer-events-none">
           {activeHint ? (
@@ -1204,6 +1265,32 @@ export default function App() {
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+            </div>
+          ) : hoverShadowFeedback ? (
+            <div
+              data-testid="shadow-trace-feedback-banner"
+              className={`flex items-center gap-2 max-w-xl px-3.5 py-1.5 rounded-xl bg-[#090d16]/95 border shadow-lg text-xs font-medium ${
+                hoverShadowFeedback.kind === 'danger'
+                  ? 'border-rose-400/75 text-rose-200'
+                  : hoverShadowFeedback.kind === 'cool'
+                  ? 'border-cyan-400/75 text-cyan-200'
+                  : hoverShadowFeedback.kind === 'blank'
+                  ? 'border-amber-300/75 text-amber-200'
+                  : 'border-emerald-400/65 text-emerald-200'
+              }`}
+            >
+              <span>{hoverShadowFeedback.message}</span>
+            </div>
+          ) : winStatus.angryBalconiesCount > 0 && movesCount > 0 ? (
+            <div
+              data-testid="balcony-yell-banner"
+              className="flex items-center gap-2 max-w-xl px-3.5 py-1.5 rounded-xl bg-[#450a0a]/90 border border-rose-400/70 shadow-lg text-xs font-semibold text-rose-100"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-300 shrink-0" />
+              <span>
+                {winStatus.angryBalconiesCount}{' '}
+                {winStatus.angryBalconiesCount === 1 ? 'balcony is' : 'balconies are'} yelling — clear their sun ray!
+              </span>
             </div>
           ) : (
             !briefingDismissed &&
@@ -1836,19 +1923,20 @@ export default function App() {
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#090d16] border border-slate-800">
-                <div className="font-semibold text-slate-200 mb-1 flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Anchored Cores &amp; Pipe-Frames</span>
+                <div className="font-semibold text-amber-300 mb-1 flex items-center gap-1.5">
+                  <Box className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Blank Blocks &amp; Light Tunnels</span>
                 </div>
                 <p className="text-slate-400 leading-relaxed">
-                  Hazard-striped concrete cores are locked to the lot—build around or cantilever
-                  over them. Hollow Pipe-Frames let sunlight pass straight through.
+                  Open steel Blank Blocks (B) let 100% of sunlight pass straight through! Use them
+                  as stilts in sun corridors to create glowing Light Tunnels. Hazard-striped
+                  Concrete Cores are locked to the lot.
                 </p>
               </div>
             </div>
 
             <div className="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-slate-400">
-              <span>WASD Move · X/Y/C Rotate · V Rays · G Camera · F Turbo · H Hint · Z Undo</span>
+              <span>WASD Move · X/Y/C Rotate · B Blank Block · V Rays · G Camera · H Hint · Z Undo</span>
               <button
                 type="button"
                 onClick={() => setGuideModalOpen(false)}
@@ -2018,6 +2106,16 @@ export default function App() {
               )
             )}
 
+            {winStatus.lightTunnelCount > 0 && (
+              <div className="mt-2.5 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-400/40 font-mono-tabular text-[11px] text-cyan-200 flex items-center justify-center gap-1.5">
+                <Sun className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                <span>
+                  Light Tunnels: {winStatus.lightTunnelCount} sunlit{' '}
+                  {winStatus.lightTunnelCount === 1 ? 'balcony' : 'balconies'} via Blank Blocks!
+                </span>
+              </div>
+            )}
+
             {newlyUnlockedRun.length > 0 && (
               <div className="mt-3 px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-400/40 text-xs text-amber-200 flex items-center justify-center gap-2">
                 <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
@@ -2091,6 +2189,8 @@ export default function App() {
           angryBalconySet={winStatus.angryBalconySet}
           vipBalconySet={winStatus.vipBalconySet}
           shadeSeekerSet={winStatus.shadeSeekerSet}
+          lightTunnelBalconies={winStatus.lightTunnelBalconies}
+          lightTunnelPipeKeys={winStatus.lightTunnelPipeKeys}
           maxHeight={maxHeight}
           showSunRays={showSunRays}
           sunPreset={sunPreset}
@@ -2111,6 +2211,7 @@ export default function App() {
           onMoveSelectedWithGravity={moveSelectedWithGravity}
           onCraneTransferComplete={() => setCraneAnimating(false)}
           onCraneRetractComplete={deselectPieceIfMatching}
+          onHoverShadowFeedback={setHoverShadowFeedback}
         />
       </main>
     </div>

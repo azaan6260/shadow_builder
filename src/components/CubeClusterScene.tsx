@@ -861,6 +861,8 @@ interface BalconyWithPersonProps {
   role: BalconyRole;
   isShaded: boolean;
   isAngry: boolean;
+  hasLightTunnel?: boolean;
+  isPreviewHit?: 'danger' | 'cool' | null;
   spacing: number;
 }
 
@@ -872,6 +874,114 @@ const HAPPY_SHIRT_COLORS = [
   '#ec4899',
   '#14b8a6',
 ];
+
+const REGULAR_YELL_LINES = [
+  'HEY! MY SUN!',
+  'MOVE IT!',
+  'TOO DARK!',
+  'NO SHADE!',
+  'WHOA! SHADOW!',
+];
+
+const VIP_YELL_LINES = [
+  'VIP! MOVE IT!',
+  'MY GOLDEN VIEW!',
+  'SUING YOU!',
+];
+
+const HEAT_YELL_LINES = [
+  'SO HOT!',
+  'NEED SHADE!',
+  'MELTING!',
+];
+
+const yellBubbleTextureCache = new Map<string, THREE.CanvasTexture>();
+
+function getYellBubbleTexture(
+  text: string,
+  variant: 'regular' | 'vip' | 'heat' | 'tunnel'
+): THREE.CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const key = `${variant}:${text}`;
+  const cached = yellBubbleTextureCache.get(key);
+  if (cached) return cached;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const borderColor =
+    variant === 'vip'
+      ? '#f59e0b'
+      : variant === 'heat'
+      ? '#f97316'
+      : variant === 'tunnel'
+      ? '#06b6d4'
+      : '#ef4444';
+  const fillColor =
+    variant === 'vip'
+      ? '#450a0a'
+      : variant === 'tunnel'
+      ? '#083344'
+      : '#ffffff';
+  const textColor =
+    variant === 'vip'
+      ? '#fde047'
+      : variant === 'heat'
+      ? '#9a3412'
+      : variant === 'tunnel'
+      ? '#67e8f9'
+      : '#991b1b';
+
+  // Comic rounded speech bubble body + downward tail
+  const x = 10;
+  const y = 8;
+  const w = 236;
+  const h = 62;
+  const r = 18;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(146, y + h);
+  ctx.lineTo(128, y + h + 20);
+  ctx.lineTo(110, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.42)';
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = borderColor;
+  ctx.stroke();
+
+  ctx.fillStyle = textColor;
+  ctx.font = '800 28px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, y + h * 0.5 + 1);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  yellBubbleTextureCache.set(key, tex);
+  return tex;
+}
+
+const SHARED_SOUND_RING_GEO = new THREE.RingGeometry(0.18, 0.225, 24);
 
 interface BalconyResidentFigureProps {
   localX: number;
@@ -1124,16 +1234,69 @@ function BalconyWithPerson({
   role,
   isShaded,
   isAngry,
+  hasLightTunnel = false,
+  isPreviewHit = null,
   spacing,
 }: BalconyWithPersonProps) {
   const [offX, offY, offZ] = useMemo(() => getBalconyOffset(wx, wy), [wx, wy]);
   const badgeRef = useRef<THREE.Mesh>(null);
+  const yellSpriteRef = useRef<THREE.Sprite>(null);
+  const soundRingRef = useRef<THREE.Mesh>(null);
+  const soundRing2Ref = useRef<THREE.Mesh>(null);
+  const previewRingRef = useRef<THREE.Mesh>(null);
+
+  const yellSeed = Math.abs(wx * 13 + wy * 7);
+  const bubbleConfig = useMemo(() => {
+    if (isAngry) {
+      if (role === 'vip') {
+        const text = VIP_YELL_LINES[yellSeed % VIP_YELL_LINES.length];
+        return { text, tex: getYellBubbleTexture(text, 'vip') };
+      }
+      if (role === 'shade-seeker') {
+        const text = HEAT_YELL_LINES[yellSeed % HEAT_YELL_LINES.length];
+        return { text, tex: getYellBubbleTexture(text, 'heat') };
+      }
+      const text = REGULAR_YELL_LINES[yellSeed % REGULAR_YELL_LINES.length];
+      return { text, tex: getYellBubbleTexture(text, 'regular') };
+    }
+    if (hasLightTunnel) {
+      return { text: 'SUN THRU!', tex: getYellBubbleTexture('SUN THRU!', 'tunnel') };
+    }
+    return null;
+  }, [isAngry, role, hasLightTunnel, yellSeed]);
 
   useFrame((state) => {
+    const t = state.clock.elapsedTime;
     if (badgeRef.current) {
-      badgeRef.current.rotation.y = state.clock.elapsedTime * 1.4;
+      badgeRef.current.rotation.y = t * 1.4;
       badgeRef.current.position.y =
-        0.52 + Math.sin(state.clock.elapsedTime * 2.8 + wx + wy) * 0.03;
+        0.52 + Math.sin(t * 2.8 + wx + wy) * 0.03;
+    }
+    if (yellSpriteRef.current) {
+      if (isAngry) {
+        yellSpriteRef.current.position.y = 0.8 + Math.abs(Math.sin(t * 8.5 + yellSeed)) * 0.06;
+        const pop = 1 + Math.sin(t * 14 + yellSeed) * 0.055;
+        yellSpriteRef.current.scale.set(0.92 * pop, 0.345 * pop, 1);
+      } else {
+        yellSpriteRef.current.position.y = 0.72 + Math.sin(t * 3.0 + yellSeed) * 0.025;
+        yellSpriteRef.current.scale.set(0.76, 0.285, 1);
+      }
+    }
+    if (soundRingRef.current && isAngry) {
+      const p1 = (t * 1.65 + yellSeed * 0.19) % 1;
+      soundRingRef.current.scale.setScalar(0.6 + p1 * 2.2);
+      const mat = soundRingRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = (1 - p1) * 0.72;
+    }
+    if (soundRing2Ref.current && isAngry) {
+      const p2 = (t * 1.65 + yellSeed * 0.19 + 0.5) % 1;
+      soundRing2Ref.current.scale.setScalar(0.6 + p2 * 2.2);
+      const mat = soundRing2Ref.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = (1 - p2) * 0.58;
+    }
+    if (previewRingRef.current && isPreviewHit) {
+      const s = 1 + Math.sin(t * 10) * 0.12;
+      previewRingRef.current.scale.set(s, s, 1);
     }
   });
 
@@ -1406,6 +1569,73 @@ function BalconyWithPerson({
           isBlocked={isAngry}
         />
       ))}
+
+      {/* 5. Expanding Sound-Wave Rings radiating when balcony residents yell */}
+      {isAngry && (
+        <group position={[0, 0.22, slabDepth * 0.42]} raycast={() => null}>
+          <mesh
+            ref={soundRingRef}
+            geometry={SHARED_SOUND_RING_GEO}
+            raycast={() => null}
+          >
+            <meshBasicMaterial
+              color={isShadeSeeker ? '#fb923c' : isVip ? '#fbbf24' : '#ef4444'}
+              transparent
+              opacity={0.6}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+          <mesh
+            ref={soundRing2Ref}
+            geometry={SHARED_SOUND_RING_GEO}
+            raycast={() => null}
+          >
+            <meshBasicMaterial
+              color={isShadeSeeker ? '#fdba74' : isVip ? '#fde047' : '#fca5a5'}
+              transparent
+              opacity={0.45}
+              depthWrite={false}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        </group>
+      )}
+
+      {/* 6. Live Comic Speech Bubble Sprite when residents are yelling OR fed by a Blank Block light tunnel */}
+      {bubbleConfig?.tex && (
+        <sprite
+          ref={yellSpriteRef}
+          position={[0, isAngry ? 0.8 : 0.72, slabDepth * 0.22]}
+          scale={isAngry ? [0.92, 0.345, 1] : [0.76, 0.285, 1]}
+          raycast={() => null}
+        >
+          <spriteMaterial
+            map={bubbleConfig.tex}
+            transparent
+            depthTest={false}
+            fog={false}
+          />
+        </sprite>
+      )}
+
+      {/* 7. Live Shadow-Trace Preview Target Ring when a hovered block would hit this balcony */}
+      {isPreviewHit && (
+        <mesh
+          ref={previewRingRef}
+          position={[0, 0.08, slabDepth * 0.56]}
+          raycast={() => null}
+        >
+          <ringGeometry args={[slabWidth * 0.48, slabWidth * 0.62, 24]} />
+          <meshBasicMaterial
+            color={isPreviewHit === 'cool' ? '#22d3ee' : '#ef4444'}
+            transparent
+            opacity={0.92}
+            depthTest={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -1419,6 +1649,7 @@ export interface ShapeMeshProps {
   isHovered: boolean;
   isLocked?: boolean;
   isSuspended?: boolean;
+  isLightTunnelActive?: boolean;
   theme: GlassTheme;
   outerEdgeColor: string;
   onClick: (e: ThreeEvent<MouseEvent>) => void;
@@ -1436,6 +1667,7 @@ export function ShapeMesh({
   isHovered,
   isLocked = false,
   isSuspended = false,
+  isLightTunnelActive = false,
   theme,
   outerEdgeColor,
   onClick,
@@ -1493,10 +1725,22 @@ export function ShapeMesh({
 
   const pipeColor = isSelected
     ? '#38bdf8'
+    : isLightTunnelActive
+    ? '#22d3ee'
     : isHovered
     ? '#0ea5e9'
-    : '#94a3b8';
-  const jointColor = isSelected ? '#0284c7' : '#38bdf8';
+    : '#cbd5e1';
+  const pipeEmissive = isLightTunnelActive
+    ? '#0891b2'
+    : isSelected
+    ? '#0284c7'
+    : '#000000';
+  const pipeEmissiveIntensity = isLightTunnelActive ? 0.55 : isSelected ? 0.3 : 0;
+  const jointColor = isLightTunnelActive
+    ? '#fde047'
+    : isSelected
+    ? '#0284c7'
+    : '#38bdf8';
 
   const unitY = spacing * BLOCK_HEIGHT_SCALE;
 
@@ -1537,6 +1781,8 @@ export function ShapeMesh({
               <cylinderGeometry args={[0.048, 0.048, 0.86, 10]} />
               <meshStandardMaterial
                 color={pipeColor}
+                emissive={pipeEmissive}
+                emissiveIntensity={pipeEmissiveIntensity}
                 metalness={0.75}
                 roughness={0.25}
               />
@@ -1556,6 +1802,8 @@ export function ShapeMesh({
               <cylinderGeometry args={[0.048, 0.048, 0.86, 10]} />
               <meshStandardMaterial
                 color={pipeColor}
+                emissive={pipeEmissive}
+                emissiveIntensity={pipeEmissiveIntensity}
                 metalness={0.75}
                 roughness={0.25}
               />
@@ -1575,6 +1823,8 @@ export function ShapeMesh({
               <cylinderGeometry args={[0.048, 0.048, 0.86, 10]} />
               <meshStandardMaterial
                 color={pipeColor}
+                emissive={pipeEmissive}
+                emissiveIntensity={pipeEmissiveIntensity}
                 metalness={0.75}
                 roughness={0.25}
               />
@@ -1593,11 +1843,26 @@ export function ShapeMesh({
               <sphereGeometry args={[0.068, 10, 10]} />
               <meshStandardMaterial
                 color={jointColor}
+                emissive={isLightTunnelActive ? '#facc15' : '#000000'}
+                emissiveIntensity={isLightTunnelActive ? 0.7 : 0}
                 metalness={0.65}
                 roughness={0.3}
               />
             </mesh>
           ))}
+
+          {/* Radiant Hollow Sun-Through Core Shimmer (shows zero shadow passes straight through!) */}
+          {(isLightTunnelActive || isSelected || isHovered) && (
+            <mesh raycast={() => null} castShadow={false} receiveShadow={false}>
+              <boxGeometry args={[0.76, 0.76, 0.76]} />
+              <meshBasicMaterial
+                color={isLightTunnelActive ? '#fef08a' : '#7dd3fc'}
+                transparent
+                opacity={isLightTunnelActive ? 0.22 : 0.12}
+                depthWrite={false}
+              />
+            </mesh>
+          )}
         </group>
       ) : (
         <group ref={swayGroupRef}>
@@ -1681,6 +1946,7 @@ interface MovableShapeMeshProps {
   piece: WallPiece;
   animatedPosition: SpringValue<[number, number, number]> | [number, number, number];
   isSuspended?: boolean;
+  isLightTunnelActive?: boolean;
   selectedPieceId: string | null;
   isSelected: boolean;
   isHovered: boolean;
@@ -1701,6 +1967,7 @@ function MovableShapeMesh({
   piece,
   animatedPosition,
   isSuspended = false,
+  isLightTunnelActive = false,
   selectedPieceId,
   isSelected,
   isHovered,
@@ -1713,6 +1980,7 @@ function MovableShapeMesh({
 }: MovableShapeMeshProps) {
   const coreRef = useRef<THREE.Mesh>(null);
   const isPlacedInCentral = piece.position[2] <= GRID_Z_MAX;
+  const isBlankBlock = !doesShapeBlockSun(piece.shape);
 
   useFrame((state) => {
     if (coreRef.current) {
@@ -1786,6 +2054,7 @@ function MovableShapeMesh({
         isHovered={isHovered}
         isLocked={Boolean(piece.isLocked)}
         isSuspended={isSuspended}
+        isLightTunnelActive={isLightTunnelActive}
         theme={theme}
         outerEdgeColor={piece.isLocked ? '#f59e0b' : outerEdgeColor}
         onClick={handleClick}
@@ -1871,30 +2140,36 @@ function MovableShapeMesh({
           >
             <boxGeometry args={[1, 1, 1]} />
             <meshBasicMaterial
-              color="#38bdf8"
+              color={isBlankBlock ? '#fde047' : '#38bdf8'}
               transparent
-              opacity={0.22}
+              opacity={isBlankBlock ? 0.16 : 0.22}
               depthWrite={false}
             />
-            <Edges scale={1.0} threshold={15} color="#0284c7" />
+            <Edges
+              scale={1.0}
+              threshold={15}
+              color={isBlankBlock ? '#eab308' : '#0284c7'}
+            />
           </mesh>
         )}
 
-        {/* Architectural Elevator Core Indicator */}
-        <mesh
-          ref={coreRef}
-          geometry={SHARED_CORE_NODE_GEO}
-          scale={[spacing * 0.75, spacing * BLOCK_HEIGHT_SCALE * 0.85, spacing * 0.75]}
-          castShadow={false}
-          receiveShadow={false}
-          raycast={() => null}
-        >
-          <meshStandardMaterial
-            color={piece.accentColor}
-            roughness={0.4}
-            metalness={0.35}
-          />
-        </mesh>
+        {/* Architectural Elevator Core Indicator (hidden on hollow blank pipe-frame blocks so they read as sun-through!) */}
+        {!isBlankBlock && (
+          <mesh
+            ref={coreRef}
+            geometry={SHARED_CORE_NODE_GEO}
+            scale={[spacing * 0.75, spacing * BLOCK_HEIGHT_SCALE * 0.85, spacing * 0.75]}
+            castShadow={false}
+            receiveShadow={false}
+            raycast={() => null}
+          >
+            <meshStandardMaterial
+              color={piece.accentColor}
+              roughness={0.4}
+              metalness={0.35}
+            />
+          </mesh>
+        )}
       </a.group>
     </group>
   );
@@ -2975,6 +3250,8 @@ interface DualShadowStageProps {
   angryBalconySet: Set<string>;
   vipBalconySet: Set<string>;
   shadeSeekerSet: Set<string>;
+  lightTunnelBalconySet?: Set<string>;
+  previewHitMap?: Map<string, 'danger' | 'cool'>;
   maxHeight: number;
   isExceedingCapPreview: boolean;
   showSunRays: boolean;
@@ -2997,6 +3274,8 @@ function DualShadowStage({
   angryBalconySet,
   vipBalconySet,
   shadeSeekerSet,
+  lightTunnelBalconySet,
+  previewHitMap,
   maxHeight,
   isExceedingCapPreview,
   showSunRays,
@@ -3206,6 +3485,8 @@ function DualShadowStage({
               role={role}
               isShaded={isShaded}
               isAngry={isAngry}
+              hasLightTunnel={Boolean(lightTunnelBalconySet?.has(key))}
+              isPreviewHit={previewHitMap?.get(key) ?? null}
               spacing={spacing}
             />
           );
@@ -3608,12 +3889,13 @@ function BlueprintHintGhost({
     }
   });
 
-  const ghostColor =
-    hint.actionType === 'cool-shade-seeker'
-      ? '#22d3ee'
-      : hint.actionType === 'fix-vip'
-      ? '#fbbf24'
-      : '#38bdf8';
+  const ghostColor = hint.isBlankBlock
+    ? '#fde047'
+    : hint.actionType === 'cool-shade-seeker'
+    ? '#22d3ee'
+    : hint.actionType === 'fix-vip'
+    ? '#fbbf24'
+    : '#38bdf8';
 
   return (
     <group position={worldCenter} raycast={() => null}>
@@ -3632,10 +3914,14 @@ function BlueprintHintGhost({
           ref={pulseMatRef}
           color={ghostColor}
           transparent
-          opacity={0.24}
+          opacity={hint.isBlankBlock ? 0.14 : 0.24}
           depthWrite={false}
         />
-        <Edges scale={1.01} threshold={15} color="#ffffff" />
+        <Edges
+          scale={1.01}
+          threshold={15}
+          color={hint.isBlankBlock ? '#eab308' : '#ffffff'}
+        />
       </mesh>
       <mesh
         ref={beaconRef}
@@ -3657,6 +3943,11 @@ function BlueprintHintGhost({
   );
 }
 
+export interface HoverShadowFeedback {
+  kind: 'danger' | 'cool' | 'blank' | 'safe';
+  message: string;
+}
+
 export interface CubeClusterSceneProps {
   pieces: WallPiece[];
   blocks: BlockState[];
@@ -3666,6 +3957,8 @@ export interface CubeClusterSceneProps {
   angryBalconySet: Set<string>;
   vipBalconySet: Set<string>;
   shadeSeekerSet: Set<string>;
+  lightTunnelBalconies?: Array<[number, number]>;
+  lightTunnelPipeKeys?: Set<string>;
   maxHeight: number;
   showSunRays: boolean;
   sunPreset: SunPreset;
@@ -3692,6 +3985,7 @@ export interface CubeClusterSceneProps {
   ) => boolean;
   onCraneTransferComplete?: () => void;
   onCraneRetractComplete?: (pieceId: string) => void;
+  onHoverShadowFeedback?: (feedback: HoverShadowFeedback | null) => void;
 }
 
 export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
@@ -3703,6 +3997,8 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   angryBalconySet,
   vipBalconySet,
   shadeSeekerSet,
+  lightTunnelBalconies,
+  lightTunnelPipeKeys,
   maxHeight,
   showSunRays,
   sunPreset,
@@ -3721,6 +4017,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   onMoveSelectedWithGravity,
   onCraneTransferComplete,
   onCraneRetractComplete,
+  onHoverShadowFeedback,
 }) => {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const [hoveredPieceId, setHoveredPieceId] = useState<string | null>(null);
@@ -4031,9 +4328,26 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
   const sunConfig = SUN_PRESETS[sunPreset] ?? SUN_PRESETS.noon;
   const activeSunPos = sunPosition ?? LIGHT_POSITION;
 
+  const lightTunnelBalconySet = useMemo(() => {
+    const set = new Set<string>();
+    (lightTunnelBalconies ?? []).forEach(([wx, wy]) => set.add(`${wx}-${wy}`));
+    return set;
+  }, [lightTunnelBalconies]);
+
   const projectedShadowData = useMemo(() => {
     const cotSunZ = activeSunPos[2] / activeSunPos[1];
     const cotSunX = activeSunPos[0] / activeSunPos[1];
+
+    const projectFloorCorner = (wx: number, wy: number, wz: number): [number, number, number] => {
+      const dy = Math.max(0, wy - FLOOR_Y);
+      const rawZ = wz - dy * cotSunZ;
+      const t = rawZ < WALL_Z + 0.04 && cotSunZ > 0.001
+        ? Math.max(0, (wz - (WALL_Z + 0.04)) / Math.max(0.001, dy * cotSunZ))
+        : 1;
+      const px = wx - dy * cotSunX * t;
+      const pz = Math.max(WALL_Z + 0.04, wz - dy * cotSunZ * t);
+      return [px, FLOOR_Y + 0.022, pz];
+    };
 
     const computePieceShadowFootprint = (
       pos: [number, number, number],
@@ -4052,27 +4366,42 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
       const topWorldY = FLOOR_Y + (py + h) * unitH;
 
       const deltaTopY = Math.max(0.1, topWorldY - FLOOR_Y);
-      const deltaBottomY = Math.max(0, bottomWorldY - FLOOR_Y);
-
-      // Dynamic solar shadow projection (supports Noon South, Morning East, and Golden West diagonal shifts)
       const rawTipZ = minWorldZ - deltaTopY * cotSunZ;
-      const rawStartZ = maxWorldZ - deltaBottomY * cotSunZ;
       const clampedTipZ = Math.max(WALL_Z + 0.04, rawTipZ);
-      const clampedStartZ = Math.max(clampedTipZ + 0.16, rawStartZ);
-
       const tFactor =
         rawTipZ < WALL_Z + 0.04 && cotSunZ > 0.001
           ? Math.max(0, (minWorldZ - (WALL_Z + 0.04)) / (deltaTopY * cotSunZ))
           : 1;
       const shiftTipX = -deltaTopY * cotSunX * tFactor;
-      const shiftStartX = -deltaBottomY * cotSunX;
 
-      const projMinX = Math.min(minWorldX + shiftTipX, minWorldX + shiftStartX);
-      const projMaxX = Math.max(maxWorldX + shiftTipX, maxWorldX + shiftStartX);
-      const centerX = (projMinX + projMaxX) * 0.5;
-      const widthX = Math.max(0.18, projMaxX - projMinX);
-      const centerZ = (clampedTipZ + clampedStartZ) * 0.5;
-      const depthZ = Math.max(0.18, clampedStartZ - clampedTipZ);
+      // Exact 4-corner angled parallelogram projected onto the ground (handles diagonal Morning/Afternoon suns!)
+      const fl = projectFloorCorner(minWorldX, bottomWorldY, maxWorldZ);
+      const fr = projectFloorCorner(maxWorldX, bottomWorldY, maxWorldZ);
+      const bl = projectFloorCorner(minWorldX, topWorldY, minWorldZ);
+      const br = projectFloorCorner(maxWorldX, topWorldY, minWorldZ);
+
+      const quadPositions = new Float32Array([
+        fl[0], fl[1], fl[2],
+        fr[0], fr[1], fr[2],
+        br[0], br[1], br[2],
+        fl[0], fl[1], fl[2],
+        br[0], br[1], br[2],
+        bl[0], bl[1], bl[2],
+      ]);
+      const quadGeo = new THREE.BufferGeometry();
+      quadGeo.setAttribute('position', new THREE.BufferAttribute(quadPositions, 3));
+
+      const edgePositions = new Float32Array([
+        fl[0], fl[1] + 0.003, fl[2], fr[0], fr[1] + 0.003, fr[2],
+        fr[0], fr[1] + 0.003, fr[2], br[0], br[1] + 0.003, br[2],
+        br[0], br[1] + 0.003, br[2], bl[0], bl[1] + 0.003, bl[2],
+        bl[0], bl[1] + 0.003, bl[2], fl[0], fl[1] + 0.003, fl[2],
+        // Center cross-hair tracing diagonal line
+        (fl[0] + bl[0]) * 0.5, fl[1] + 0.003, (fl[2] + bl[2]) * 0.5,
+        (fr[0] + br[0]) * 0.5, fr[1] + 0.003, (fr[2] + br[2]) * 0.5,
+      ]);
+      const edgeGeo = new THREE.BufferGeometry();
+      edgeGeo.setAttribute('position', new THREE.BufferAttribute(edgePositions, 3));
 
       // Check if this piece alone shades any Neighboring Building balcony resident under active Sun
       const pieceBlocks = deriveBlocksFromPieces([
@@ -4091,12 +4420,24 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
       ]).filter((b) => b.z >= GRID_Z_MIN && b.z <= GRID_Z_MAX);
 
       const shadedBalconies: Array<[number, number]> = [];
+      const shadedVips: Array<[number, number]> = [];
+      const shadedRegulars: Array<[number, number]> = [];
+      const cooledShadeSeekers: Array<[number, number]> = [];
       let shadesProtectedBalcony = false;
+
       for (const [wx, wy] of windowCoordinates) {
         if (isBalconyShadedByBlocks(wx, wy, pieceBlocks, activeSunPos)) {
+          const bKey = `${wx}-${wy}`;
           shadedBalconies.push([wx, wy]);
-          if (!shadeSeekerSet.has(`${wx}-${wy}`)) {
+          if (shadeSeekerSet.has(bKey)) {
+            cooledShadeSeekers.push([wx, wy]);
+          } else {
             shadesProtectedBalcony = true;
+            if (vipBalconySet.has(bKey)) {
+              shadedVips.push([wx, wy]);
+            } else {
+              shadedRegulars.push([wx, wy]);
+            }
           }
         }
       }
@@ -4158,25 +4499,19 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
 
       return {
         pieceId,
-        centerX,
-        widthX,
-        centerZ,
-        depthZ,
-        clampedTipZ,
-        clampedStartZ,
-        minWorldX,
-        maxWorldX,
-        minWorldZ,
-        maxWorldZ,
-        topWorldY,
-        rayEndY,
-        shadedBalconies,
-        shadesBalcony: shadesProtectedBalcony,
+        quadGeo,
+        edgeGeo,
         rayGeo,
+        shadedBalconies,
+        shadedVips,
+        shadedRegulars,
+        cooledShadeSeekers,
+        shadesBalcony: shadesProtectedBalcony,
+        coolsOnlyShadeSeekers: !shadesProtectedBalcony && cooledShadeSeekers.length > 0,
       };
     };
 
-    // Only opaque blocks cast shadows; 'pipe-frame' cubes let 100% of sunlight pass through!
+    // Only opaque blocks cast shadows; 'pipe-frame' blank blocks let 100% of sunlight pass through!
     const activePieceShadows = pieces
       .filter((p) => doesShapeBlockSun(p.shape))
       .map((p) =>
@@ -4195,11 +4530,119 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
           )
         : null;
 
+    // For hollow Blank Blocks ('pipe-frame'), render golden pass-through light guide ray so players see zero shadow hits!
+    let previewBlankPassThroughGeo: THREE.BufferGeometry | null = null;
+    if (
+      selectedPiece &&
+      candidatePlacement &&
+      !doesShapeBlockSun(selectedPiece.shape)
+    ) {
+      const [px, py, pz] = candidatePlacement.gridPos;
+      const [w, h, d] = selectedPiece.dims;
+      const unitH = spacing * BLOCK_HEIGHT_SCALE;
+      const cx = (px + (w - 1) * 0.5) * spacing;
+      const cy = FLOOR_Y + (py + h * 0.5) * unitH;
+      const cz = (pz + (d - 1) * 0.5) * spacing;
+      const dir = new THREE.Vector3(activeSunPos[0], activeSunPos[1], activeSunPos[2]).normalize();
+      const startPt = [cx + dir.x * 2.4, cy + dir.y * 2.4, cz + dir.z * 2.4];
+      const endPt = [cx - dir.x * 3.0, Math.max(FLOOR_Y + 0.05, cy - dir.y * 3.0), Math.max(WALL_Z + 0.08, cz - dir.z * 3.0)];
+      const positions = new Float32Array([
+        startPt[0], startPt[1], startPt[2], endPt[0], endPt[1], endPt[2],
+        startPt[0] - 0.14, startPt[1], startPt[2], endPt[0] - 0.14, endPt[1], endPt[2],
+        startPt[0] + 0.14, startPt[1], startPt[2], endPt[0] + 0.14, endPt[1], endPt[2],
+      ]);
+      previewBlankPassThroughGeo = new THREE.BufferGeometry();
+      previewBlankPassThroughGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    }
+
+    const previewHitMap = new Map<string, 'danger' | 'cool'>();
+    if (previewShadow) {
+      for (const [wx, wy] of previewShadow.shadedVips) {
+        previewHitMap.set(`${wx}-${wy}`, 'danger');
+      }
+      for (const [wx, wy] of previewShadow.shadedRegulars) {
+        previewHitMap.set(`${wx}-${wy}`, 'danger');
+      }
+      for (const [wx, wy] of previewShadow.cooledShadeSeekers) {
+        previewHitMap.set(`${wx}-${wy}`, 'cool');
+      }
+    }
+
     return {
       activePieceShadows,
       previewShadow,
+      previewBlankPassThroughGeo,
+      previewHitMap,
     };
-  }, [pieces, selectedPiece, candidatePlacement, windowCoordinates, shadeSeekerSet, spacing, activeSunPos]);
+  }, [pieces, selectedPiece, candidatePlacement, windowCoordinates, shadeSeekerSet, vipBalconySet, spacing, activeSunPos]);
+
+  // Cleanly dispose generated shadow BufferGeometries on recompute / unmount
+  useEffect(() => {
+    return () => {
+      projectedShadowData.activePieceShadows.forEach((item) => {
+        item.quadGeo.dispose();
+        item.edgeGeo.dispose();
+        item.rayGeo.dispose();
+      });
+      if (projectedShadowData.previewShadow) {
+        projectedShadowData.previewShadow.quadGeo.dispose();
+        projectedShadowData.previewShadow.edgeGeo.dispose();
+        projectedShadowData.previewShadow.rayGeo.dispose();
+      }
+      if (projectedShadowData.previewBlankPassThroughGeo) {
+        projectedShadowData.previewBlankPassThroughGeo.dispose();
+      }
+    };
+  }, [projectedShadowData]);
+
+  // Push concise live shadow-trace feedback up to App HUD while aiming a block
+  useEffect(() => {
+    if (!onHoverShadowFeedback) return;
+    if (!selectedPiece || !candidatePlacement) {
+      onHoverShadowFeedback(null);
+      return;
+    }
+    if (!doesShapeBlockSun(selectedPiece.shape)) {
+      onHoverShadowFeedback({
+        kind: 'blank',
+        message: 'Blank Block: 100% sunlight passes straight through — ideal stilt!',
+      });
+      return;
+    }
+    if (!candidatePlacement.isHoveringNewColumn) {
+      onHoverShadowFeedback(null);
+      return;
+    }
+    const ps = projectedShadowData.previewShadow;
+    if (!ps) {
+      onHoverShadowFeedback(null);
+      return;
+    }
+    if (ps.shadedVips.length > 0) {
+      const [vx, vy] = ps.shadedVips[0];
+      onHoverShadowFeedback({
+        kind: 'danger',
+        message: `VIP balcony (${vx}, ${vy}) will yell if placed here!`,
+      });
+    } else if (ps.shadedRegulars.length > 0) {
+      onHoverShadowFeedback({
+        kind: 'danger',
+        message: `Shadow hits ${ps.shadedRegulars.length} ${ps.shadedRegulars.length > 1 ? 'balconies' : 'balcony'} — neighbors will yell!`,
+      });
+    } else if (ps.cooledShadeSeekers.length > 0) {
+      onHoverShadowFeedback({
+        kind: 'cool',
+        message: `Perfect! Cools ${ps.cooledShadeSeekers.length} Shade-Seeker balcony!`,
+      });
+    } else if (candidatePlacement.isValidPad) {
+      onHoverShadowFeedback({
+        kind: 'safe',
+        message: 'Trace clear — shadow misses every sunny balcony.',
+      });
+    } else {
+      onHoverShadowFeedback(null);
+    }
+  }, [selectedPiece, candidatePlacement, projectedShadowData, onHoverShadowFeedback]);
 
   useEffect(() => {
     if (hoveredPieceId || (selectedPieceId && hoveredColumn)) {
@@ -4298,6 +4741,8 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
           angryBalconySet={angryBalconySet}
           vipBalconySet={vipBalconySet}
           shadeSeekerSet={shadeSeekerSet}
+          lightTunnelBalconySet={lightTunnelBalconySet}
+          previewHitMap={projectedShadowData.previewHitMap}
           maxHeight={maxHeight}
           isExceedingCapPreview={Boolean(
             candidatePlacement?.isHoveringNewColumn && candidatePlacement?.exceedsCap
@@ -4388,62 +4833,77 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
             })
           )}
 
-          {/* 3. Realistic Dark Cast Shadows on the Floor & Grass for Every Placed Block */}
+          {/* 3. Exact Angled Cast Shadow Parallelograms on the Floor & Grass for Every Placed Solid Block */}
           {projectedShadowData.activePieceShadows.map((item) => {
             const isSelectedBlock = item.pieceId === selectedPieceId;
             return (
               <group key={`cast-shadow-grid-${item.pieceId}`}>
-                {/* Realistic Dark Shadow Footprint (Rendered at FLOOR_Y + 0.021, clearly on top of grass & concrete) */}
-                <group
-                  position={[item.centerX, FLOOR_Y + 0.021, item.centerZ]}
-                  scale={[item.widthX, 1, item.depthZ]}
+                <mesh
+                  geometry={item.quadGeo}
+                  castShadow={false}
+                  receiveShadow={false}
+                  raycast={() => null}
                 >
-                  <mesh
-                    rotation={[-Math.PI / 2, 0, 0]}
-                    geometry={SHARED_UNIT_PLANE_GEO}
-                    castShadow={false}
-                    receiveShadow={false}
-                    raycast={() => null}
-                  >
-                    <meshBasicMaterial
-                      color={item.shadesBalcony ? '#450a0a' : '#090d16'}
-                      transparent
-                      opacity={
-                        item.shadesBalcony
-                          ? 0.68
-                          : isSelectedBlock
-                          ? 0.62
-                          : 0.54
-                      }
-                      depthWrite={false}
-                    />
-                  </mesh>
-                  <lineSegments
-                    geometry={SHARED_PROJECTED_MESH_GRID_GEO}
-                    raycast={() => null}
-                  >
-                    <lineBasicMaterial
-                      color={item.shadesBalcony ? '#ef4444' : '#020617'}
-                      transparent
-                      opacity={
-                        item.shadesBalcony
-                          ? 0.85
-                          : isSelectedBlock
-                          ? 0.68
-                          : 0.45
-                      }
-                    />
-                  </lineSegments>
-                </group>
-
-                {/* Subtle 40° Solar Ray Trajectory Lines for Placed Blocks */}
-                <lineSegments geometry={item.rayGeo} raycast={() => null}>
-                  <lineBasicMaterial
-                    color={item.shadesBalcony ? '#ef4444' : '#334155'}
+                  <meshBasicMaterial
+                    color={
+                      item.shadesBalcony
+                        ? '#450a0a'
+                        : item.coolsOnlyShadeSeekers
+                        ? '#083344'
+                        : '#090d16'
+                    }
                     transparent
                     opacity={
                       item.shadesBalcony
-                        ? 0.62
+                        ? 0.64
+                        : item.coolsOnlyShadeSeekers
+                        ? 0.56
+                        : isSelectedBlock
+                        ? 0.58
+                        : 0.46
+                    }
+                    side={THREE.DoubleSide}
+                    depthWrite={false}
+                  />
+                </mesh>
+                <lineSegments geometry={item.edgeGeo} raycast={() => null}>
+                  <lineBasicMaterial
+                    color={
+                      item.shadesBalcony
+                        ? '#ef4444'
+                        : item.coolsOnlyShadeSeekers
+                        ? '#06b6d4'
+                        : '#020617'
+                    }
+                    transparent
+                    opacity={
+                      item.shadesBalcony
+                        ? 0.88
+                        : item.coolsOnlyShadeSeekers
+                        ? 0.78
+                        : isSelectedBlock
+                        ? 0.68
+                        : 0.42
+                    }
+                  />
+                </lineSegments>
+
+                {/* Solar Ray Trajectory Lines for Placed Blocks */}
+                <lineSegments geometry={item.rayGeo} raycast={() => null}>
+                  <lineBasicMaterial
+                    color={
+                      item.shadesBalcony
+                        ? '#ef4444'
+                        : item.coolsOnlyShadeSeekers
+                        ? '#06b6d4'
+                        : '#334155'
+                    }
+                    transparent
+                    opacity={
+                      item.shadesBalcony
+                        ? 0.68
+                        : item.coolsOnlyShadeSeekers
+                        ? 0.52
                         : isSelectedBlock
                         ? 0.5
                         : 0.22
@@ -4454,77 +4914,55 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
             );
           })}
 
-          {/* 4. Pre-Lock 40° Ray Trajectory & Projected Floor Shadow Target-Zone Preview */}
+          {/* 4. Pre-Lock Angled Shadow Preview for Solid Blocks OR Sun-Through Ray for Blank Blocks */}
           {selectedPiece &&
             candidatePlacement &&
-            projectedShadowData.previewShadow && (
-              <group>
-                {/* Highlighted Pre-Lock Projected Shadow Mesh Grid on the Floor */}
-                <group
-                  position={[
-                    projectedShadowData.previewShadow.centerX,
-                    FLOOR_Y + 0.024,
-                    projectedShadowData.previewShadow.centerZ,
-                  ]}
-                  scale={[
-                    projectedShadowData.previewShadow.widthX,
-                    1,
-                    projectedShadowData.previewShadow.depthZ,
-                  ]}
-                >
+            projectedShadowData.previewShadow && (() => {
+              const ps = projectedShadowData.previewShadow;
+              const isDanger = !candidatePlacement.isValidPad || ps.shadesBalcony;
+              const isCool = !isDanger && ps.coolsOnlyShadeSeekers;
+              const fillColor = isDanger ? '#ef4444' : isCool ? '#06b6d4' : '#10b981';
+              const edgeColor = isDanger ? '#b91c1c' : isCool ? '#0891b2' : '#047857';
+              return (
+                <group>
                   <mesh
-                    rotation={[-Math.PI / 2, 0, 0]}
-                    geometry={SHARED_UNIT_PLANE_GEO}
+                    geometry={ps.quadGeo}
+                    position={[0, 0.004, 0]}
                     castShadow={false}
                     receiveShadow={false}
                     raycast={() => null}
                   >
                     <meshBasicMaterial
-                      color={
-                        !candidatePlacement.isValidPad ||
-                        projectedShadowData.previewShadow.shadesBalcony
-                          ? '#ef4444'
-                          : '#10b981'
-                      }
+                      color={fillColor}
                       transparent
-                      opacity={0.32}
+                      opacity={0.38}
+                      side={THREE.DoubleSide}
                       depthWrite={false}
                     />
                   </mesh>
                   <lineSegments
-                    geometry={SHARED_PROJECTED_MESH_GRID_GEO}
+                    geometry={ps.edgeGeo}
+                    position={[0, 0.005, 0]}
                     raycast={() => null}
                   >
-                    <lineBasicMaterial
-                      color={
-                        !candidatePlacement.isValidPad ||
-                        projectedShadowData.previewShadow.shadesBalcony
-                          ? '#b91c1c'
-                          : '#047857'
-                      }
-                      transparent
-                      opacity={0.95}
-                    />
+                    <lineBasicMaterial color={edgeColor} transparent opacity={0.96} />
+                  </lineSegments>
+                  <lineSegments geometry={ps.rayGeo} raycast={() => null}>
+                    <lineBasicMaterial color={fillColor} transparent opacity={0.92} />
                   </lineSegments>
                 </group>
+              );
+            })()}
 
-                {/* 40-Degree Ray Trajectory Guide Lines from Candidate Block to Floor Target Zone */}
-                <lineSegments
-                  geometry={projectedShadowData.previewShadow.rayGeo}
-                  raycast={() => null}
-                >
-                  <lineBasicMaterial
-                    color={
-                      !candidatePlacement.isValidPad ||
-                      projectedShadowData.previewShadow.shadesBalcony
-                        ? '#ef4444'
-                        : '#10b981'
-                    }
-                    transparent
-                    opacity={0.9}
-                  />
-                </lineSegments>
-              </group>
+          {selectedPiece &&
+            candidatePlacement &&
+            projectedShadowData.previewBlankPassThroughGeo && (
+              <lineSegments
+                geometry={projectedShadowData.previewBlankPassThroughGeo}
+                raycast={() => null}
+              >
+                <lineBasicMaterial color="#facc15" transparent opacity={0.92} />
+              </lineSegments>
             )}
         </group>
 
@@ -4534,42 +4972,48 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
         {/* Live Gravity Drop Ghost Preview when a Block is Selected and Hovering a Floor/Stack Column */}
         {selectedPiece &&
           candidatePlacement &&
-          candidatePlacement.isHoveringNewColumn && (
-            <mesh
-              position={candidatePlacement.worldCenter}
-              scale={[
-                selectedPiece.dims[0] * spacing,
-                selectedPiece.dims[1] * spacing * BLOCK_HEIGHT_SCALE,
-                selectedPiece.dims[2] * spacing,
-              ]}
-              castShadow={false}
-              receiveShadow={false}
-              raycast={() => null}
-            >
-              <boxGeometry args={[0.96, 0.96, 0.96]} />
-              <meshBasicMaterial
-                color={
-                  !candidatePlacement.isValidPad ||
-                  projectedShadowData.previewShadow?.shadesBalcony
-                    ? '#ef4444'
-                    : '#10b981'
-                }
-                transparent
-                opacity={0.26}
-                depthWrite={false}
-              />
-              <Edges
-                scale={1.0}
-                threshold={15}
-                color={
-                  !candidatePlacement.isValidPad ||
-                  projectedShadowData.previewShadow?.shadesBalcony
-                    ? '#dc2626'
-                    : '#059669'
-                }
-              />
-            </mesh>
-          )}
+          candidatePlacement.isHoveringNewColumn && (() => {
+            const isBlank = !doesShapeBlockSun(selectedPiece.shape);
+            const ps = projectedShadowData.previewShadow;
+            const isDanger = !candidatePlacement.isValidPad || Boolean(ps?.shadesBalcony);
+            const isCool = !isDanger && Boolean(ps?.coolsOnlyShadeSeekers);
+            const ghostFill = isDanger
+              ? '#ef4444'
+              : isBlank
+              ? '#fde047'
+              : isCool
+              ? '#22d3ee'
+              : '#10b981';
+            const ghostEdge = isDanger
+              ? '#dc2626'
+              : isBlank
+              ? '#eab308'
+              : isCool
+              ? '#0891b2'
+              : '#059669';
+            return (
+              <mesh
+                position={candidatePlacement.worldCenter}
+                scale={[
+                  selectedPiece.dims[0] * spacing,
+                  selectedPiece.dims[1] * spacing * BLOCK_HEIGHT_SCALE,
+                  selectedPiece.dims[2] * spacing,
+                ]}
+                castShadow={false}
+                receiveShadow={false}
+                raycast={() => null}
+              >
+                <boxGeometry args={[0.96, 0.96, 0.96]} />
+                <meshBasicMaterial
+                  color={ghostFill}
+                  transparent
+                  opacity={isBlank ? 0.16 : 0.26}
+                  depthWrite={false}
+                />
+                <Edges scale={1.0} threshold={15} color={ghostEdge} />
+              </mesh>
+            );
+          })()}
 
         {/* Batch 4: Visible Glowing Sun Orb aligned with Morning East / Noon / Golden West light vector */}
         <SolarSkyBeacon sunPosition={activeSunPos} sunPreset={sunPreset} />
@@ -4592,6 +5036,13 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
               activeTransferCenters !== null &&
               activeTransferCenters.pieceId === piece.id &&
               releasedTransferOpId !== activeTransferCenters.opId;
+            const isLightTunnelActive =
+              !doesShapeBlockSun(piece.shape) &&
+              Boolean(
+                lightTunnelPipeKeys?.has(
+                  `${piece.position[0]},${piece.position[1]},${piece.position[2]}`
+                )
+              );
 
             return (
               <MovableShapeMesh
@@ -4601,6 +5052,7 @@ export const CubeClusterScene: React.FC<CubeClusterSceneProps> = ({
                   isTransferredByCrane ? craneSpring.blockPos : staticWorldCenter
                 }
                 isSuspended={isTransferredByCrane}
+                isLightTunnelActive={isLightTunnelActive}
                 selectedPieceId={selectedPieceId}
                 isSelected={selectedPieceId === piece.id}
                 isHovered={hoveredPieceId === piece.id}
