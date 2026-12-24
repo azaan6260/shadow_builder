@@ -63,6 +63,7 @@ func _normalize_level(raw: Dictionary) -> Dictionary:
 		var dims_a: Array = rp.get("dims", [1, 1, 1])
 		var base_a: Array = rp.get("baseDims", dims_a)
 		var rot_a: Array = rp.get("rotation", [0.0, 0.0, 0.0])
+		var trot_a: Array = rp.get("targetRotation", rot_a)
 		var init_a: Array = rp.get("initialPosition", [0, 0, 3])
 		var tgt_a: Array = rp.get("targetPosition", init_a)
 		pieces.append({
@@ -72,6 +73,7 @@ func _normalize_level(raw: Dictionary) -> Dictionary:
 			"dims": Vector3i(int(dims_a[0]), int(dims_a[1]), int(dims_a[2])),
 			"base_dims": Vector3i(int(base_a[0]), int(base_a[1]), int(base_a[2])),
 			"rotation": Vector3(float(rot_a[0]), float(rot_a[1]), float(rot_a[2])),
+			"target_rotation": Vector3(float(trot_a[0]), float(trot_a[1]), float(trot_a[2])),
 			"position": Vector3i(int(init_a[0]), int(init_a[1]), int(init_a[2])),
 			"initial_position": Vector3i(int(init_a[0]), int(init_a[1]), int(init_a[2])),
 			"target_position": Vector3i(int(tgt_a[0]), int(tgt_a[1]), int(tgt_a[2])),

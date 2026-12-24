@@ -15,6 +15,7 @@ var role: String = "regular"
 var is_shaded: bool = false
 var is_angry: bool = false
 var has_light_tunnel: bool = false
+var is_mirror_rescued: bool = false
 var preview_hit: String = "" # "", "danger", "cool"
 
 var _seed: int = 0
@@ -29,13 +30,14 @@ var _preview_ring: MeshInstance3D
 var _time: float = 0.0
 
 
-func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, p_tunnel: bool, wall_world_z: float) -> void:
+func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, p_tunnel: bool, wall_world_z: float, p_mirror_rescued: bool = false) -> void:
 	wx = p_wx
 	wy = p_wy
 	role = p_role
 	is_shaded = p_shaded
 	is_angry = p_angry
 	has_light_tunnel = p_tunnel
+	is_mirror_rescued = p_mirror_rescued
 
 	var spacing := PuzzleRules.BLOCK_SPACING
 	var off := PuzzleRules.get_balcony_offset(wx, wy)
@@ -184,7 +186,7 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 		add_child(_sound_ring_2)
 
 	# 7. Crisp billboarded comic speech bubble (Label3D)
-	if is_angry or has_light_tunnel:
+	if is_angry or has_light_tunnel or is_mirror_rescued:
 		_yell_label = Label3D.new()
 		_yell_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_yell_label.no_depth_test = true
@@ -205,6 +207,11 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 				_yell_label.modulate = Color("#ffffff")
 				_yell_label.outline_modulate = Color("#b91c1c")
 			_yell_label.position = Vector3(0.0, 0.78, _slab_depth * 0.22)
+		elif is_mirror_rescued:
+			_yell_label.text = "MIRROR!"
+			_yell_label.modulate = Color("#fde047")
+			_yell_label.outline_modulate = Color("#713f12")
+			_yell_label.position = Vector3(0.0, 0.72, _slab_depth * 0.22)
 		else:
 			_yell_label.text = "SUN THRU!"
 			_yell_label.modulate = Color("#67e8f9")

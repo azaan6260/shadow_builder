@@ -10,6 +10,20 @@ extends RefCounted
 static func _get_unique_orientations(piece: Dictionary) -> Array[Dictionary]:
 	var start_dims: Vector3i = piece["dims"]
 	var start_rot: Vector3 = piece["rotation"]
+	if PuzzleRules.is_mirror_block(str(piece.get("shape", ""))):
+		var start_dx := PuzzleRules.get_mirror_beam_dx(start_rot)
+		var out: Array[Dictionary] = []
+		var targets := [
+			{"dx": 0, "rot": Vector3(0.0, 0.0, 0.0)},
+			{"dx": -1, "rot": Vector3(0.0, PI * 0.5, 0.0)},
+			{"dx": 1, "rot": Vector3(0.0, -PI * 0.5, 0.0)},
+		]
+		for t in targets:
+			var tdx: int = t["dx"]
+			var steps := 0 if tdx == start_dx else 1
+			out.append({"dims": start_dims, "rotation": t["rot"], "steps": steps})
+		return out
+
 	var variants: Array[Dictionary] = [
 		{"dims": start_dims, "rotation": start_rot, "steps": 0}
 	]
@@ -64,11 +78,25 @@ static func _eval_piece(
 		"sun_position": sun_pos,
 	}
 
+	var candidate_cells: Array[Vector2i] = []
+	var cand_seen := {}
+	for fc in allowed_cells:
+		candidate_cells.append(fc)
+		cand_seen["%d,%d" % [fc.x, fc.y]] = true
+	for sb in settled_other_blocks:
+		if PuzzleRules.is_bridge_plate(str(sb.get("shape", ""))):
+			var bz: int = sb["z"]
+			if bz >= PuzzleRules.GRID_Z_MIN and bz <= PuzzleRules.GRID_Z_MAX:
+				var bk := "%d,%d" % [sb["x"], bz]
+				if not cand_seen.has(bk):
+					cand_seen[bk] = true
+					candidate_cells.append(Vector2i(sb["x"], bz))
+
 	var best: Dictionary = {}
 	for variant in _get_unique_orientations(piece):
 		var vdims: Vector3i = variant["dims"]
 		var tested := {}
-		for fc in allowed_cells:
+		for fc in candidate_cells:
 			for ox in range(vdims.x):
 				for oz in range(vdims.z):
 					var cx: int = fc.x - ox
@@ -110,12 +138,14 @@ static func _eval_piece(
 
 					var vip_sh: int = res["shaded_vip_balconies"].size()
 					var reg_sh: int = res["shaded_regular_balconies"].size()
+					var rescued: int = res["mirror_rescued_balconies"].size()
 					var over_ditch := maxi(0, reg_sh - max_ditch)
 					var score := (
 						-vip_sh * 10000
 						- over_ditch * 3000
 						- reg_sh * 40
 						+ cooled * 600
+						+ rescued * 1800
 						- (drop_y + vdims.y) * 18
 						- int(variant["steps"]) * 12
 						+ (50000 if res["is_win"] else 0)
@@ -129,6 +159,7 @@ static func _eval_piece(
 							"vip_shaded": vip_sh,
 							"regular_shaded": reg_sh,
 							"cooled": cooled,
+							"rescued": rescued,
 							"steps": int(variant["steps"]),
 							"score": score,
 						}
@@ -163,11 +194,17 @@ static func compute_blueprint_hint(input: Dictionary) -> Dictionary:
 	var has_ditch_err: bool = status["shaded_regular_balconies"].size() > max_ditch
 	var baseline_cooled: int = status["satisfied_shade_seekers"].size()
 
-	# Priority 1: Fix VIP or excess regular balcony shading
+	# Priority 1: Fix VIP or excess regular balcony shading (either shift offender OR aim a Mirror Block!)
 	if has_vip_err or has_ditch_err:
 		var offending: Array = status["shaded_vip_balconies"] if has_vip_err else status["shaded_regular_balconies"]
 		var best_fix := {}
 		for p in movable:
+			var is_mir := PuzzleRules.is_mirror_block(str(p.get("shape", "")))
+			if is_mir:
+				var mcand := _eval_piece(p, input, false, baseline_cooled)
+				if not mcand.is_empty() and (best_fix.is_empty() or int(mcand["score"]) > int(best_fix["score"])):
+					best_fix = mcand
+				continue
 			if p["position"].z >= PuzzleRules.STAGING_Z_MIN or not PuzzleRules.does_shape_block_sun(p["shape"]):
 				continue
 			var pblocks := PuzzleRules.derive_blocks_from_pieces([p])
@@ -184,16 +221,22 @@ static func compute_blueprint_hint(input: Dictionary) -> Dictionary:
 		if not best_fix.is_empty():
 			if int(best_fix["vip_shaded"]) < status["shaded_vip_balconies"].size() or int(best_fix["regular_shaded"]) < status["shaded_regular_balconies"].size():
 				var fp: Dictionary = best_fix["piece"]
-				var rot_note := " (rotate to fit)" if int(best_fix["steps"]) > 0 else ""
+				var is_m := PuzzleRules.is_mirror_block(str(fp.get("shape", "")))
+				var rot_note := " (rotated)" if int(best_fix["steps"]) > 0 else ""
+				var reason := ("Aim Mirror Block to rescue balcony%s" if is_m else ("Relocate %s to uncover Gold VIP%s" if has_vip_err else "Shift %s within balcony permit%s"))
+				if is_m:
+					reason = reason % [rot_note]
+				else:
+					reason = reason % [short_name.call(fp["name"]), rot_note]
 				return {
 					"piece_id": fp["id"],
-					"piece_name": short_name.call(fp["name"]),
+					"piece_name": "Mirror Block" if is_m else short_name.call(fp["name"]),
 					"target_pos": best_fix["pos"],
 					"target_dims": best_fix["dims"],
 					"target_rotation": best_fix["rotation"],
-					"action_type": "fix-vip" if has_vip_err else "clear-ditch",
-					"is_blank_block": not PuzzleRules.does_shape_block_sun(fp["shape"]),
-					"reason": ("Relocate %s to uncover Gold VIP%s" if has_vip_err else "Shift %s within balcony permit%s") % [short_name.call(fp["name"]), rot_note],
+					"action_type": "mirror-rescue" if is_m else ("fix-vip" if has_vip_err else "clear-ditch"),
+					"is_blank_block": false,
+					"reason": reason,
 				}
 
 	var unplaced := movable.filter(func(p): return not PuzzleRules.is_piece_in_central_zone(p, allowed_set))
@@ -242,18 +285,22 @@ static func compute_blueprint_hint(input: Dictionary) -> Dictionary:
 				break
 	if not best_place.is_empty():
 		var bp: Dictionary = best_place["piece"]
-		var is_blank := not PuzzleRules.does_shape_block_sun(bp["shape"])
-		var rot_note := " (rotate to align)" if int(best_place["steps"]) > 0 else ""
+		var shp := str(bp["shape"])
+		var is_blank := shp == "pipe-frame"
+		var is_bridge := PuzzleRules.is_bridge_plate(shp)
+		var is_mirror := PuzzleRules.is_mirror_block(shp)
+		var rot_note := " (rotated)" if int(best_place["steps"]) > 0 else ""
 		var tp: Vector3i = best_place["pos"]
+		var label: String = "Blank Block" if is_blank else "Bridge Plate" if is_bridge else "Mirror Block" if is_mirror else str(short_name.call(bp["name"]))
 		return {
 			"piece_id": bp["id"],
-			"piece_name": short_name.call(bp["name"]),
+			"piece_name": label,
 			"target_pos": tp,
 			"target_dims": best_place["dims"],
 			"target_rotation": best_place["rotation"],
 			"action_type": "place-safe",
 			"is_blank_block": is_blank,
-			"reason": ("Blank Block: sun passes through — place at [%d,%d,%d]%s" % [tp.x, tp.y, tp.z, rot_note]) if is_blank else ("Place %s on blueprint ghost%s" % [short_name.call(bp["name"]), rot_note]),
+			"reason": "%s → [%d,%d,%d]%s" % [label, tp.x, tp.y, tp.z, rot_note],
 		}
 
 	return {}

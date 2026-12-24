@@ -25,8 +25,28 @@ const BALCONY_BASE_BLOCK_Y: float = 0.72
 const DEFAULT_LIGHT_POSITION := Vector3(0.0, 10.07, 12.0)
 
 
+static func is_bridge_plate(shape: String) -> bool:
+	return shape == "bridge-plate"
+
+
+static func is_mirror_block(shape: String) -> bool:
+	return shape == "mirror-block"
+
+
 static func does_shape_block_sun(shape: String) -> bool:
-	return shape != "pipe-frame"
+	# Hollow pipe-frame (Blank Block), open-grate Bridge Plate, and Mirror Block do not shade balconies
+	return shape != "pipe-frame" and shape != "bridge-plate" and shape != "mirror-block"
+
+
+## Horizontal X step (-1, 0, +1) that a Mirror Block bounces sunlight toward based on its Y rotation.
+## In Godot right-handed Y-up space, local forward (-Z) rotated by rot.y has X = -sin(rot.y).
+static func get_mirror_beam_dx(rot: Vector3) -> int:
+	var fwd_x := -sin(rot.y)
+	if fwd_x > 0.5:
+		return 1
+	if fwd_x < -0.5:
+		return -1
+	return 0
 
 
 static func get_balcony_offset(wx: int, wy: int) -> Vector3:
@@ -169,6 +189,12 @@ static func is_piece_in_central_zone(piece: Dictionary, allowed_floor_set: Dicti
 	if not inside:
 		return false
 	if pos.y == 0 and allowed_floor_set.size() > 0:
+		if is_bridge_plate(str(piece.get("shape", ""))):
+			for dx in range(dims.x):
+				for dz in range(dims.z):
+					if allowed_floor_set.has("%d,%d" % [pos.x + dx, pos.z + dz]):
+						return true
+			return false
 		for dx in range(dims.x):
 			for dz in range(dims.z):
 				var key := "%d,%d" % [pos.x + dx, pos.z + dz]
@@ -259,23 +285,61 @@ static func is_valid_piece_position(
 	if min_z <= GRID_Z_MAX and max_z > GRID_Z_MAX:
 		return false
 
-	# Enforce buildable pads only when touching ground (y == 0) in Central Zone
-	if candidate_pos.y == 0 and allowed_floor_set.size() > 0 and max_z <= GRID_Z_MAX:
-		for dx in range(dims.x):
-			for dz in range(dims.z):
-				var key := "%d,%d" % [candidate_pos.x + dx, candidate_pos.z + dz]
-				if not allowed_floor_set.has(key):
-					return false
+	# Detect moving piece shape (bridge-plate can span garden gaps when anchored!)
+	var moving_shape := ""
+	for p in pieces:
+		if p["id"] == moving_piece_id:
+			moving_shape = str(p.get("shape", ""))
+			break
+	var is_bridge := is_bridge_plate(moving_shape)
 
+	# Build lookup of cells occupied by OTHER pieces (and specifically bridge-plate tops)
+	var other_cell_map := {}
+	var bridge_top_set := {}
 	var candidate_cells := get_occupied_cells(candidate_pos, dims)
 	for other in pieces:
 		if other["id"] == moving_piece_id:
 			continue
+		var other_is_bridge := is_bridge_plate(str(other.get("shape", "")))
 		var other_cells := get_occupied_cells(other["position"], other["dims"])
-		for cc in candidate_cells:
-			for oc in other_cells:
+		for oc in other_cells:
+			for cc in candidate_cells:
 				if cc == oc:
 					return false
+			other_cell_map["%d,%d,%d" % [oc.x, oc.y, oc.z]] = true
+			if other_is_bridge:
+				bridge_top_set["%d,%d,%d" % [oc.x, oc.y + 1, oc.z]] = true
+
+	# Enforce strict NO-ghost-spot placement inside the Central Building Zone!
+	if max_z <= GRID_Z_MAX and allowed_floor_set.size() > 0:
+		if is_bridge:
+			# Bridge Plate: at y == 0, >=1 cell must sit on a real buildable pad; at y > 0, >=1 bottom cell must rest on a block
+			var anchored := false
+			for dx in range(dims.x):
+				for dz in range(dims.z):
+					var cx := candidate_pos.x + dx
+					var cz := candidate_pos.z + dz
+					if candidate_pos.y == 0:
+						if allowed_floor_set.has("%d,%d" % [cx, cz]):
+							anchored = true
+					else:
+						if other_cell_map.has("%d,%d,%d" % [cx, candidate_pos.y - 1, cz]):
+							anchored = true
+			if not anchored:
+				return false
+		else:
+			# Normal blocks: EVERY footprint cell must be on an allowed buildable pad OR directly supported by a physical Bridge Plate!
+			for dx in range(dims.x):
+				for dz in range(dims.z):
+					var cx := candidate_pos.x + dx
+					var cz := candidate_pos.z + dz
+					var on_pad := allowed_floor_set.has("%d,%d" % [cx, cz])
+					var on_bridge := candidate_pos.y > 0 and bridge_top_set.has("%d,%d,%d" % [cx, candidate_pos.y, cz])
+					if not on_pad and not on_bridge:
+						return false
+					# At y > 0, non-bridge blocks may not float over air either — check direct support underneath!
+					if candidate_pos.y > 0 and not other_cell_map.has("%d,%d,%d" % [cx, candidate_pos.y - 1, cz]):
+						return false
 	return true
 
 
@@ -472,7 +536,7 @@ static func find_pipe_frames_on_balcony_ray(
 	var hit_keys: Array[String] = []
 	var pipe_blocks: Array[Dictionary] = []
 	for b in central_zone_blocks:
-		if b.get("visible", true) and not does_shape_block_sun(b["shape"]):
+		if b.get("visible", true) and str(b["shape"]) == "pipe-frame":
 			pipe_blocks.append(b)
 	if pipe_blocks.is_empty():
 		return hit_keys
@@ -576,6 +640,61 @@ static func check_win_condition(
 				shaded_regular.append(wc)
 				angry_set[key] = true
 
+	# Mirror Blocks ('mirror-block'): redirect a golden sunbeam north (-Z) shifted by dx (-1, 0, +1) from Y rotation!
+	var mirror_rescued_set := {}
+	var mirror_rescued_balconies: Array[Vector2i] = []
+	var mirror_beam_links: Array[Dictionary] = []
+	for p in pieces:
+		if not is_mirror_block(str(p.get("shape", ""))):
+			continue
+		var mp: Vector3i = p["position"]
+		if mp.z < GRID_Z_MIN or mp.z > GRID_Z_MAX:
+			continue
+		var dx := get_mirror_beam_dx(p.get("rotation", Vector3.ZERO))
+		var target_x := clampi(mp.x + dx, GRID_MIN, GRID_MAX)
+		# Prefer rescuing a currently shaded regular or VIP balcony in target_x column within reachable floor height
+		var best_wc := Vector2i(-999, -999)
+		var best_dist := 999.0
+		var approx_floor := float(mp.y) / BUILDING_FLOOR_BLOCK_RATIO
+		for wc in window_coords:
+			var wk := "%d-%d" % [wc.x, wc.y]
+			if wc.x != target_x or shade_seeker_set.has(wk):
+				continue
+			var fdist := absf(float(wc.y) - approx_floor)
+			if fdist > 1.8:
+				continue
+			# Strongly prefer shaded balconies so mirrors actively save them!
+			var score_d := fdist - (10.0 if blocked_set.has(wk) and not mirror_rescued_set.has(wk) else 0.0)
+			if score_d < best_dist:
+				best_dist = score_d
+				best_wc = wc
+		if best_wc.x != -999:
+			var rkey := "%d-%d" % [best_wc.x, best_wc.y]
+			mirror_beam_links.append({"from": mp, "to": best_wc, "rescued": blocked_set.has(rkey)})
+			if blocked_set.has(rkey) and not mirror_rescued_set.has(rkey):
+				mirror_rescued_set[rkey] = true
+				mirror_rescued_balconies.append(best_wc)
+
+	# Re-evaluate final anger/happiness with Mirror rescues applied!
+	shaded_vip.clear()
+	shaded_regular.clear()
+	angry_set.clear()
+	for wc in window_coords:
+		var key := "%d-%d" % [wc.x, wc.y]
+		var shaded := blocked_set.has(key)
+		var rescued := mirror_rescued_set.has(key)
+		if shade_seeker_set.has(key):
+			if not shaded:
+				angry_set[key] = true
+		elif vip_set.has(key):
+			if shaded and not rescued:
+				shaded_vip.append(wc)
+				angry_set[key] = true
+		else:
+			if shaded and not rescued:
+				shaded_regular.append(wc)
+				angry_set[key] = true
+
 	var happy_count := window_coords.size() - angry_set.size()
 	var angry_count := angry_set.size()
 
@@ -598,16 +717,25 @@ static func check_win_condition(
 	var unplaced_count := 0
 	var blank_in_staging := 0
 	var blank_placed := 0
+	var bridge_in_staging := 0
+	var bridge_placed := 0
+	var mirror_in_staging := 0
+	var mirror_placed := 0
 	for p in pieces:
-		var is_blank := not does_shape_block_sun(p["shape"])
+		var shp := str(p["shape"])
+		var is_blank := shp == "pipe-frame"
+		var is_br := is_bridge_plate(shp)
+		var is_mir := is_mirror_block(shp)
 		if is_piece_in_central_zone(p, allowed_floor_set):
 			placed_count += 1
-			if is_blank:
-				blank_placed += 1
+			if is_blank: blank_placed += 1
+			if is_br: bridge_placed += 1
+			if is_mir: mirror_placed += 1
 		else:
 			unplaced_count += 1
-			if is_blank:
-				blank_in_staging += 1
+			if is_blank: blank_in_staging += 1
+			if is_br: bridge_in_staging += 1
+			if is_mir: mirror_in_staging += 1
 	var all_placed := unplaced_count == 0 and pieces.size() > 0
 
 	var is_win := (
@@ -643,6 +771,13 @@ static func check_win_condition(
 		"light_tunnel_balcony_set": light_tunnel_balcony_set,
 		"light_tunnel_pipe_keys": light_tunnel_pipe_keys,
 		"light_tunnel_count": light_tunnel_balconies.size(),
+		"mirror_rescued_balconies": mirror_rescued_balconies,
+		"mirror_rescued_set": mirror_rescued_set,
+		"mirror_beam_links": mirror_beam_links,
 		"blank_blocks_in_staging": blank_in_staging,
 		"blank_blocks_placed": blank_placed,
+		"bridge_plates_in_staging": bridge_in_staging,
+		"bridge_plates_placed": bridge_placed,
+		"mirrors_in_staging": mirror_in_staging,
+		"mirrors_placed": mirror_placed,
 	}

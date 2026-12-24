@@ -27,7 +27,10 @@ static func create_piece_node(
 	var dims: Vector3i = piece["dims"]
 	var rot: Vector3 = piece.get("rotation", Vector3.ZERO)
 	var is_locked := bool(piece.get("is_locked", false))
-	var is_blank := not PuzzleRules.does_shape_block_sun(shape)
+	var is_pipe := shape == "pipe-frame"
+	var is_bridge := PuzzleRules.is_bridge_plate(shape)
+	var is_mirror := PuzzleRules.is_mirror_block(shape)
+	var is_special := is_pipe or is_bridge or is_mirror
 	var spacing := PuzzleRules.BLOCK_SPACING
 
 	var rot_holder := Node3D.new()
@@ -35,18 +38,24 @@ static func create_piece_node(
 	rot_holder.scale = Vector3(spacing, spacing, spacing)
 	root.add_child(rot_holder)
 
-	if is_blank:
+	if is_pipe:
 		_build_pipe_frame(rot_holder, is_selected, is_light_tunnel_active)
+	elif is_bridge:
+		_build_bridge_plate(rot_holder, base_dims, is_selected)
+	elif is_mirror:
+		_build_mirror_block(rot_holder, is_selected)
 	else:
 		_build_solid_shape(rot_holder, shape, base_dims, theme_cfg, is_selected, is_locked)
 
 	# Selection wireframe box
 	if is_selected:
+		var sel_edge := Color("#f59e0b") if is_bridge else Color("#fde047") if is_mirror else Color("#eab308") if is_pipe else Color("#0284c7")
+		var sel_fill := Color("#fbbf24") if is_bridge else Color("#fef08a") if is_mirror else Color("#fde047") if is_pipe else Color("#38bdf8")
 		var sel := _create_wire_box(
 			Vector3(dims.x * spacing + 0.04, dims.y * spacing + 0.04, dims.z * spacing + 0.04),
-			Color("#eab308") if is_blank else Color("#0284c7"),
-			Color("#fde047") if is_blank else Color("#38bdf8"),
-			0.16 if is_blank else 0.20
+			sel_edge,
+			sel_fill,
+			0.14 if is_special else 0.18
 		)
 		root.add_child(sel)
 
@@ -165,6 +174,181 @@ static func _build_pipe_frame(parent: Node3D, is_selected: bool, is_tunnel: bool
 		aura.material_override = amat
 		aura.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(aura)
+
+
+static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected: bool) -> void:
+	# Open-grate steel truss bridge deck (0.24 tall inside unit height) with yellow safety edge rails.
+	# Casts NO shadow so sunlight passes underneath and blocks can stack solidly on top over garden gaps!
+	var w := maxf(0.96, float(base_dims.x) - 0.04)
+	var d := maxf(0.96, float(base_dims.z) - 0.04)
+	var deck_y := -0.34
+
+	var deck_mat := StandardMaterial3D.new()
+	deck_mat.albedo_color = Color("#38bdf8") if is_selected else Color("#475569")
+	deck_mat.metallic = 0.78
+	deck_mat.roughness = 0.34
+	if is_selected:
+		deck_mat.emission_enabled = true
+		deck_mat.emission = Color("#0284c7")
+		deck_mat.emission_energy_multiplier = 0.3
+
+	var rail_mat := StandardMaterial3D.new()
+	rail_mat.albedo_color = Color("#fde047") if is_selected else Color("#f59e0b")
+	rail_mat.metallic = 0.45
+	rail_mat.roughness = 0.38
+	rail_mat.emission_enabled = true
+	rail_mat.emission = Color("#d97706")
+	rail_mat.emission_energy_multiplier = 0.4 if is_selected else 0.2
+
+	# Top walking/bearing plate (slim slab)
+	var plate := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(w, 0.12, d)
+	plate.mesh = pm
+	plate.position = Vector3(0.0, deck_y + 0.06, 0.0)
+	plate.material_override = deck_mat
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(plate)
+
+	# Safety hazard side rails along the long edges (north/south for wide, east/west for deep)
+	if base_dims.x >= base_dims.z:
+		for sz in [-d * 0.46, d * 0.46]:
+			var rail := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(w, 0.14, 0.07)
+			rail.mesh = rm
+			rail.position = Vector3(0.0, deck_y + 0.16, sz)
+			rail.material_override = rail_mat
+			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(rail)
+		# Cross ribs underneath
+		var num_ribs := maxi(3, base_dims.x * 2 + 1)
+		for i in range(num_ribs):
+			var rx := -w * 0.44 + (w * 0.88) * (float(i) / float(num_ribs - 1))
+			var rib := MeshInstance3D.new()
+			var rbm := BoxMesh.new()
+			rbm.size = Vector3(0.06, 0.14, d * 0.92)
+			rib.mesh = rbm
+			rib.position = Vector3(rx, deck_y - 0.05, 0.0)
+			rib.material_override = deck_mat
+			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(rib)
+	else:
+		for sx in [-w * 0.46, w * 0.46]:
+			var rail := MeshInstance3D.new()
+			var rm := BoxMesh.new()
+			rm.size = Vector3(0.07, 0.14, d)
+			rail.mesh = rm
+			rail.position = Vector3(sx, deck_y + 0.16, 0.0)
+			rail.material_override = rail_mat
+			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(rail)
+		var num_ribs := maxi(3, base_dims.z * 2 + 1)
+		for i in range(num_ribs):
+			var rz := -d * 0.44 + (d * 0.88) * (float(i) / float(num_ribs - 1))
+			var rib := MeshInstance3D.new()
+			var rbm := BoxMesh.new()
+			rbm.size = Vector3(w * 0.92, 0.14, 0.06)
+			rib.mesh = rbm
+			rib.position = Vector3(0.0, deck_y - 0.05, rz)
+			rib.material_override = deck_mat
+			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(rib)
+
+	# Four corner support lugs hinting that solid blocks can rest cleanly on top
+	for cx in [-w * 0.44, w * 0.44]:
+		for cz in [-d * 0.44, d * 0.44]:
+			var lug := MeshInstance3D.new()
+			var lm := BoxMesh.new()
+			lm.size = Vector3(0.11, 0.24, 0.11)
+			lug.mesh = lm
+			lug.position = Vector3(cx, deck_y + 0.06, cz)
+			lug.material_override = rail_mat
+			lug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(lug)
+
+
+static func _build_mirror_block(parent: Node3D, is_selected: bool) -> void:
+	# Heliostat solar mirror: dark metal tripod base + angled chrome/gold reflective panel + directional arrow.
+	# Casts NO shadow and bounces a golden beam north (-Z) shifted by dx (-1, 0, +1) from Y rotation!
+	var base_mat := StandardMaterial3D.new()
+	base_mat.albedo_color = Color("#334155")
+	base_mat.metallic = 0.72
+	base_mat.roughness = 0.36
+
+	var base := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.24
+	bm.bottom_radius = 0.34
+	bm.height = 0.18
+	bm.radial_segments = 12
+	base.mesh = bm
+	base.position = Vector3(0.0, -0.39, 0.0)
+	base.material_override = base_mat
+	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(base)
+
+	var post := MeshInstance3D.new()
+	var pm := CylinderMesh.new()
+	pm.top_radius = 0.07
+	pm.bottom_radius = 0.09
+	pm.height = 0.36
+	pm.radial_segments = 10
+	post.mesh = pm
+	post.position = Vector3(0.0, -0.14, 0.0)
+	post.material_override = base_mat
+	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(post)
+
+	# Frame backing tilted gently toward north (-Z)
+	var frame := MeshInstance3D.new()
+	var fm := BoxMesh.new()
+	fm.size = Vector3(0.76, 0.56, 0.06)
+	frame.mesh = fm
+	frame.position = Vector3(0.0, 0.08, 0.0)
+	frame.rotation = Vector3(-0.34, 0.0, 0.0)
+	var f_mat := StandardMaterial3D.new()
+	f_mat.albedo_color = Color("#f59e0b") if is_selected else Color("#d97706")
+	f_mat.metallic = 0.85
+	f_mat.roughness = 0.25
+	frame.material_override = f_mat
+	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(frame)
+
+	# Bright chrome/gold mirror surface facing -Z (north toward balconies)
+	var glass := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.66, 0.46, 0.03)
+	glass.mesh = gm
+	glass.position = Vector3(0.0, 0.09, -0.035)
+	glass.rotation = Vector3(-0.34, 0.0, 0.0)
+	var g_mat := StandardMaterial3D.new()
+	g_mat.albedo_color = Color("#fef9c3")
+	g_mat.metallic = 0.96
+	g_mat.roughness = 0.06
+	g_mat.emission_enabled = true
+	g_mat.emission = Color("#fde047")
+	g_mat.emission_energy_multiplier = 0.85 if is_selected else 0.55
+	glass.material_override = g_mat
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(glass)
+
+	# Forward beam pointer cone showing where Rot Y aims the bounced ray (-Z in local space)
+	var arrow := MeshInstance3D.new()
+	var am := CylinderMesh.new()
+	am.top_radius = 0.0
+	am.bottom_radius = 0.095
+	am.height = 0.22
+	am.radial_segments = 8
+	arrow.mesh = am
+	arrow.position = Vector3(0.0, 0.08, -0.34)
+	arrow.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	var a_mat := StandardMaterial3D.new()
+	a_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	a_mat.albedo_color = Color("#fde047")
+	arrow.material_override = a_mat
+	arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(arrow)
 
 
 static func _build_solid_shape(

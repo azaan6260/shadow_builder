@@ -49,8 +49,37 @@ func _init() -> void:
 	])
 	_assert_true(PuzzleRules.calculate_gravity_drop(0, 0, stack_blocks, "", Vector3i(1, 1, 1)) == 2, "Gravity stacks on top of 2-tall pillar")
 
-	# 4. Validate all 20 tuned levels: non-trivial start, zero overlaps, locked cores pinned, verified winning target + Light Tunnels!
-	for lvl in repo.levels:
+	# 3b. Strict no-ghost Bridge Plate rules: naked block rejected on garden, Bridge Plate anchors & supports block over gap!
+	var gap_allowed := {"0,0": true}
+	var solo_garden := [{"id": "s1", "shape": "cube", "position": Vector3i(1, 0, 0), "dims": Vector3i(1, 1, 1)}]
+	_assert_true(not PuzzleRules.is_valid_piece_position(solo_garden, "s1", Vector3i(1, 0, 0), Vector3i(1, 1, 1), gap_allowed, 5), "Solid block rejected directly on garden cell")
+	var bridge_and_top := [
+		{"id": "br1", "shape": "bridge-plate", "position": Vector3i(0, 0, 0), "dims": Vector3i(2, 1, 1)},
+		{"id": "top1", "shape": "cube", "position": Vector3i(1, 1, 0), "dims": Vector3i(1, 1, 1)},
+	]
+	_assert_true(PuzzleRules.is_valid_piece_position(bridge_and_top, "br1", Vector3i(0, 0, 0), Vector3i(2, 1, 1), gap_allowed, 5), "Bridge Plate anchors on pad (0,0) and spans garden (1,0)")
+	_assert_true(PuzzleRules.is_valid_piece_position(bridge_and_top, "top1", Vector3i(1, 1, 0), Vector3i(1, 1, 1), gap_allowed, 5), "Solid block stands legally atop Bridge Plate over garden gap")
+	_assert_true(not PuzzleRules.does_shape_block_sun("bridge-plate"), "bridge-plate must not block sun")
+
+	# 3c. Mirror Block directional rescue (Godot forward -Z rotated by rot.y gives X = -sin(rot.y))
+	_assert_true(not PuzzleRules.does_shape_block_sun("mirror-block"), "mirror-block must not block sun")
+	_assert_true(PuzzleRules.get_mirror_beam_dx(Vector3(0.0, 0.0, 0.0)) == 0, "Mirror at rot.y=0 aims straight north (dx=0)")
+	_assert_true(PuzzleRules.get_mirror_beam_dx(Vector3(0.0, PI * 0.5, 0.0)) == -1, "Mirror at rot.y=+PI/2 aims west (dx=-1)")
+	_assert_true(PuzzleRules.get_mirror_beam_dx(Vector3(0.0, -PI * 0.5, 0.0)) == 1, "Mirror at rot.y=-PI/2 aims east (dx=+1)")
+	var mir_win_pieces := [
+		{"id": "blk", "shape": "cube", "position": Vector3i(0, 0, -2), "dims": Vector3i(1, 1, 1), "rotation": Vector3.ZERO},
+	]
+	var m_allowed := {"0,-2": true, "1,0": true}
+	var m_shaded := PuzzleRules.check_win_condition(mir_win_pieces, [Vector2i(0, 0)], m_allowed, {"max_height": 4})
+	_assert_true(m_shaded["shaded_regular_balconies"].size() == 1, "Cube at (0,0,-2) shades balcony (0,0)")
+	mir_win_pieces.append({"id": "mir", "shape": "mirror-block", "position": Vector3i(1, 0, 0), "dims": Vector3i(1, 1, 1), "rotation": Vector3(0.0, PI * 0.5, 0.0)})
+	var m_rescued := PuzzleRules.check_win_condition(mir_win_pieces, [Vector2i(0, 0)], m_allowed, {"max_height": 4})
+	_assert_true(m_rescued["mirror_rescued_balconies"].size() == 1 and m_rescued["shaded_regular_balconies"].size() == 0, "Mirror aimed west rescues shaded balcony (0,0)")
+	_assert_true(m_rescued["is_win"], "Mirror rescue completes win condition")
+
+	# 4. Validate all 20 strict v3 levels: zero ghost overhangs, zero overlaps, locked cores pinned, verified winning target + Light Tunnels + Bridges + Mirrors!
+	for lvl_idx in range(repo.levels.size()):
+		var lvl: Dictionary = repo.levels[lvl_idx]
 		var num: String = lvl["number"]
 		var allowed := {}
 		for fc in lvl["allowed_floor_cells"]:
@@ -60,13 +89,17 @@ func _init() -> void:
 		var init_pieces := PuzzleRules.settle_pieces_with_gravity(lvl["pieces"])
 		var init_seen := {}
 		var init_overlap := false
+		var init_strict_ok := true
 		for p in init_pieces:
 			for c in PuzzleRules.get_occupied_cells(p["position"], p["dims"]):
 				var ck := "%d,%d,%d" % [c.x, c.y, c.z]
 				if init_seen.has(ck):
 					init_overlap = true
 				init_seen[ck] = true
+			if not PuzzleRules.is_valid_piece_position(init_pieces, p["id"], p["position"], p["dims"], allowed, lvl["max_height"]):
+				init_strict_ok = false
 		_assert_true(not init_overlap, "Level %s initial state has no overlaps" % num)
+		_assert_true(init_strict_ok, "Level %s initial state has zero ghost overhangs" % num)
 
 		var init_status := PuzzleRules.check_win_condition(init_pieces, lvl["window_coordinates"], allowed, {
 			"max_height": lvl["max_height"],
@@ -87,19 +120,24 @@ func _init() -> void:
 			if bool(tp.get("is_locked", false)) and tp["initial_position"] != tp["target_position"]:
 				locked_ok = false
 			tp["position"] = tp["target_position"]
+			tp["rotation"] = tp.get("target_rotation", tp["rotation"])
 			target_raw.append(tp)
 		_assert_true(locked_ok, "Level %s locked cores stay pinned in target" % num)
 
 		var target_pieces := PuzzleRules.settle_pieces_with_gravity(target_raw)
 		var tgt_seen := {}
 		var tgt_overlap := false
+		var tgt_strict_ok := true
 		for p in target_pieces:
 			for c in PuzzleRules.get_occupied_cells(p["position"], p["dims"]):
 				var tk := "%d,%d,%d" % [c.x, c.y, c.z]
 				if tgt_seen.has(tk):
 					tgt_overlap = true
 				tgt_seen[tk] = true
+			if not PuzzleRules.is_valid_piece_position(target_pieces, p["id"], p["position"], p["dims"], allowed, lvl["max_height"]):
+				tgt_strict_ok = false
 		_assert_true(not tgt_overlap, "Level %s target state has no overlaps" % num)
+		_assert_true(tgt_strict_ok, "Level %s target state has zero ghost overhangs" % num)
 
 		var target_status := PuzzleRules.check_win_condition(target_pieces, lvl["window_coordinates"], allowed, {
 			"max_height": lvl["max_height"],
@@ -112,20 +150,26 @@ func _init() -> void:
 		_assert_true(target_status["current_max_top_y"] <= lvl["max_height"], "Level %s target respects height cap" % num)
 		_assert_true(target_status["light_tunnel_count"] >= 1, "Level %s target uses >=1 Blank Block Light Tunnel" % num)
 		_assert_true(target_status["blank_blocks_placed"] >= 2, "Level %s target places >=2 Blank Blocks" % num)
+		if lvl_idx >= 3:
+			_assert_true(target_status["bridge_plates_placed"] >= 1, "Level %s target places >=1 Bridge Plate" % num)
+		if lvl_idx >= 6:
+			_assert_true(target_status["mirrors_placed"] >= 1, "Level %s target places >=1 Mirror Block" % num)
+			_assert_true(target_status["mirror_beam_links"].size() >= 1, "Level %s target has >=1 active Mirror beam link" % num)
 
 	# 5. Daily Challenge deterministic check
 	var d1 = repo.get_daily_challenge_level("2026-12-24")
 	var d2 = repo.get_daily_challenge_level("2026-12-24")
 	_assert_true(d1["id"] == d2["id"] and d1["sun_preset"] == d2["sun_preset"] and d1["vip_balconies"] == d2["vip_balconies"], "Daily challenge deterministic")
 
-	# 6. HintSolver returns valid recommendations across districts (Levels 01, 05, 10, 15, 20)
-	for li in [0, 4, 9, 14, 19]:
+	# 6. HintSolver returns valid auto-executable moves across districts (Levels 01, 04, 07, 10, 15, 20)
+	for li in [0, 3, 6, 9, 14, 19]:
 		var lv: Dictionary = repo.levels[li]
 		var al := {}
 		for fc in lv["allowed_floor_cells"]:
 			al["%d,%d" % [fc.x, fc.y]] = true
+		var start_p := PuzzleRules.settle_pieces_with_gravity(lv["pieces"])
 		var hint := HintSolver.compute_blueprint_hint({
-			"pieces": PuzzleRules.settle_pieces_with_gravity(lv["pieces"]),
+			"pieces": start_p,
 			"window_coordinates": lv["window_coordinates"],
 			"allowed_floor_cells": lv["allowed_floor_cells"],
 			"allowed_floor_set": al,
@@ -136,6 +180,22 @@ func _init() -> void:
 			"sun_position": lv["sun_position"],
 		})
 		_assert_true(not hint.is_empty(), "HintSolver returns a move on Level %s" % lv["number"])
+		if not hint.is_empty():
+			var pid: String = hint["piece_id"]
+			var applied: Array[Dictionary] = []
+			for p in start_p:
+				var np: Dictionary = p.duplicate(true)
+				if np["id"] == pid:
+					np["position"] = hint["target_pos"]
+					np["dims"] = hint["target_dims"]
+					np["rotation"] = hint["target_rotation"]
+				applied.append(np)
+			var settled_hint := PuzzleRules.settle_pieces_with_gravity(applied)
+			var hint_valid := true
+			for sp in settled_hint:
+				if not PuzzleRules.is_valid_piece_position(settled_hint, sp["id"], sp["position"], sp["dims"], al, lv["max_height"]):
+					hint_valid = false
+			_assert_true(hint_valid, "HintSolver move on Level %s executes strictly with zero ghost overhangs" % lv["number"])
 
 	print("PrismGrid Godot Tests: %d checks, %d failures" % [_checks, _failures])
 	repo.free()

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "constants": {
     "block_spacing": 0.56,
     "floor_world_y": -2.08,
@@ -285,7 +285,7 @@
       "id": "level-1-monument",
       "number": "01",
       "title": "01. Courtyard Garden Setbacks",
-      "subtitle": "Stack 6 modules under 4F cap (2 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 6 modules under 4F (2 Blank) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -414,13 +414,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            2,
+            -3,
             0,
             -2
           ],
           "initialPosition": [
-            -1,
+            2,
             0,
             3
           ],
@@ -447,10 +452,15 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             3,
             0,
-            2
+            1
           ],
           "initialPosition": [
             -3,
@@ -480,15 +490,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            3,
+            2,
             0,
             1
           ],
           "initialPosition": [
             -1,
             0,
-            4
+            3
           ],
           "accentColor": "#fb923c",
           "wallSilhouette": "triangle",
@@ -513,13 +528,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -2,
+            -3,
             0,
             2
           ],
           "initialPosition": [
-            0,
+            1,
             0,
             3
           ],
@@ -546,15 +566,20 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
+          "targetRotation": [
             0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            1,
             1
           ],
           "initialPosition": [
-            1,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#a78bfa",
           "wallSilhouette": "rect",
@@ -562,7 +587,7 @@
         },
         {
           "id": "level-1-monument-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -579,13 +604,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            0,
+            1,
             -2
           ],
           "initialPosition": [
-            2,
+            0,
             0,
             3
           ],
@@ -609,7 +639,7 @@
       "shadeSeekerBalconies": [],
       "sunPreset": "noon",
       "parMoves": 8,
-      "maxMoves": 18,
+      "maxMoves": 20,
       "sunPosition": [
         0,
         10.07,
@@ -620,7 +650,7 @@
       "id": "level-2-temple",
       "number": "02",
       "title": "02. Botanical Pocket Piers",
-      "subtitle": "Stack 7 modules under 4F cap (2 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 7 modules under 4F (2 Blank) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -757,6 +787,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
             0,
@@ -790,13 +825,18 @@
             0,
             0
           ],
-          "targetPosition": [
-            1,
+          "targetRotation": [
             0,
-            1
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
+            -2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
             3
           ],
@@ -823,15 +863,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             1,
-            1,
+            0,
             1
           ],
           "initialPosition": [
+            -2,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#fbbf24",
           "wallSilhouette": "triangle",
@@ -856,50 +901,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            1,
-            2,
-            1
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            3
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-2-temple-blank-1",
-          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
             1,
-            3,
+            1,
             1
           ],
           "initialPosition": [
-            -2,
             0,
-            4
+            0,
+            3
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#34d399",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -922,13 +939,18 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
+          "targetRotation": [
             0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            2,
             1
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
             3
           ],
@@ -937,8 +959,8 @@
           "floorSilhouette": "circle"
         },
         {
-          "id": "level-2-temple-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "id": "level-2-temple-blank-1",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -955,15 +977,58 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
+            1,
+            3,
+            1
+          ],
+          "initialPosition": [
             -3,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-2-temple-blank-2",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
             0,
             2
           ],
           "initialPosition": [
             0,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
@@ -990,7 +1055,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 9,
-      "maxMoves": 19,
+      "maxMoves": 21,
       "sunPosition": [
         0,
         10.07,
@@ -1001,7 +1066,7 @@
       "id": "level-3-citadel",
       "number": "03",
       "title": "03. Diagonal Greenway Zoning",
-      "subtitle": "Stack 8 modules under 4F cap (2 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 7 modules under 4F (2 Blank) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -1142,15 +1207,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
             -2
           ],
           "initialPosition": [
-            -1,
+            -3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -1175,8 +1245,13 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -2,
+            3,
             0,
             2
           ],
@@ -1208,15 +1283,20 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
+          "targetRotation": [
             0,
-            2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            1
           ],
           "initialPosition": [
+            -1,
             0,
-            0,
-            3
+            4
           ],
           "accentColor": "#34d399",
           "wallSilhouette": "triangle",
@@ -1241,13 +1321,18 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
+          "targetRotation": [
             0,
-            1
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            1,
+            2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
             3
           ],
@@ -1274,13 +1359,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            2,
+            0,
             0,
             1
           ],
           "initialPosition": [
-            3,
+            1,
             0,
             4
           ],
@@ -1307,56 +1397,28 @@
             0,
             0
           ],
-          "targetPosition": [
-            0,
-            0,
-            1
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#e879f9",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-3-citadel-solid-6",
-          "name": "Half-Story Terrace Pod A (1×1×1)",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
             2,
-            1,
-            1
+            0,
+            2
           ],
           "initialPosition": [
-            1,
+            -3,
             0,
             4
           ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
+          "accentColor": "#e879f9",
+          "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
           "id": "level-3-citadel-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -1373,6 +1435,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             1,
@@ -1381,7 +1448,7 @@
           "initialPosition": [
             0,
             0,
-            4
+            3
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
@@ -1406,8 +1473,8 @@
       ],
       "shadeSeekerBalconies": [],
       "sunPreset": "noon",
-      "parMoves": 10,
-      "maxMoves": 20,
+      "parMoves": 9,
+      "maxMoves": 21,
       "sunPosition": [
         0,
         10.07,
@@ -1418,7 +1485,7 @@
       "id": "level-4-observatory",
       "number": "04",
       "title": "04. Metropolitan Eco-Tower",
-      "subtitle": "Stack 8 modules under 4F cap (2 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 8 modules under 4F (2 Blank · 1 Bridge) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -1549,16 +1616,16 @@
       ],
       "pieces": [
         {
-          "id": "level-4-observatory-solid-1",
-          "name": "East Terrace Pod (1×1×1)",
-          "shape": "cube",
+          "id": "level-4-observatory-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -1567,17 +1634,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
+          "targetRotation": [
+            0,
             0,
             0
           ],
-          "initialPosition": [
-            -1,
+          "targetPosition": [
+            -3,
             0,
-            -2
+            1
           ],
-          "accentColor": "#f43f5e",
+          "initialPosition": [
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -1600,17 +1672,98 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            1,
-            0
+            0,
+            -2
           ],
           "initialPosition": [
             -1,
             0,
-            4
+            -2
           ],
           "accentColor": "#fbbf24",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-4-observatory-blank-1",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-4-observatory-solid-1",
+          "name": "Podium Beam (2×1×1)",
+          "shape": "beam-wide",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            1,
+            1
+          ],
+          "initialPosition": [
+            2,
+            0,
+            4
+          ],
+          "accentColor": "#f43f5e",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -1633,10 +1786,15 @@
             0,
             0
           ],
-          "targetPosition": [
-            3,
+          "targetRotation": [
             0,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            0,
+            1
           ],
           "initialPosition": [
             0,
@@ -1666,51 +1824,23 @@
             0,
             0
           ],
-          "targetPosition": [
-            3,
-            1,
-            -2
-          ],
-          "initialPosition": [
-            1,
-            0,
-            3
-          ],
-          "accentColor": "#e879f9",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-4-observatory-blank-1",
-          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            3,
             2,
-            -2
+            0,
+            2
           ],
           "initialPosition": [
             -3,
             0,
             4
           ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
+          "accentColor": "#e879f9",
+          "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
@@ -1732,35 +1862,7 @@
             0,
             0
           ],
-          "targetPosition": [
-            3,
-            0,
-            2
-          ],
-          "initialPosition": [
-            1,
-            0,
-            4
-          ],
-          "accentColor": "#f43f5e",
-          "wallSilhouette": "circle",
-          "floorSilhouette": "circle"
-        },
-        {
-          "id": "level-4-observatory-solid-6",
-          "name": "Diamond Crown Spire (1×1×1)",
-          "shape": "octahedron",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
@@ -1771,17 +1873,17 @@
             1
           ],
           "initialPosition": [
-            2,
+            -2,
             0,
             3
           ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "diamond",
-          "floorSilhouette": "diamond"
+          "accentColor": "#f43f5e",
+          "wallSilhouette": "circle",
+          "floorSilhouette": "circle"
         },
         {
           "id": "level-4-observatory-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -1798,13 +1900,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
-            0,
+            1,
             -2
           ],
           "initialPosition": [
-            3,
+            -2,
             0,
             4
           ],
@@ -1837,7 +1944,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 10,
-      "maxMoves": 20,
+      "maxMoves": 22,
       "sunPosition": [
         0,
         10.07,
@@ -1848,7 +1955,7 @@
       "id": "level-5-cantilever-gate",
       "number": "05",
       "title": "05. Twin Pier Cantilever Gate",
-      "subtitle": "Stack 9 modules under 4F cap (2 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 9 modules under 4F (2 Blank · 1 Bridge) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -1963,6 +2070,44 @@
       ],
       "pieces": [
         {
+          "id": "level-5-cantilever-gate-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            0,
+            1
+          ],
+          "initialPosition": [
+            1,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-5-cantilever-gate-solid-1",
           "name": "Terrace Habitat Cube (1×1×1)",
           "shape": "cube",
@@ -1977,6 +2122,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -2014,6 +2164,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
             0,
@@ -2043,6 +2198,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -2080,13 +2240,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
             2,
             1
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
             3
           ],
@@ -2113,46 +2278,18 @@
             0,
             0
           ],
-          "targetPosition": [
-            0,
-            3,
-            1
-          ],
-          "initialPosition": [
-            2,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-5-cantilever-gate-solid-7",
-          "name": "West Anchor Pillar (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            2,
             0,
+            3,
             1
           ],
           "initialPosition": [
-            3,
+            0,
             0,
             4
           ],
@@ -2162,6 +2299,44 @@
         },
         {
           "id": "level-5-cantilever-gate-solid-5",
+          "name": "Modular Unit 5 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            1,
+            1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-5-cantilever-gate-solid-6",
           "name": "Half-Story Terrace Pod A (1×1×1)",
           "shape": "cube",
           "dims": [
@@ -2179,13 +2354,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            0,
-            0,
-            2
+            2,
+            1,
+            1
           ],
           "initialPosition": [
-            3,
+            1,
             0,
             3
           ],
@@ -2194,41 +2374,8 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-5-cantilever-gate-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            2,
-            1
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            3
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
           "id": "level-5-cantilever-gate-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -2245,15 +2392,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            2,
-            3,
+            -3,
+            0,
             1
           ],
           "initialPosition": [
             0,
             0,
-            4
+            3
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
@@ -2284,7 +2436,7 @@
       ],
       "sunPreset": "morning",
       "parMoves": 12,
-      "maxMoves": 22,
+      "maxMoves": 24,
       "sunPosition": [
         5.4,
         10.07,
@@ -2295,7 +2447,7 @@
       "id": "level-6-sunken-garden",
       "number": "06",
       "title": "06. Sunken Botanical Courtyard",
-      "subtitle": "Stack 9 modules under 4F cap (2 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 9 modules under 4F (2 Blank · 1 Bridge) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -2410,16 +2562,16 @@
       ],
       "pieces": [
         {
-          "id": "level-6-sunken-garden-solid-1",
-          "name": "West Corner Module (1×1×1)",
-          "shape": "cube",
+          "id": "level-6-sunken-garden-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -2428,17 +2580,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            -2,
+          "targetRotation": [
             0,
-            2
+            0,
+            0
           ],
-          "initialPosition": [
+          "targetPosition": [
             -3,
             0,
-            -2
+            0
           ],
-          "accentColor": "#fbbf24",
+          "initialPosition": [
+            1,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -2461,13 +2618,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
-            1,
+            0,
             2
           ],
           "initialPosition": [
-            -1,
+            -3,
             0,
             -2
           ],
@@ -2494,15 +2656,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
-            2,
+            1,
             2
           ],
           "initialPosition": [
             -1,
             0,
-            3
+            -2
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
@@ -2527,13 +2694,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
-            3,
+            2,
             2
           ],
           "initialPosition": [
-            3,
+            0,
             0,
             4
           ],
@@ -2560,15 +2732,20 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
+          "targetRotation": [
             0,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            3,
+            2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -2593,13 +2770,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            1,
+            3,
+            0,
             -2
           ],
           "initialPosition": [
-            3,
+            1,
             0,
             3
           ],
@@ -2626,15 +2808,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            2,
+            3,
+            1,
             -2
           ],
           "initialPosition": [
+            -1,
             0,
-            0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -2642,7 +2829,7 @@
         },
         {
           "id": "level-6-sunken-garden-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -2659,23 +2846,28 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
             3,
+            2,
             -2
           ],
           "initialPosition": [
-            2,
+            -2,
             0,
-            4
+            3
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-6-sunken-garden-solid-7",
-          "name": "West Promenade Beam (2×1×1)",
+          "id": "level-6-sunken-garden-solid-1",
+          "name": "Podium Beam (2×1×1)",
           "shape": "beam-wide",
           "dims": [
             2,
@@ -2692,17 +2884,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
+          "targetRotation": [
             0,
-            2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            1,
+            0
           ],
           "initialPosition": [
+            2,
             0,
-            0,
-            4
+            3
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fbbf24",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -2735,7 +2932,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 12,
-      "maxMoves": 22,
+      "maxMoves": 24,
       "sunPosition": [
         0,
         10.07,
@@ -2746,7 +2943,7 @@
       "id": "level-7-skybridge-arch",
       "number": "07",
       "title": "07. Overhanging Skybridge Arch",
-      "subtitle": "Stack 10 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 10 modules under 5F (2 Blank · 1 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -2875,6 +3072,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -2891,6 +3093,44 @@
           "isLocked": true
         },
         {
+          "id": "level-7-skybridge-arch-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-7-skybridge-arch-solid-1",
           "name": "East Terrace Cube (1×1×1)",
           "shape": "cube",
@@ -2905,6 +3145,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -2942,6 +3187,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             3,
@@ -2975,6 +3225,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             4,
@@ -2983,24 +3238,24 @@
           "initialPosition": [
             2,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-7-skybridge-arch-solid-6",
-          "name": "Center Support Column (1×2×1)",
-          "shape": "pillar-tall",
+          "id": "level-7-skybridge-arch-solid-3",
+          "name": "Modular Unit 3 (1×1×1)",
+          "shape": "cube",
           "dims": [
             1,
-            2,
+            1,
             1
           ],
           "baseDims": [
             1,
-            2,
+            1,
             1
           ],
           "rotation": [
@@ -3008,22 +3263,27 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
-            0,
-            2
+            1,
+            1
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
-            4
+            3
           ],
           "accentColor": "#818cf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-7-skybridge-arch-solid-3",
+          "id": "level-7-skybridge-arch-solid-4",
           "name": "Skyline Apex Spire (1×1×1)",
           "shape": "pyramid",
           "dims": [
@@ -3041,22 +3301,27 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            0,
-            0,
-            2
+            -1,
+            1,
+            1
           ],
           "initialPosition": [
-            1,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-7-skybridge-arch-solid-4",
+          "id": "level-7-skybridge-arch-solid-5",
           "name": "Half-Story Terrace Pod A (1×1×1)",
           "shape": "cube",
           "dims": [
@@ -3074,56 +3339,28 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
+          "targetRotation": [
             0,
-            1
+            0,
+            0
           ],
-          "initialPosition": [
+          "targetPosition": [
             -2,
             0,
-            3
+            2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-7-skybridge-arch-solid-5",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            1,
-            2
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
           "id": "level-7-skybridge-arch-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -3140,24 +3377,29 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
             0,
             -2
           ],
           "initialPosition": [
-            -1,
+            1,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-7-skybridge-arch-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-7-skybridge-arch-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -3173,17 +3415,22 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
           "targetPosition": [
-            -1,
-            1,
-            -2
+            0,
+            0,
+            2
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
-            3
+            4
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -3212,7 +3459,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 12,
-      "maxMoves": 22,
+      "maxMoves": 24,
       "sunPosition": [
         0,
         10.07,
@@ -3223,7 +3470,7 @@
       "id": "level-8-checkerboard-plaza",
       "number": "08",
       "title": "08. Checkerboard Foundation",
-      "subtitle": "Stack 10 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 10 modules under 5F (2 Blank · 1 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -3330,16 +3577,16 @@
       ],
       "pieces": [
         {
-          "id": "level-8-checkerboard-plaza-solid-1",
-          "name": "East Corner Cube (1×1×1)",
-          "shape": "cube",
+          "id": "level-8-checkerboard-plaza-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -3348,17 +3595,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
+          "targetRotation": [
             0,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            1
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
-            -2
+            3
           ],
-          "accentColor": "#fbbf24",
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -3381,13 +3633,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            -3,
             0,
             -2
           ],
           "initialPosition": [
-            3,
+            1,
             0,
             -2
           ],
@@ -3414,15 +3671,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
             0,
-            2
+            -2
           ],
           "initialPosition": [
-            -1,
+            3,
             0,
-            3
+            -2
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
@@ -3447,15 +3709,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
             1,
+            0,
             2
           ],
           "initialPosition": [
-            2,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -3480,18 +3747,61 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            2,
+            1,
+            1,
             2
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
             3
           ],
           "accentColor": "#34d399",
           "wallSilhouette": "triangle",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-8-checkerboard-plaza-solid-6",
+          "name": "Modular Unit 6 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            2,
+            2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
@@ -3513,15 +3823,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            1,
             3,
             2
           ],
           "initialPosition": [
             3,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -3529,7 +3844,7 @@
         },
         {
           "id": "level-8-checkerboard-plaza-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -3546,13 +3861,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            1,
             4,
             2
           ],
           "initialPosition": [
-            1,
+            0,
             0,
             4
           ],
@@ -3561,17 +3881,17 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-8-checkerboard-plaza-solid-6",
-          "name": "West Checker Pillar (1×2×1)",
-          "shape": "pillar-tall",
+          "id": "level-8-checkerboard-plaza-solid-1",
+          "name": "Podium Beam (2×1×1)",
+          "shape": "beam-wide",
           "dims": [
-            1,
             2,
+            1,
             1
           ],
           "baseDims": [
-            1,
             2,
+            1,
             1
           ],
           "rotation": [
@@ -3579,57 +3899,29 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
-            0,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-8-checkerboard-plaza-solid-7",
-          "name": "Mid-West Checker Pillar (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            3,
-            0,
-            2
+            -2,
+            1,
+            1
           ],
           "initialPosition": [
-            0,
+            -3,
             0,
             3
           ],
-          "accentColor": "#818cf8",
+          "accentColor": "#fbbf24",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-8-checkerboard-plaza-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-8-checkerboard-plaza-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -3645,17 +3937,22 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            -1.5707963267948966,
+            0
+          ],
           "targetPosition": [
-            -3,
-            1,
-            -2
+            3,
+            0,
+            2
           ],
           "initialPosition": [
-            3,
+            -1,
             0,
             4
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -3688,7 +3985,7 @@
       ],
       "sunPreset": "afternoon",
       "parMoves": 13,
-      "maxMoves": 23,
+      "maxMoves": 25,
       "sunPosition": [
         -5.4,
         10.07,
@@ -3699,7 +3996,7 @@
       "id": "level-9-solar-canyon",
       "number": "09",
       "title": "09. Narrow Solar Canyon",
-      "subtitle": "Stack 10 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 10 modules under 5F (2 Blank · 1 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -3818,6 +4115,44 @@
       ],
       "pieces": [
         {
+          "id": "level-9-solar-canyon-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-9-solar-canyon-solid-1",
           "name": "West Mid-Ridge Cube (1×1×1)",
           "shape": "cube",
@@ -3832,6 +4167,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -3869,6 +4209,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
             1,
@@ -3898,6 +4243,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -3935,6 +4285,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
             3,
@@ -3943,7 +4298,7 @@
           "initialPosition": [
             2,
             0,
-            3
+            4
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
@@ -3968,15 +4323,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
             -2
           ],
           "initialPosition": [
-            -2,
             0,
-            4
+            0,
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -4001,13 +4361,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             1,
             -2
           ],
           "initialPosition": [
-            1,
+            3,
             0,
             4
           ],
@@ -4034,13 +4399,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             2,
             -2
           ],
           "initialPosition": [
-            -2,
+            -3,
             0,
             3
           ],
@@ -4050,7 +4420,7 @@
         },
         {
           "id": "level-9-solar-canyon-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -4067,13 +4437,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             3,
             -2
           ],
           "initialPosition": [
-            0,
+            3,
             0,
             3
           ],
@@ -4082,16 +4457,16 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-9-solar-canyon-solid-7",
-          "name": "West Ridge Podium (2×1×1)",
-          "shape": "beam-wide",
+          "id": "level-9-solar-canyon-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
-            2,
+            1,
             1,
             1
           ],
           "baseDims": [
-            2,
+            1,
             1,
             1
           ],
@@ -4100,50 +4475,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
+          "targetRotation": [
             0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
             2
           ],
           "initialPosition": [
-            -1,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-9-solar-canyon-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            4,
-            -2
-          ],
-          "initialPosition": [
-            3,
+            2,
             0,
             3
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -4176,7 +4523,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 13,
-      "maxMoves": 23,
+      "maxMoves": 25,
       "sunPosition": [
         0,
         10.07,
@@ -4187,7 +4534,7 @@
       "id": "level-10-triple-truss",
       "number": "10",
       "title": "10. Triple Truss Cantilever",
-      "subtitle": "Stack 11 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 11 modules under 5F (2 Blank · 1 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -4316,6 +4663,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -4332,16 +4684,16 @@
           "isLocked": true
         },
         {
-          "id": "level-10-triple-truss-solid-1",
-          "name": "West Penthouse Cube (1×1×1)",
-          "shape": "cube",
+          "id": "level-10-triple-truss-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -4350,17 +4702,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
+          "targetRotation": [
             0,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
           ],
           "initialPosition": [
-            1,
+            -3,
             0,
-            -2
+            3
           ],
-          "accentColor": "#fbbf24",
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -4383,13 +4740,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            2,
+            -1,
+            0,
             -2
           ],
           "initialPosition": [
-            3,
+            1,
             0,
             -2
           ],
@@ -4416,18 +4778,61 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            3,
+            0,
+            -2
+          ],
+          "accentColor": "#e879f9",
+          "wallSilhouette": "triangle",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-10-triple-truss-solid-4",
+          "name": "Modular Unit 4 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             3,
             -2
           ],
           "initialPosition": [
-            3,
+            -3,
             0,
-            3
+            4
           ],
-          "accentColor": "#e879f9",
-          "wallSilhouette": "triangle",
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
@@ -4449,13 +4854,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             4,
             -2
           ],
           "initialPosition": [
-            -1,
+            -2,
             0,
             4
           ],
@@ -4464,8 +4874,8 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-10-triple-truss-solid-7",
-          "name": "West Truss Base (2×1×1)",
+          "id": "level-10-triple-truss-solid-1",
+          "name": "Podium Beam (2×1×1)",
           "shape": "beam-wide",
           "dims": [
             2,
@@ -4482,22 +4892,27 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            -2,
             1,
-            -2
+            2
           ],
           "initialPosition": [
-            2,
+            1,
             0,
             4
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fbbf24",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-10-triple-truss-solid-4",
+          "id": "level-10-triple-truss-solid-5",
           "name": "Terrace Louver Prism (1×1×1)",
           "shape": "prism",
           "dims": [
@@ -4515,22 +4930,27 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -2,
+            0,
             0,
             2
           ],
           "initialPosition": [
-            -3,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-10-triple-truss-solid-5",
+          "id": "level-10-triple-truss-solid-6",
           "name": "Half-Story Terrace Pod A (1×1×1)",
           "shape": "cube",
           "dims": [
@@ -4548,56 +4968,28 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -2,
-            1,
+            2,
             2
           ],
           "initialPosition": [
-            2,
+            -1,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-10-triple-truss-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            1
-          ],
-          "initialPosition": [
-            1,
-            0,
-            3
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
           "id": "level-10-triple-truss-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -4614,24 +5006,29 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
-            2,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            0,
+            2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-10-triple-truss-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-10-triple-truss-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -4647,17 +5044,22 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
             3,
-            -2
+            1,
+            2
           ],
           "initialPosition": [
-            -2,
             0,
-            4
+            0,
+            3
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -4694,7 +5096,7 @@
       ],
       "sunPreset": "morning",
       "parMoves": 13,
-      "maxMoves": 23,
+      "maxMoves": 25,
       "sunPosition": [
         5.4,
         10.07,
@@ -4705,7 +5107,7 @@
       "id": "level-11-ziggurat-terrace",
       "number": "11",
       "title": "11. Stepped Ziggurat Terrace",
-      "subtitle": "Stack 11 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 11 modules under 5F (2 Blank · 1 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -4820,6 +5222,44 @@
       ],
       "pieces": [
         {
+          "id": "level-11-ziggurat-terrace-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-11-ziggurat-terrace-solid-1",
           "name": "West Base Cube (1×1×1)",
           "shape": "cube",
@@ -4838,6 +5278,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -4849,6 +5294,82 @@
             -2
           ],
           "accentColor": "#fbbf24",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-11-ziggurat-terrace-solid-2",
+          "name": "Modular Unit 2 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            -2
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-11-ziggurat-terrace-solid-3",
+          "name": "East Base Cube (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            4
+          ],
+          "accentColor": "#fb923c",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -4871,88 +5392,27 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
+          "targetRotation": [
             0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            3,
             -2
           ],
           "initialPosition": [
             0,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-11-ziggurat-terrace-solid-8",
-          "name": "West Ziggurat Pillar (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            0,
-            2
-          ],
-          "initialPosition": [
-            1,
-            0,
-            -2
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-11-ziggurat-terrace-solid-2",
-          "name": "East Base Cube (1×1×1)",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            0,
-            2
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            4
-          ],
-          "accentColor": "#fb923c",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-11-ziggurat-terrace-solid-3",
+          "id": "level-11-ziggurat-terrace-solid-4",
           "name": "West Step Prism (1×1×1)",
           "shape": "prism",
           "dims": [
@@ -4970,22 +5430,27 @@
             0,
             0
           ],
-          "targetPosition": [
-            3,
+          "targetRotation": [
             0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            1,
             2
           ],
           "initialPosition": [
+            -2,
             0,
-            0,
-            3
+            4
           ],
           "accentColor": "#a78bfa",
           "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-11-ziggurat-terrace-solid-4",
+          "id": "level-11-ziggurat-terrace-solid-5",
           "name": "East Step Prism (1×1×1)",
           "shape": "prism",
           "dims": [
@@ -5003,22 +5468,27 @@
             0,
             0
           ],
-          "targetPosition": [
-            -2,
+          "targetRotation": [
             0,
-            1
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            2
           ],
           "initialPosition": [
             1,
             0,
-            3
+            4
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-11-ziggurat-terrace-solid-5",
+          "id": "level-11-ziggurat-terrace-solid-6",
           "name": "Ziggurat Pinnacle (1×1×1)",
           "shape": "pyramid",
           "dims": [
@@ -5036,13 +5506,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
+            -2,
             0,
             2
           ],
           "initialPosition": [
-            -2,
+            0,
             0,
             4
           ],
@@ -5051,7 +5526,7 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-11-ziggurat-terrace-solid-6",
+          "id": "level-11-ziggurat-terrace-solid-7",
           "name": "Half-Story Terrace Pod A (1×1×1)",
           "shape": "cube",
           "dims": [
@@ -5069,41 +5544,13 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
-            0,
-            1
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-11-ziggurat-terrace-solid-7",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            0,
+            -3,
             0,
             2
           ],
@@ -5112,13 +5559,13 @@
             0,
             4
           ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
           "id": "level-11-ziggurat-terrace-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -5135,13 +5582,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            1,
+            -3,
+            4,
             -2
           ],
           "initialPosition": [
-            -3,
+            3,
             0,
             3
           ],
@@ -5150,9 +5602,9 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-11-ziggurat-terrace-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-11-ziggurat-terrace-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -5168,17 +5620,22 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             2,
-            2,
-            2
+            0,
+            1
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
             3
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -5211,7 +5668,7 @@
       ],
       "sunPreset": "afternoon",
       "parMoves": 15,
-      "maxMoves": 25,
+      "maxMoves": 27,
       "sunPosition": [
         -5.4,
         10.07,
@@ -5222,7 +5679,7 @@
       "id": "level-12-wind-corridor",
       "number": "12",
       "title": "12. Urban Wind & Light Corridor",
-      "subtitle": "Stack 11 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 11 modules under 5F (2 Blank · 1 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -5333,16 +5790,16 @@
       ],
       "pieces": [
         {
-          "id": "level-12-wind-corridor-solid-1",
-          "name": "Mid-West Terrace Pod (1×1×1)",
-          "shape": "cube",
+          "id": "level-12-wind-corridor-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -5351,17 +5808,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
+          "targetRotation": [
             0,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            0,
+            2
           ],
           "initialPosition": [
-            3,
+            -3,
             0,
-            -2
+            4
           ],
-          "accentColor": "#fb923c",
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -5384,13 +5846,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            1,
+            0,
             -2
           ],
           "initialPosition": [
-            -3,
+            3,
             0,
             -2
           ],
@@ -5417,15 +5884,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            2,
+            1,
             -2
           ],
           "initialPosition": [
-            -1,
+            -3,
             0,
-            3
+            -2
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "circle",
@@ -5450,9 +5922,14 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            3,
+            2,
             -2
           ],
           "initialPosition": [
@@ -5462,6 +5939,44 @@
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "triangle",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-12-wind-corridor-solid-5",
+          "name": "Modular Unit 5 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            3,
+            -2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
@@ -5483,88 +5998,103 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             4,
             -2
           ],
           "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-12-wind-corridor-solid-1",
+          "name": "Podium Beam (2×1×1)",
+          "shape": "beam-wide",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            1,
+            2
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            3
+          ],
+          "accentColor": "#fb923c",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-12-wind-corridor-solid-6",
+          "name": "Modular Unit 6 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            2
+          ],
+          "initialPosition": [
             3,
             0,
             4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-12-wind-corridor-solid-7",
-          "name": "West Podium Beam (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            1,
-            0,
-            2
-          ],
-          "initialPosition": [
-            2,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-12-wind-corridor-solid-8",
-          "name": "East Podium Beam (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            0,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            3
           ],
           "accentColor": "#f43f5e",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-12-wind-corridor-solid-5",
+          "id": "level-12-wind-corridor-solid-7",
           "name": "Half-Story Terrace Pod A (1×1×1)",
           "shape": "cube",
           "dims": [
@@ -5582,24 +6112,29 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -2,
+            -3,
             1,
             2
           ],
           "initialPosition": [
+            -3,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-12-wind-corridor-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
+          "id": "level-12-wind-corridor-blank-2",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
           "dims": [
             1,
             1,
@@ -5615,8 +6150,51 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
+            2,
+            0,
+            2
+          ],
+          "initialPosition": [
             3,
+            0,
+            3
+          ],
+          "accentColor": "#2dd4bf",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-12-wind-corridor-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            -1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -1,
             0,
             2
           ],
@@ -5625,73 +6203,7 @@
             0,
             4
           ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-12-wind-corridor-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            1,
-            2
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-12-wind-corridor-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            1,
-            1,
-            2
-          ],
-          "initialPosition": [
-            1,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -5724,7 +6236,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 15,
-      "maxMoves": 25,
+      "maxMoves": 27,
       "sunPosition": [
         0,
         10.07,
@@ -5735,7 +6247,7 @@
       "id": "level-13-suspended-atrium",
       "number": "13",
       "title": "13. Suspended Pipe Atrium",
-      "subtitle": "Stack 12 modules under 5F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 12 modules under 5F (3 Blank · 2 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -5864,6 +6376,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -5880,6 +6397,82 @@
           "isLocked": true
         },
         {
+          "id": "level-13-suspended-atrium-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-13-suspended-atrium-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            0,
+            1
+          ],
+          "initialPosition": [
+            0,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-13-suspended-atrium-solid-1",
           "name": "East Rooftop Cube (1×1×1)",
           "shape": "cube",
@@ -5894,6 +6487,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -5931,6 +6529,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             2,
@@ -5964,15 +6567,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             3,
             -2
           ],
           "initialPosition": [
-            1,
+            -3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "triangle",
@@ -5997,13 +6605,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             4,
             -2
           ],
           "initialPosition": [
-            0,
+            -1,
             0,
             4
           ],
@@ -6012,16 +6625,16 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-13-suspended-atrium-solid-7",
-          "name": "East Foundation Beam (2×1×1)",
-          "shape": "beam-wide",
+          "id": "level-13-suspended-atrium-solid-4",
+          "name": "Modular Unit 4 (1×1×1)",
+          "shape": "cube",
           "dims": [
-            2,
+            1,
             1,
             1
           ],
           "baseDims": [
-            2,
+            1,
             1,
             1
           ],
@@ -6030,10 +6643,15 @@
             0,
             0
           ],
-          "targetPosition": [
-            2,
+          "targetRotation": [
             0,
-            2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            1
           ],
           "initialPosition": [
             -3,
@@ -6045,7 +6663,7 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-13-suspended-atrium-solid-4",
+          "id": "level-13-suspended-atrium-solid-5",
           "name": "Diamond Beacon (1×1×1)",
           "shape": "octahedron",
           "dims": [
@@ -6063,13 +6681,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            0,
-            0,
+            -3,
+            1,
             2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
             3
           ],
@@ -6078,9 +6701,9 @@
           "floorSilhouette": "diamond"
         },
         {
-          "id": "level-13-suspended-atrium-solid-5",
-          "name": "Half-Story Terrace Pod A (1×1×1)",
-          "shape": "cube",
+          "id": "level-13-suspended-atrium-blank-2",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
           "dims": [
             1,
             1,
@@ -6096,10 +6719,53 @@
             0,
             0
           ],
-          "targetPosition": [
-            1,
+          "targetRotation": [
             0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            1,
             1
+          ],
+          "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#2dd4bf",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-13-suspended-atrium-blank-3",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
+            2
           ],
           "initialPosition": [
             2,
@@ -6111,9 +6777,9 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-13-suspended-atrium-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
+          "id": "level-13-suspended-atrium-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -6129,116 +6795,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            1,
-            1,
-            1
-          ],
-          "initialPosition": [
-            2,
-            0,
-            3
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-13-suspended-atrium-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            1,
-            2,
-            1
-          ],
-          "initialPosition": [
-            0,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-13-suspended-atrium-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            1,
             3,
-            1
+            0,
+            2
           ],
           "initialPosition": [
-            -1,
+            -2,
             0,
-            3
+            4
           ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-13-suspended-atrium-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            1,
-            4,
-            1
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -6275,7 +6847,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 15,
-      "maxMoves": 25,
+      "maxMoves": 27,
       "sunPosition": [
         0,
         10.07,
@@ -6286,7 +6858,7 @@
       "id": "level-14-asymmetric-spires",
       "number": "14",
       "title": "14. Asymmetric Cantilever Spires",
-      "subtitle": "Stack 12 modules under 5F cap (3 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 12 modules under 5F (3 Blank · 2 Bridge · 1 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -6393,16 +6965,16 @@
       ],
       "pieces": [
         {
-          "id": "level-14-asymmetric-spires-solid-1",
-          "name": "West Mid-Terrace Cube (1×1×1)",
-          "shape": "cube",
+          "id": "level-14-asymmetric-spires-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -6411,17 +6983,60 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            1,
+            -1,
             0,
             2
           ],
           "initialPosition": [
+            -2,
             0,
-            0,
-            -2
+            4
           ],
-          "accentColor": "#fb923c",
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-14-asymmetric-spires-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -6444,13 +7059,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             1,
-            1,
+            0,
             2
           ],
           "initialPosition": [
-            3,
+            0,
             0,
             -2
           ],
@@ -6477,15 +7097,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             1,
-            2,
+            1,
             2
           ],
           "initialPosition": [
-            1,
+            3,
             0,
-            4
+            -2
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "triangle",
@@ -6510,18 +7135,99 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            2,
+            2
+          ],
+          "initialPosition": [
+            0,
+            0,
+            4
+          ],
+          "accentColor": "#2dd4bf",
+          "wallSilhouette": "triangle",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-14-asymmetric-spires-solid-5",
+          "name": "Modular Unit 5 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             1,
             3,
             2
           ],
           "initialPosition": [
-            0,
+            1,
             0,
             3
           ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "triangle",
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-14-asymmetric-spires-solid-6",
+          "name": "Modular Unit 6 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            3
+          ],
+          "accentColor": "#818cf8",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
@@ -6543,13 +7249,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
+            -3,
             1,
-            4,
-            2
+            -2
           ],
           "initialPosition": [
-            -1,
+            2,
             0,
             4
           ],
@@ -6558,17 +7269,17 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-14-asymmetric-spires-solid-7",
-          "name": "West Spire Core (1×2×1)",
-          "shape": "pillar-tall",
+          "id": "level-14-asymmetric-spires-blank-2",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
           "dims": [
             1,
-            2,
+            1,
             1
           ],
           "baseDims": [
             1,
-            2,
+            1,
             1
           ],
           "rotation": [
@@ -6576,56 +7287,66 @@
             0,
             0
           ],
-          "targetPosition": [
-            3,
+          "targetRotation": [
             0,
-            2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            -2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
-            3
+            4
+          ],
+          "accentColor": "#2dd4bf",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-14-asymmetric-spires-blank-3",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            3,
+            -2
+          ],
+          "initialPosition": [
+            3,
+            0,
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-14-asymmetric-spires-solid-8",
-          "name": "Mid-West Pillar (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -1,
-            0,
-            2
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            3
-          ],
-          "accentColor": "#818cf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-14-asymmetric-spires-solid-9",
-          "name": "East Podium Span (2×1×1)",
+          "id": "level-14-asymmetric-spires-solid-1",
+          "name": "Podium Beam (2×1×1)",
           "shape": "beam-wide",
           "dims": [
             2,
@@ -6642,24 +7363,29 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
-            2,
+            1,
             2
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
             3
           ],
-          "accentColor": "#34d399",
+          "accentColor": "#fb923c",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-14-asymmetric-spires-solid-5",
-          "name": "Half-Story Terrace Pod A (1×1×1)",
-          "shape": "cube",
+          "id": "level-14-asymmetric-spires-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -6675,116 +7401,22 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
-            0,
-            2
-          ],
-          "initialPosition": [
-            3,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-14-asymmetric-spires-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            -3,
-            1,
-            2
-          ],
-          "initialPosition": [
             -2,
-            0,
-            4
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-14-asymmetric-spires-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
             1,
             1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            -2
-          ],
-          "initialPosition": [
-            2,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-14-asymmetric-spires-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            1,
-            -2
           ],
           "initialPosition": [
             1,
             0,
-            3
+            4
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -6817,7 +7449,7 @@
       ],
       "sunPreset": "morning",
       "parMoves": 16,
-      "maxMoves": 26,
+      "maxMoves": 28,
       "sunPosition": [
         5.4,
         10.07,
@@ -6828,7 +7460,7 @@
       "id": "level-15-sky-viaduct",
       "number": "15",
       "title": "15. Elevated Sky Viaduct",
-      "subtitle": "Stack 12 modules under 6F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 12 modules under 6F (3 Blank · 2 Bridge · 2 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -6939,6 +7571,82 @@
       ],
       "pieces": [
         {
+          "id": "level-15-sky-viaduct-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            0,
+            1
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-15-sky-viaduct-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-15-sky-viaduct-solid-1",
           "name": "West Abutment Cube (1×1×1)",
           "shape": "cube",
@@ -6953,6 +7661,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -6990,9 +7703,14 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            1,
+            -1,
+            0,
             -2
           ],
           "initialPosition": [
@@ -7023,13 +7741,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            1,
             0,
             -2
           ],
           "initialPosition": [
-            1,
+            0,
             0,
             4
           ],
@@ -7056,15 +7779,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            1,
             1,
             -2
           ],
           "initialPosition": [
+            3,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "triangle",
@@ -7089,51 +7817,23 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
-            2,
-            -2
-          ],
-          "initialPosition": [
-            2,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-15-sky-viaduct-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
-            -1,
-            3,
+            1,
+            2,
             -2
           ],
           "initialPosition": [
-            3,
             0,
-            4
+            0,
+            3
           ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
@@ -7155,9 +7855,90 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
+            1,
+            3,
+            -2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-15-sky-viaduct-blank-2",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
             4,
+            -2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#2dd4bf",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-15-sky-viaduct-blank-3",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            5,
             -2
           ],
           "initialPosition": [
@@ -7170,9 +7951,9 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-15-sky-viaduct-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-15-sky-viaduct-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -7188,32 +7969,37 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            -1.5707963267948966,
+            0
+          ],
           "targetPosition": [
-            -1,
-            5,
-            -2
+            0,
+            1,
+            1
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
             4
           ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-15-sky-viaduct-solid-7",
-          "name": "West Viaduct Pier (1×2×1)",
-          "shape": "pillar-tall",
+          "id": "level-15-sky-viaduct-mirror-2",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
-            2,
+            1,
             1
           ],
           "baseDims": [
             1,
-            2,
+            1,
             1
           ],
           "rotation": [
@@ -7221,116 +8007,22 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
           "targetPosition": [
-            0,
-            0,
+            -1,
+            1,
             2
           ],
           "initialPosition": [
-            -1,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-15-sky-viaduct-solid-8",
-          "name": "Center Viaduct Pier (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
             2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            1
-          ],
-          "initialPosition": [
-            1,
             0,
             3
           ],
-          "accentColor": "#818cf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-15-sky-viaduct-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            2,
-            1
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-15-sky-viaduct-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            3,
-            1
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -7371,7 +8063,7 @@
       ],
       "sunPreset": "afternoon",
       "parMoves": 16,
-      "maxMoves": 26,
+      "maxMoves": 28,
       "sunPosition": [
         -5.4,
         10.07,
@@ -7382,7 +8074,7 @@
       "id": "level-16-glass-monolith",
       "number": "16",
       "title": "16. Solarium Arches & Spires",
-      "subtitle": "Stack 13 modules under 6F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 13 modules under 6F (3 Blank · 2 Bridge · 2 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -7511,6 +8203,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -7527,16 +8224,16 @@
           "isLocked": true
         },
         {
-          "id": "level-16-glass-monolith-solid-1",
-          "name": "East Plaza Cube (1×1×1)",
-          "shape": "cube",
+          "id": "level-16-glass-monolith-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -7545,17 +8242,60 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            2,
-            -2
+            0,
+            2
           ],
           "initialPosition": [
+            -1,
             0,
-            0,
-            -2
+            3
           ],
-          "accentColor": "#fb923c",
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-16-glass-monolith-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            0,
+            1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -7578,6 +8318,49 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            0,
+            0,
+            -2
+          ],
+          "accentColor": "#e879f9",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-16-glass-monolith-solid-3",
+          "name": "Modular Unit 3 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             3,
@@ -7588,7 +8371,7 @@
             0,
             -2
           ],
-          "accentColor": "#e879f9",
+          "accentColor": "#818cf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -7611,56 +8394,28 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             4,
             -2
           ],
           "initialPosition": [
+            -3,
             0,
-            0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-16-glass-monolith-solid-7",
-          "name": "East Corner Pillar (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            2
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            3
-          ],
-          "accentColor": "#818cf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-16-glass-monolith-solid-8",
-          "name": "Central Plaza Base (2×1×1)",
+          "id": "level-16-glass-monolith-solid-1",
+          "name": "Podium Beam (2×1×1)",
           "shape": "beam-wide",
           "dims": [
             2,
@@ -7677,13 +8432,56 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
-            2,
+            1,
+            1
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            4
+          ],
+          "accentColor": "#fb923c",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-16-glass-monolith-solid-4",
+          "name": "Modular Unit 4 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
             2
           ],
           "initialPosition": [
-            1,
+            3,
             0,
             4
           ],
@@ -7692,7 +8490,7 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-16-glass-monolith-solid-3",
+          "id": "level-16-glass-monolith-solid-5",
           "name": "Central Solarium Prism (1×1×1)",
           "shape": "prism",
           "dims": [
@@ -7710,9 +8508,14 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            0,
+            1,
             2
           ],
           "initialPosition": [
@@ -7721,111 +8524,12 @@
             3
           ],
           "accentColor": "#38bdf8",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-16-glass-monolith-solid-4",
-          "name": "Solarium Pinnacle (1×1×1)",
-          "shape": "pyramid",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            1,
-            2
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-16-glass-monolith-solid-5",
-          "name": "Half-Story Terrace Pod A (1×1×1)",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            2,
-            2
-          ],
-          "initialPosition": [
-            3,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-16-glass-monolith-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            3,
-            0,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            4
-          ],
-          "accentColor": "#34d399",
           "wallSilhouette": "triangle",
           "floorSilhouette": "rect"
         },
         {
           "id": "level-16-glass-monolith-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -7842,15 +8546,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
             0,
             -2
           ],
           "initialPosition": [
-            3,
+            2,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
@@ -7858,7 +8567,7 @@
         },
         {
           "id": "level-16-glass-monolith-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -7875,13 +8584,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            5,
+            0,
+            1,
             -2
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
             3
           ],
@@ -7890,9 +8604,9 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-16-glass-monolith-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-16-glass-monolith-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -7908,17 +8622,60 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
-            1,
-            -2
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            3,
+            0,
+            2
           ],
           "initialPosition": [
-            -3,
+            3,
+            0,
+            3
+          ],
+          "accentColor": "#fde047",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-16-glass-monolith-mirror-2",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
             0,
             4
           ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -7955,7 +8712,7 @@
       ],
       "sunPreset": "noon",
       "parMoves": 16,
-      "maxMoves": 26,
+      "maxMoves": 28,
       "sunPosition": [
         0,
         10.07,
@@ -7966,7 +8723,7 @@
       "id": "level-17-stepped-citadel",
       "number": "17",
       "title": "17. Sanctuary Island Piers",
-      "subtitle": "Stack 13 modules under 6F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 13 modules under 6F (3 Blank · 2 Bridge · 2 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -8077,6 +8834,82 @@
       ],
       "pieces": [
         {
+          "id": "level-17-stepped-citadel-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-17-stepped-citadel-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            0,
+            1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-17-stepped-citadel-solid-1",
           "name": "West Rooftop Pod (1×1×1)",
           "shape": "cube",
@@ -8091,6 +8924,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -8128,10 +8966,15 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
-            0,
-            -2
+            1,
+            1
           ],
           "initialPosition": [
             -3,
@@ -8161,15 +9004,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
-            1,
-            -2
+            2,
+            1
           ],
           "initialPosition": [
-            -2,
+            2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "triangle",
@@ -8194,15 +9042,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             1,
             -2
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf",
           "wallSilhouette": "triangle",
@@ -8227,13 +9080,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             2,
             -2
           ],
           "initialPosition": [
-            -1,
+            1,
             0,
             4
           ],
@@ -8260,15 +9118,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             3,
             -2
           ],
           "initialPosition": [
-            3,
             0,
-            3
+            0,
+            4
           ],
           "accentColor": "#34d399",
           "wallSilhouette": "triangle",
@@ -8293,15 +9156,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             4,
             -2
           ],
           "initialPosition": [
-            1,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -8309,7 +9177,7 @@
         },
         {
           "id": "level-17-stepped-citadel-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -8322,6 +9190,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -8332,116 +9205,17 @@
             -2
           ],
           "initialPosition": [
-            0,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-17-stepped-citadel-solid-7",
-          "name": "West Island Base (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            0,
-            2
-          ],
-          "initialPosition": [
             -1,
             0,
             3
           ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-17-stepped-citadel-solid-8",
-          "name": "East Island Base (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            1,
-            2
-          ],
-          "initialPosition": [
-            2,
-            0,
-            4
-          ],
-          "accentColor": "#f43f5e",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-17-stepped-citadel-solid-9",
-          "name": "West Second Deck (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            0,
-            2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#34d399",
+          "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
           "id": "level-17-stepped-citadel-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -8458,13 +9232,18 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
-            2,
-            -2
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
+            2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
             3
           ],
@@ -8473,9 +9252,9 @@
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-17-stepped-citadel-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-17-stepped-citadel-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -8491,17 +9270,60 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
-            3,
-            -2
+            -1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            2
           ],
           "initialPosition": [
-            -3,
+            3,
+            0,
+            4
+          ],
+          "accentColor": "#fde047",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-17-stepped-citadel-mirror-2",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            -1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            1
+          ],
+          "initialPosition": [
+            0,
             0,
             3
           ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -8542,7 +9364,7 @@
       ],
       "sunPreset": "morning",
       "parMoves": 17,
-      "maxMoves": 27,
+      "maxMoves": 29,
       "sunPosition": [
         5.4,
         10.07,
@@ -8553,7 +9375,7 @@
       "id": "level-18-helix-cantilever",
       "number": "18",
       "title": "18. Double Helix Cantilever",
-      "subtitle": "Stack 14 modules under 6F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 13 modules under 6F (3 Blank · 2 Bridge · 2 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -8682,6 +9504,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -8698,16 +9525,16 @@
           "isLocked": true
         },
         {
-          "id": "level-18-helix-cantilever-solid-1",
-          "name": "West Base Pod (1×1×1)",
-          "shape": "cube",
+          "id": "level-18-helix-cantilever-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -8716,17 +9543,60 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
+          "targetRotation": [
             0,
-            1
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
           ],
           "initialPosition": [
+            -1,
             0,
-            0,
-            -2
+            3
           ],
-          "accentColor": "#fb923c",
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-18-helix-cantilever-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            0,
+            2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -8749,13 +9619,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            1,
-            1
+            -3,
+            0,
+            2
           ],
           "initialPosition": [
-            3,
+            0,
             0,
             -2
           ],
@@ -8782,18 +9657,99 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            2,
-            1
+            -3,
+            1,
+            2
           ],
           "initialPosition": [
-            -1,
+            3,
             0,
-            4
+            -2
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "triangle",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-18-helix-cantilever-solid-4",
+          "name": "Modular Unit 4 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            4
+          ],
+          "accentColor": "#818cf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-18-helix-cantilever-solid-5",
+          "name": "Modular Unit 5 (1×1×1)",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            3,
+            2
+          ],
+          "initialPosition": [
+            0,
+            0,
+            4
+          ],
+          "accentColor": "#34d399",
+          "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
@@ -8815,32 +9771,37 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -1,
-            3,
-            1
+            -3,
+            4,
+            2
           ],
           "initialPosition": [
             3,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-18-helix-cantilever-solid-8",
-          "name": "East Helix Core (1×2×1)",
-          "shape": "pillar-tall",
+          "id": "level-18-helix-cantilever-blank-2",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
+          "shape": "pipe-frame",
           "dims": [
             1,
-            2,
+            1,
             1
           ],
           "baseDims": [
             1,
-            2,
+            1,
             1
           ],
           "rotation": [
@@ -8848,23 +9809,28 @@
             0,
             0
           ],
-          "targetPosition": [
-            1,
+          "targetRotation": [
             0,
-            1
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            5,
+            2
           ],
           "initialPosition": [
-            0,
+            -3,
             0,
             4
           ],
-          "accentColor": "#818cf8",
+          "accentColor": "#2dd4bf",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-18-helix-cantilever-solid-9",
-          "name": "West Cantilever Arm A (2×1×1)",
+          "id": "level-18-helix-cantilever-solid-1",
+          "name": "Podium Beam (2×1×1)",
           "shape": "beam-wide",
           "dims": [
             2,
@@ -8881,155 +9847,28 @@
             0,
             0
           ],
-          "targetPosition": [
-            -3,
+          "targetRotation": [
             0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
             2
           ],
           "initialPosition": [
             -3,
             0,
-            4
+            3
           ],
-          "accentColor": "#34d399",
+          "accentColor": "#fb923c",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-18-helix-cantilever-solid-4",
-          "name": "East Step Prism (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            1,
-            2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-18-helix-cantilever-solid-5",
-          "name": "Half-Story Terrace Pod A (1×1×1)",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            3,
-            0,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-18-helix-cantilever-solid-6",
-          "name": "Half-Story Prism Louver (1×1×1)",
-          "shape": "prism",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            2
-          ],
-          "initialPosition": [
-            3,
-            0,
-            4
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-18-helix-cantilever-solid-7",
-          "name": "Half-Story Crown Spire (1×1×1)",
-          "shape": "pyramid",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            2,
-            2
-          ],
-          "initialPosition": [
-            1,
-            0,
-            3
-          ],
-          "accentColor": "#e879f9",
-          "wallSilhouette": "triangle",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-18-helix-cantilever-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "id": "level-18-helix-cantilever-blank-3",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -9042,61 +9881,71 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-18-helix-cantilever-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
           ],
           "targetPosition": [
             -1,
-            4,
-            1
+            1,
+            2
           ],
           "initialPosition": [
             1,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-18-helix-cantilever-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            -2
-          ],
-          "initialPosition": [
-            -2,
             0,
             3
           ],
-          "accentColor": "#38bdf8",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-18-helix-cantilever-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-18-helix-cantilever-mirror-2",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -9112,17 +9961,22 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -2,
             1,
-            -2
+            2
           ],
           "initialPosition": [
             2,
             0,
             4
           ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -9158,8 +10012,8 @@
         ]
       ],
       "sunPreset": "afternoon",
-      "parMoves": 17,
-      "maxMoves": 27,
+      "parMoves": 16,
+      "maxMoves": 28,
       "sunPosition": [
         -5.4,
         10.07,
@@ -9170,7 +10024,7 @@
       "id": "level-19-highrise-crown",
       "number": "19",
       "title": "19. High-Rise Solar Crown",
-      "subtitle": "Stack 14 modules under 6F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 14 modules under 6F (3 Blank · 2 Bridge · 2 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -9281,6 +10135,82 @@
       ],
       "pieces": [
         {
+          "id": "level-19-highrise-crown-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            0,
+            2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-19-highrise-crown-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            2
+          ],
+          "initialPosition": [
+            0,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
           "id": "level-19-highrise-crown-solid-1",
           "name": "Center East Base Cube (1×1×1)",
           "shape": "cube",
@@ -9295,6 +10225,11 @@
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -9332,9 +10267,14 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            0,
+            1,
             2
           ],
           "initialPosition": [
@@ -9365,15 +10305,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            1,
+            2,
             2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "triangle",
@@ -9398,15 +10343,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
-            2,
+            3,
             2
           ],
           "initialPosition": [
-            1,
+            -2,
             0,
-            3
+            4
           ],
           "accentColor": "#fbbf24",
           "wallSilhouette": "triangle",
@@ -9431,15 +10381,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            3,
+            -1,
+            0,
             2
           ],
           "initialPosition": [
-            -2,
+            1,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -9464,15 +10419,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
-            0,
+            1,
             2
           ],
           "initialPosition": [
-            -2,
+            -1,
             0,
-            4
+            3
           ],
           "accentColor": "#34d399",
           "wallSilhouette": "triangle",
@@ -9497,15 +10457,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
-            1,
+            2,
             2
           ],
           "initialPosition": [
             2,
             0,
-            4
+            3
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
@@ -9530,15 +10495,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
-            2,
+            3,
             2
           ],
           "initialPosition": [
             0,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -9546,7 +10516,7 @@
         },
         {
           "id": "level-19-highrise-crown-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -9563,9 +10533,14 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -1,
-            3,
+            4,
             2
           ],
           "initialPosition": [
@@ -9579,7 +10554,7 @@
         },
         {
           "id": "level-19-highrise-crown-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -9596,134 +10571,7 @@
             0,
             0
           ],
-          "targetPosition": [
-            -1,
-            4,
-            2
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-19-highrise-crown-solid-8",
-          "name": "West Anchor Column (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            3,
-            0,
-            2
-          ],
-          "initialPosition": [
-            1,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-19-highrise-crown-solid-9",
-          "name": "East Anchor Column (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#818cf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-19-highrise-crown-solid-10",
-          "name": "Center Foundation Beam (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            2,
-            2
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            4
-          ],
-          "accentColor": "#34d399",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-19-highrise-crown-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
+          "targetRotation": [
             0,
             0,
             0
@@ -9734,11 +10582,87 @@
             2
           ],
           "initialPosition": [
-            -1,
+            -2,
             0,
             3
           ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#38bdf8",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-19-highrise-crown-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
+            2
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            4
+          ],
+          "accentColor": "#fde047",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-19-highrise-crown-mirror-2",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            3,
+            1,
+            2
+          ],
+          "initialPosition": [
+            3,
+            0,
+            3
+          ],
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -9779,7 +10703,7 @@
       ],
       "sunPreset": "afternoon",
       "parMoves": 18,
-      "maxMoves": 28,
+      "maxMoves": 30,
       "sunPosition": [
         -5.4,
         10.07,
@@ -9790,7 +10714,7 @@
       "id": "level-20-grand-arcology",
       "number": "20",
       "title": "20. Grand Solar Arcology Finale",
-      "subtitle": "Stack 15 modules under 6F cap (4 hollow Blank Blocks) keeping balconies sunlit.",
+      "subtitle": "Fit 14 modules under 6F (3 Blank · 2 Bridge · 2 Mirror) on real pads — zero ghost spots!",
       "windowCoordinates": [
         [
           -3,
@@ -9919,6 +10843,11 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             -3,
             0,
@@ -9935,20 +10864,25 @@
           "isLocked": true
         },
         {
-          "id": "level-20-grand-arcology-solid-1",
-          "name": "West Pinnacle Pod (1×1×1)",
-          "shape": "cube",
+          "id": "level-20-grand-arcology-bridge-1",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
           "dims": [
-            1,
+            2,
             1,
             1
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
           "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
             0,
             0,
             0
@@ -9959,11 +10893,49 @@
             2
           ],
           "initialPosition": [
+            -3,
             0,
+            3
+          ],
+          "accentColor": "#f59e0b",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-20-grand-arcology-bridge-2",
+          "name": "Bridge Plate (2×1×1 — Spans Gaps & Holds Blocks)",
+          "shape": "bridge-plate",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
             0,
             -2
           ],
-          "accentColor": "#e879f9",
+          "initialPosition": [
+            -1,
+            0,
+            4
+          ],
+          "accentColor": "#f59e0b",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
@@ -9986,13 +10958,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
             1,
             2
           ],
           "initialPosition": [
-            3,
+            0,
             0,
             -2
           ],
@@ -10019,15 +10996,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
             2,
             2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
-            3
+            -2
           ],
           "accentColor": "#fbbf24",
           "wallSilhouette": "triangle",
@@ -10052,15 +11034,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
             0,
             3,
             2
           ],
           "initialPosition": [
-            3,
+            -2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
@@ -10085,15 +11072,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
             2,
-            -2
+            0,
+            2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#34d399",
           "wallSilhouette": "triangle",
@@ -10118,15 +11110,20 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            3,
-            -2
+            2,
+            1,
+            2
           ],
           "initialPosition": [
             -1,
             0,
-            4
+            3
           ],
           "accentColor": "#e879f9",
           "wallSilhouette": "triangle",
@@ -10151,13 +11148,18 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            4,
-            -2
+            2,
+            2,
+            2
           ],
           "initialPosition": [
-            2,
+            0,
             0,
             3
           ],
@@ -10167,7 +11169,7 @@
         },
         {
           "id": "level-20-grand-arcology-blank-2",
-          "name": "Open Steel Stilt (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -10184,155 +11186,28 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            -3,
-            5,
-            -2
+            2,
+            3,
+            2
           ],
           "initialPosition": [
-            1,
+            3,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-20-grand-arcology-solid-7",
-          "name": "West Arcology Podium (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            0,
-            2
-          ],
-          "initialPosition": [
-            2,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-20-grand-arcology-solid-8",
-          "name": "East Arcology Podium (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            1,
-            1,
-            2
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            3
-          ],
-          "accentColor": "#f43f5e",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-20-grand-arcology-solid-9",
-          "name": "East Sky Pillar (1×2×1)",
-          "shape": "pillar-tall",
-          "dims": [
-            1,
-            2,
-            1
-          ],
-          "baseDims": [
-            1,
-            2,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            0,
-            2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#a78bfa",
-          "wallSilhouette": "rect",
-          "floorSilhouette": "rect"
-        },
-        {
-          "id": "level-20-grand-arcology-solid-10",
-          "name": "West Cantilever Skybridge (2×1×1)",
-          "shape": "beam-wide",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            2,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            4
-          ],
-          "accentColor": "#34d399",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
           "id": "level-20-grand-arcology-blank-3",
-          "name": "Hollow Light Atrium (1×1×1 — Sun Passes Through)",
+          "name": "Blank Pipe Frame (1×1×1 — Sun Passes Through)",
           "shape": "pipe-frame",
           "dims": [
             1,
@@ -10349,24 +11224,67 @@
             0,
             0
           ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
           "targetPosition": [
-            0,
-            0,
-            -2
+            2,
+            4,
+            2
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         },
         {
-          "id": "level-20-grand-arcology-blank-4",
-          "name": "Pipe Truss Spacer (1×1×1 — Sun Passes Through)",
-          "shape": "pipe-frame",
+          "id": "level-20-grand-arcology-solid-1",
+          "name": "Podium Beam (2×1×1)",
+          "shape": "beam-wide",
+          "dims": [
+            2,
+            1,
+            1
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#e879f9",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-20-grand-arcology-mirror-1",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -10382,17 +11300,60 @@
             0,
             0
           ],
-          "targetPosition": [
+          "targetRotation": [
             0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
+            2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            4
+          ],
+          "accentColor": "#fde047",
+          "wallSilhouette": "rect",
+          "floorSilhouette": "rect"
+        },
+        {
+          "id": "level-20-grand-arcology-mirror-2",
+          "name": "Mirror Block (1×1×1 — Bounces Sunbeam)",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -1,
             1,
             -2
           ],
           "initialPosition": [
-            2,
             1,
+            0,
             4
           ],
-          "accentColor": "#2dd4bf",
+          "accentColor": "#fde047",
           "wallSilhouette": "rect",
           "floorSilhouette": "rect"
         }
@@ -10436,8 +11397,8 @@
         ]
       ],
       "sunPreset": "morning",
-      "parMoves": 18,
-      "maxMoves": 28,
+      "parMoves": 17,
+      "maxMoves": 29,
       "sunPosition": [
         5.4,
         10.07,

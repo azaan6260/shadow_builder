@@ -204,11 +204,15 @@ func cycle_selected_piece() -> void:
 
 
 func select_next_blank_block() -> void:
-	var blanks := pieces.filter(func(p): return not bool(p.get("is_locked", false)) and not PuzzleRules.does_shape_block_sun(p["shape"]))
-	if blanks.is_empty():
+	select_next_tool_by_shape("pipe-frame")
+
+
+func select_next_tool_by_shape(shape_name: String) -> void:
+	var matches := pieces.filter(func(p): return not bool(p.get("is_locked", false)) and str(p["shape"]) == shape_name)
+	if matches.is_empty():
 		return
-	var staging := blanks.filter(func(p): return p["position"].z >= PuzzleRules.STAGING_Z_MIN)
-	var pool := staging if staging.size() > 0 else blanks
+	var staging := matches.filter(func(p): return p["position"].z >= PuzzleRules.STAGING_Z_MIN)
+	var pool := staging if staging.size() > 0 else matches
 	var idx := -1
 	for i in range(pool.size()):
 		if pool[i]["id"] == selected_piece_id:
@@ -441,7 +445,10 @@ func notify_crane_transfer_complete() -> void:
 
 
 func request_blueprint_hint() -> Dictionary:
-	if has_won or hints_remaining <= 0:
+	if has_won or hints_remaining <= 0 or is_crane_animating:
+		SoundManager.play_warning()
+		return {}
+	if not has_won and moves_count >= max_moves:
 		SoundManager.play_warning()
 		return {}
 	var hint := HintSolver.compute_blueprint_hint({
@@ -457,16 +464,67 @@ func request_blueprint_hint() -> Dictionary:
 	})
 	if hint.is_empty():
 		SoundManager.play_warning()
+		invalid_action.emit("No automatic hint move available right now.")
 		return {}
-	active_hint = hint
+
+	var pid := str(hint["piece_id"])
+	var target := get_piece(pid)
+	if target.is_empty():
+		return {}
+
+	var from_pos: Vector3i = target["position"]
+	var target_pos: Vector3i = hint["target_pos"]
+	var target_dims: Vector3i = hint["target_dims"]
+	var target_rot: Vector3 = hint["target_rotation"]
+
+	# Push undo snapshot BEFORE applying the auto-hint move (with moves_count preserved)
+	_push_history()
+
+	var others := pieces.filter(func(p): return p["id"] != pid)
+	var settled_others := PuzzleRules.settle_pieces_with_gravity(others)
+	var settled_map := {}
+	for s in settled_others:
+		settled_map[s["id"]] = s
+
+	var cand_pieces: Array[Dictionary] = []
+	for p in pieces:
+		if p["id"] == pid:
+			var np: Dictionary = p.duplicate(true)
+			np["dims"] = target_dims
+			np["rotation"] = target_rot
+			np["position"] = target_pos
+			cand_pieces.append(np)
+		else:
+			cand_pieces.append(settled_map.get(p["id"], p))
+
+	pieces = PuzzleRules.settle_pieces_with_gravity(cand_pieces)
+	var final_piece := get_piece(pid)
+	var final_pos: Vector3i = final_piece["position"]
+
 	hints_remaining = maxi(0, hints_remaining - 1)
 	used_hint_this_attempt = true
-	selected_piece_id = str(hint["piece_id"])
-	SoundManager.play_hover()
-	selection_changed.emit(selected_piece_id)
+	moves_count += 1
+	selected_piece_id = ""
+	is_crane_animating = true
+	_crane_seq += 1
+
+	var applied_hint := hint.duplicate(true)
+	applied_hint["reason"] = "Hint moved: %s" % str(hint.get("reason", ""))
+	active_hint = applied_hint
+
+	SoundManager.play_toggle(final_pos.z <= PuzzleRules.GRID_Z_MAX)
+	_recompute_status(false)
+	selection_changed.emit("")
 	hint_changed.emit(active_hint)
+	crane_transfer_requested.emit({
+		"seq": _crane_seq,
+		"piece_id": pid,
+		"from_pos": from_pos,
+		"to_pos": final_pos,
+		"dims": target_dims,
+	})
 	state_changed.emit()
-	return hint
+	return applied_hint
 
 
 func clear_hint() -> void:

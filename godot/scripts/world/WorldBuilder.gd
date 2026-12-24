@@ -26,7 +26,7 @@ var _rays_root: Node3D
 var _pieces_root: Node3D
 var _shadows_root: Node3D
 var _preview_root: Node3D
-var _hint_root: Node3D
+var _mirror_beams_root: Node3D
 
 var _balcony_nodes: Dictionary = {} # "x-y" -> BalconyNode
 var _piece_nodes: Dictionary = {}   # piece_id -> Node3D
@@ -41,9 +41,9 @@ func _ready() -> void:
 	_static_stage_root = Node3D.new(); add_child(_static_stage_root)
 	_balconies_root = Node3D.new(); add_child(_balconies_root)
 	_rays_root = Node3D.new(); add_child(_rays_root)
+	_mirror_beams_root = Node3D.new(); add_child(_mirror_beams_root)
 	_shadows_root = Node3D.new(); add_child(_shadows_root)
 	_preview_root = Node3D.new(); add_child(_preview_root)
-	_hint_root = Node3D.new(); add_child(_hint_root)
 	_pieces_root = Node3D.new(); add_child(_pieces_root)
 
 	_crane = TowerCraneNode.new()
@@ -53,7 +53,6 @@ func _ready() -> void:
 	GameState.level_loaded.connect(func(_lvl): rebuild_all())
 	GameState.state_changed.connect(_on_game_state_changed)
 	GameState.crane_transfer_requested.connect(_on_crane_transfer_requested)
-	GameState.hint_changed.connect(_rebuild_hint_ghost)
 	GameState.selection_changed.connect(_on_selection_changed)
 
 	rebuild_all()
@@ -117,7 +116,7 @@ func rebuild_all() -> void:
 	_rebuild_balconies_and_rays()
 	_rebuild_pieces()
 	_rebuild_shadows()
-	_rebuild_hint_ghost(GameState.active_hint)
+	_rebuild_mirror_beams()
 	_update_preview()
 
 
@@ -126,6 +125,7 @@ func _on_game_state_changed() -> void:
 	if _active_transfer_piece_id == "":
 		_rebuild_pieces()
 	_rebuild_shadows()
+	_rebuild_mirror_beams()
 	_update_preview()
 
 
@@ -243,7 +243,7 @@ func _rebuild_stage() -> void:
 			cell.position = Vector3(float(x) * spacing, floor_y + (0.005 if allowed else 0.02), float(z) * spacing)
 			_static_stage_root.add_child(cell)
 
-			# Clickable floor cell collider (even gardens so cantilevered blocks at y>0 can hover/drop over them!)
+			# Clickable floor cell collider (so anchored Bridge Plates can snap cleanly across garden edges)
 			var sb := StaticBody3D.new()
 			sb.set_meta("floor_cell", Vector2i(x, z))
 			var col := CollisionShape3D.new()
@@ -288,6 +288,7 @@ func _rebuild_balconies_and_rays() -> void:
 	var vip_set: Dictionary = ws.get("vip_balcony_set", {})
 	var seeker_set: Dictionary = ws.get("shade_seeker_set", {})
 	var tunnel_set: Dictionary = ws.get("light_tunnel_balcony_set", {})
+	var mirror_rescued_set: Dictionary = ws.get("mirror_rescued_set", {})
 	var spacing := PuzzleRules.BLOCK_SPACING
 	var sun_dir := GameState.sun_position.normalized()
 
@@ -297,7 +298,7 @@ func _rebuild_balconies_and_rays() -> void:
 		var is_shaded := blocked_set.has(key)
 		var is_angry := angry_set.has(key)
 		var bn := BalconyNode.new()
-		bn.setup(wc.x, wc.y, role, is_shaded, is_angry, tunnel_set.has(key), WALL_Z)
+		bn.setup(wc.x, wc.y, role, is_shaded, is_angry, tunnel_set.has(key), WALL_Z, mirror_rescued_set.has(key))
 		_balconies_root.add_child(bn)
 		_balcony_nodes[key] = bn
 
@@ -334,7 +335,7 @@ func _rebuild_pieces() -> void:
 
 	for p in GameState.pieces:
 		var pos: Vector3i = p["position"]
-		var is_tunnel := (not PuzzleRules.does_shape_block_sun(p["shape"])) and tunnel_pipes.has("%d,%d,%d" % [pos.x, pos.y, pos.z])
+		var is_tunnel := str(p["shape"]) == "pipe-frame" and tunnel_pipes.has("%d,%d,%d" % [pos.x, pos.y, pos.z])
 		var node := BlockMeshFactory.create_piece_node(p, theme_cfg, p["id"] == GameState.selected_piece_id, is_tunnel)
 		node.position = PuzzleRules.get_piece_world_center(pos, p["dims"])
 		_pieces_root.add_child(node)
@@ -418,23 +419,83 @@ func _rebuild_shadows() -> void:
 		_add_angled_shadow_quad(_shadows_root, p["position"], p["dims"], fc, ec, 0.56 if hits_prot else 0.44)
 
 
-func _rebuild_hint_ghost(hint: Dictionary) -> void:
-	_clear_children(_hint_root)
-	if hint.is_empty():
+func _add_beam_cylinder(parent: Node3D, start_pt: Vector3, end_pt: Vector3, radius: float, color: Color, alpha: float) -> void:
+	var delta := end_pt - start_pt
+	var dist := delta.length()
+	if dist < 0.05:
 		return
-	var is_blank := bool(hint.get("is_blank_block", false))
-	var tp: Vector3i = hint["target_pos"]
-	var td: Vector3i = hint["target_dims"]
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius * 0.8
+	cm.bottom_radius = radius
+	cm.height = dist
+	cm.radial_segments = 10
+	mi.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(color.r, color.g, color.b, alpha)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var quat := Quaternion(Vector3.UP, delta / dist)
+	mi.transform = Transform3D(Basis(quat), (start_pt + end_pt) * 0.5)
+	parent.add_child(mi)
+
+
+func _rebuild_mirror_beams() -> void:
+	_clear_children(_mirror_beams_root)
+	var links: Array = GameState.win_status.get("mirror_beam_links", [])
+	var sun_dir := GameState.sun_position.normalized()
+	for link in links:
+		var from_gp: Vector3i = link["from"]
+		var to_wc: Vector2i = link["to"]
+		var rescued := bool(link.get("rescued", false))
+		var key := "%d-%d" % [to_wc.x, to_wc.y]
+		if not _balcony_nodes.has(key):
+			continue
+		var mirror_center := PuzzleRules.get_piece_world_center(from_gp, Vector3i(1, 1, 1)) + Vector3(0.0, 0.06, 0.0)
+		var target_pos: Vector3 = (_balcony_nodes[key] as Node3D).position + Vector3(0.0, 0.08, 0.08)
+		# Incoming faint sunbeam into mirror + bright bounced beam to balcony
+		_add_beam_cylinder(_mirror_beams_root, mirror_center + sun_dir * 3.8, mirror_center, 0.032, Color("#fef08a"), 0.22)
+		_add_beam_cylinder(
+			_mirror_beams_root,
+			mirror_center,
+			target_pos,
+			0.055 if rescued else 0.034,
+			Color("#facc15") if rescued else Color("#fde68a"),
+			0.62 if rescued else 0.28
+		)
+
+
+func _add_flat_pad_outline(parent: Node3D, gp: Vector3i, dims: Vector3i, edge_col: Color) -> void:
 	var sp := PuzzleRules.BLOCK_SPACING
-	var col := Color("#fde047") if is_blank else Color("#22d3ee") if hint.get("action_type", "") == "cool-shade-seeker" else Color("#38bdf8")
-	var ghost := BlockMeshFactory._create_wire_box(
-		Vector3(td.x * sp * 0.98, td.y * sp * 0.98, td.z * sp * 0.98),
-		Color("#eab308") if is_blank else Color.WHITE,
-		col,
-		0.15 if is_blank else 0.25
-	)
-	ghost.position = PuzzleRules.get_piece_world_center(tp, td)
-	_hint_root.add_child(ghost)
+	var min_x := (float(gp.x) - 0.46) * sp
+	var max_x := (float(gp.x + dims.x) - 0.54) * sp
+	var min_z := (float(gp.z) - 0.46) * sp
+	var max_z := (float(gp.z + dims.z) - 0.54) * sp
+	var surf_y := PuzzleRules.FLOOR_WORLD_Y + float(gp.y) * sp + 0.035
+
+	var corners := [
+		Vector3(min_x, surf_y, min_z),
+		Vector3(max_x, surf_y, min_z),
+		Vector3(max_x, surf_y, max_z),
+		Vector3(min_x, surf_y, max_z),
+	]
+	var em := ImmediateMesh.new()
+	em.surface_begin(Mesh.PRIMITIVE_LINES)
+	for i in range(4):
+		em.surface_add_vertex(corners[i])
+		em.surface_add_vertex(corners[(i + 1) % 4])
+	em.surface_end()
+	var emi := MeshInstance3D.new()
+	emi.mesh = em
+	var emat := StandardMaterial3D.new()
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.albedo_color = edge_col
+	emi.material_override = emat
+	emi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(emi)
 
 
 func _update_preview() -> void:
@@ -450,12 +511,20 @@ func _update_preview() -> void:
 		hover_shadow_feedback.emit({})
 		return
 
-	var is_blank := not PuzzleRules.does_shape_block_sun(piece["shape"])
-	if is_blank and _hovered_col.x == -999:
-		hover_shadow_feedback.emit({"kind": "blank", "message": "Blank Block: 100% sunlight passes straight through — ideal stilt!"})
-		return
+	var shp := str(piece["shape"])
+	var is_pipe := shp == "pipe-frame"
+	var is_bridge := PuzzleRules.is_bridge_plate(shp)
+	var is_mirror := PuzzleRules.is_mirror_block(shp)
+
 	if _hovered_col.x == -999:
-		hover_shadow_feedback.emit({})
+		if is_pipe:
+			hover_shadow_feedback.emit({"kind": "blank", "message": "Blank Block: 100% sunlight passes straight through — ideal stilt!"})
+		elif is_bridge:
+			hover_shadow_feedback.emit({"kind": "blank", "message": "Bridge Plate: Anchor on a pad to span garden gaps & support blocks on top."})
+		elif is_mirror:
+			hover_shadow_feedback.emit({"kind": "blank", "message": "Mirror Block: Press Rot Y to bounce a golden beam onto a shaded balcony!"})
+		else:
+			hover_shadow_feedback.emit({})
 		return
 
 	var res := PuzzleRules.resolve_best_placement_anchor(
@@ -464,18 +533,13 @@ func _update_preview() -> void:
 	)
 	var gp: Vector3i = res["grid_pos"]
 	var is_valid := bool(res["is_valid"])
-	var sp := PuzzleRules.BLOCK_SPACING
 
-	if is_blank:
-		var ghost := BlockMeshFactory._create_wire_box(
-			Vector3(piece["dims"].x * sp, piece["dims"].y * sp, piece["dims"].z * sp),
-			Color("#eab308") if is_valid else Color("#dc2626"),
-			Color("#fde047") if is_valid else Color("#ef4444"),
-			0.18
-		)
-		ghost.position = PuzzleRules.get_piece_world_center(gp, piece["dims"])
-		_preview_root.add_child(ghost)
+	if not is_valid:
+		hover_shadow_feedback.emit({"kind": "danger", "message": "Not a valid buildable spot (use a Bridge Plate or pick a concrete pad)."})
+		return
 
+	if is_pipe:
+		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#eab308"))
 		# Golden sun-through beam line
 		var c := PuzzleRules.get_piece_world_center(gp, piece["dims"])
 		var dir := GameState.sun_position.normalized()
@@ -495,7 +559,22 @@ func _update_preview() -> void:
 		hover_shadow_feedback.emit({"kind": "blank", "message": "Blank Block: 100% sunlight passes straight through — ideal stilt!"})
 		return
 
-	# Solid block angled shadow preview & balcony hit check
+	if is_bridge:
+		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#f59e0b"))
+		hover_shadow_feedback.emit({"kind": "blank", "message": "Bridge Plate ready — solid blocks can stand on top over gaps."})
+		return
+
+	if is_mirror:
+		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#fde047"))
+		var mc := PuzzleRules.get_piece_world_center(gp, piece["dims"])
+		var dx := PuzzleRules.get_mirror_beam_dx(piece.get("rotation", Vector3.ZERO))
+		var target_x := clampi(gp.x + dx, PuzzleRules.GRID_MIN, PuzzleRules.GRID_MAX)
+		var end_pt := Vector3(float(target_x) * PuzzleRules.BLOCK_SPACING, mc.y + 0.18, WALL_Z + 0.2)
+		_add_beam_cylinder(_preview_root, mc, end_pt, 0.036, Color("#fde047"), 0.55)
+		hover_shadow_feedback.emit({"kind": "blank", "message": "Mirror aimed at column %+d — press Rot Y to re-aim." % target_x})
+		return
+
+	# Solid block: crisp flat pad outline + exact angled shadow projection quad (NO floating ghost cube!)
 	var pblocks := PuzzleRules.derive_blocks_from_pieces([{"id": piece["id"], "shape": piece["shape"], "position": gp, "dims": piece["dims"]}]).filter(func(b): return b["z"] >= PuzzleRules.GRID_Z_MIN and b["z"] <= PuzzleRules.GRID_Z_MAX)
 	var vip_set: Dictionary = GameState.win_status.get("vip_balcony_set", {})
 	var seeker_set: Dictionary = GameState.win_status.get("shade_seeker_set", {})
@@ -517,16 +596,11 @@ func _update_preview() -> void:
 				if _balcony_nodes.has(key):
 					_balcony_nodes[key].set_preview_hit("danger")
 
-	var danger := (not is_valid) or hit_vips > 0 or hit_reg > 0
+	var danger := hit_vips > 0 or hit_reg > 0
 	var cool := (not danger) and hit_cool > 0
 	var fill_col := Color("#ef4444") if danger else Color("#22d3ee") if cool else Color("#10b981")
 	var edge_col := Color("#b91c1c") if danger else Color("#0891b2") if cool else Color("#047857")
-	var ghost := BlockMeshFactory._create_wire_box(
-		Vector3(piece["dims"].x * sp, piece["dims"].y * sp, piece["dims"].z * sp),
-		edge_col, fill_col, 0.25
-	)
-	ghost.position = PuzzleRules.get_piece_world_center(gp, piece["dims"])
-	_preview_root.add_child(ghost)
+	_add_flat_pad_outline(_preview_root, gp, piece["dims"], edge_col)
 	_add_angled_shadow_quad(_preview_root, gp, piece["dims"], fill_col, edge_col, 0.36)
 
 	if hit_vips > 0:
@@ -535,7 +609,7 @@ func _update_preview() -> void:
 		hover_shadow_feedback.emit({"kind": "danger", "message": "Shadow hits %d %s — neighbors will yell!" % [hit_reg, "balconies" if hit_reg > 1 else "balcony"]})
 	elif hit_cool > 0:
 		hover_shadow_feedback.emit({"kind": "cool", "message": "Perfect! Cools %d Shade-Seeker balcony!" % hit_cool})
-	elif is_valid:
+	else:
 		hover_shadow_feedback.emit({"kind": "safe", "message": "Trace clear — shadow misses every sunny balcony."})
 
 
