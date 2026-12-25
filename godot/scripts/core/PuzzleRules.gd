@@ -351,33 +351,47 @@ static func is_valid_piece_position(
 	# Enforce strict NO-ghost-spot placement inside the Central Building Zone!
 	if max_z <= GRID_Z_MAX and allowed_floor_set.size() > 0:
 		if is_bridge:
-			# Bridge Plate: at y == 0, >=1 cell must sit on a real buildable pad; at y > 0, >=1 bottom cell must rest on a block
-			var anchored := false
+			if candidate_pos.y == 0:
+				# Ground bridge: at least 1 cell must rest on a real buildable pad
+				var anchored := false
+				for dx in range(dims.x):
+					for dz in range(dims.z):
+						if allowed_floor_set.has("%d,%d" % [candidate_pos.x + dx, candidate_pos.z + dz]):
+							anchored = true
+				if not anchored:
+					return false
+			else:
+				# Elevated Skybridge (y > 0): BOTH ends must rest on solid/blank tower blocks so it truly connects TWO towers!
+				var end_a := Vector3i(candidate_pos.x, candidate_pos.y - 1, candidate_pos.z)
+				var end_b := Vector3i(candidate_pos.x + dims.x - 1, candidate_pos.y - 1, candidate_pos.z + dims.z - 1)
+				if not other_cell_map.has("%d,%d,%d" % [end_a.x, end_a.y, end_a.z]):
+					return false
+				if not other_cell_map.has("%d,%d,%d" % [end_b.x, end_b.y, end_b.z]):
+					return false
+		else:
+			# Normal blocks: EVERY footprint cell must be directly supported at y-1 (if y>0)
+			# AND trace downward either to an allowed concrete pad OR to a physical Bridge Plate deck!
 			for dx in range(dims.x):
 				for dz in range(dims.z):
 					var cx := candidate_pos.x + dx
 					var cz := candidate_pos.z + dz
 					if candidate_pos.y == 0:
-						if allowed_floor_set.has("%d,%d" % [cx, cz]):
-							anchored = true
+						if not allowed_floor_set.has("%d,%d" % [cx, cz]):
+							return false
 					else:
-						if other_cell_map.has("%d,%d,%d" % [cx, candidate_pos.y - 1, cz]):
-							anchored = true
-			if not anchored:
-				return false
-		else:
-			# Normal blocks: EVERY footprint cell must be on an allowed buildable pad OR directly supported by a physical Bridge Plate!
-			for dx in range(dims.x):
-				for dz in range(dims.z):
-					var cx := candidate_pos.x + dx
-					var cz := candidate_pos.z + dz
-					var on_pad := allowed_floor_set.has("%d,%d" % [cx, cz])
-					var on_bridge := candidate_pos.y > 0 and bridge_top_set.has("%d,%d,%d" % [cx, candidate_pos.y, cz])
-					if not on_pad and not on_bridge:
-						return false
-					# At y > 0, non-bridge blocks may not float over air either — check direct support underneath!
-					if candidate_pos.y > 0 and not other_cell_map.has("%d,%d,%d" % [cx, candidate_pos.y - 1, cz]):
-						return false
+						if not other_cell_map.has("%d,%d,%d" % [cx, candidate_pos.y - 1, cz]):
+							return false
+						var on_pad := allowed_floor_set.has("%d,%d" % [cx, cz])
+						var on_bridge_stack := false
+						if not on_pad:
+							for sy in range(candidate_pos.y, 0, -1):
+								if bridge_top_set.has("%d,%d,%d" % [cx, sy, cz]):
+									on_bridge_stack = true
+									break
+								if not other_cell_map.has("%d,%d,%d" % [cx, sy - 1, cz]):
+									break
+						if not on_pad and not on_bridge_stack:
+							return false
 	return true
 
 

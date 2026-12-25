@@ -47,10 +47,10 @@ godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
 - **V:** Toggle volumetric sun rays · **G:** Cycle camera presets · **H:** Auto-execute Hint move via Tower Crane
 - **Z:** Undo · **R:** Reset · **M:** Mute audio
 
-## Level Progression (Verified `v5` Hard Campaign)
+## Level Progression (Verified `v6` Precision Puzzles)
 
-All 20 campaign levels in `data/levels.json` (`version: 5`) are mathematically verified by `tests/test_puzzle_rules.gd`:
-- **Strict zero collateral shade (`maxD = 0`)** on every single level, plus tight move budgets (`par + 3..4` on hard levels) since rotations are free.
-- **Tight buildable footprints:** only `2–6` concrete pads per level (`<= 7` cap).
-- **Steep difficulty ramp from Level 03:** multiple yelling/overheating balconies at start (`>= 2` from L03 onward), `2` Shade-Seekers + `3–5` Gold VIPs, locked cores, `1–2` Bridges + `1–2` Mirrors + `2–3` Blank Blocks (`13–14` interlocking pieces in L14–L20).
-- **Zero ghost overhangs:** every piece in both initial and target states passes strict `is_valid_piece_position` on real concrete pads (or resting flush atop an anchored **Bridge Plate**).
+All 20 campaign levels in `data/levels.json` (`version: 6`) are mathematically verified by `tests/test_puzzle_rules.gd`:
+- **Strict zero collateral shade (`maxD = 0`)** and **ultra-tight footprints (`2–5` concrete pads)** — zero spare dump pads, every single piece required (`all_blocks_placed == true`).
+- **Ray-critical Blank Blocks (`pipe-frame`):** every Blank Block sits directly on a sunny or Gold VIP balcony's light ray — swapping any Blank Block for a solid cube immediately fails the level.
+- **Two-tower elevated Skybridges (`3×1×1` from Level 04):** must rest on **two separate block towers** (cantilevers rejected!) spanning an open air gap underneath, carrying stacked blocks directly on top above the gap.
+- **Rescue-critical Mirrors (`mirror-block` from Level 08):** every Mirror must actively rescue a physically shaded balcony; removing or mis-aiming any Mirror breaks the win.

@@ -78,6 +78,24 @@ func _init() -> void:
 			br_flat_ok = false
 	_assert_true(br_flat_ok, "HintSolver restricts Bridge Plate strictly to flat Y-axis rotations")
 
+	# 3b3. Elevated two-tower 3x1x1 Skybridge rules: both ends required, multi-level stacking above air gap allowed!
+	var two_twr_allowed := {"-1,0": true, "1,0": true}
+	var sky_ok := [
+		{"id": "tw_l", "shape": "cube", "position": Vector3i(-1, 0, 0), "dims": Vector3i(1, 1, 1)},
+		{"id": "tw_r", "shape": "cube", "position": Vector3i(1, 0, 0), "dims": Vector3i(1, 1, 1)},
+		{"id": "sky", "shape": "bridge-plate", "position": Vector3i(-1, 1, 0), "dims": Vector3i(3, 1, 1)},
+		{"id": "top_a", "shape": "cube", "position": Vector3i(0, 2, 0), "dims": Vector3i(1, 1, 1)},
+		{"id": "top_b", "shape": "cube", "position": Vector3i(0, 3, 0), "dims": Vector3i(1, 1, 1)},
+	]
+	_assert_true(PuzzleRules.is_valid_piece_position(sky_ok, "sky", Vector3i(-1, 1, 0), Vector3i(3, 1, 1), two_twr_allowed, 5), "3x1x1 Skybridge resting on two towers is valid")
+	_assert_true(PuzzleRules.is_valid_piece_position(sky_ok, "top_a", Vector3i(0, 2, 0), Vector3i(1, 1, 1), two_twr_allowed, 5), "Block rests on elevated skybridge over air gap")
+	_assert_true(PuzzleRules.is_valid_piece_position(sky_ok, "top_b", Vector3i(0, 3, 0), Vector3i(1, 1, 1), two_twr_allowed, 5), "Second block stacks cleanly above skybridge air gap")
+	var sky_cantilever := [
+		{"id": "tw_l", "shape": "cube", "position": Vector3i(-1, 0, 0), "dims": Vector3i(1, 1, 1)},
+		{"id": "sky", "shape": "bridge-plate", "position": Vector3i(-1, 1, 0), "dims": Vector3i(3, 1, 1)},
+	]
+	_assert_true(not PuzzleRules.is_valid_piece_position(sky_cantilever, "sky", Vector3i(-1, 1, 0), Vector3i(3, 1, 1), two_twr_allowed, 5), "Cantilevered skybridge with only one tower end must be rejected")
+
 	# 3c. Mirror Block directional rescue (Godot forward -Z rotated by rot.y gives X = -sin(rot.y))
 	_assert_true(not PuzzleRules.does_shape_block_sun("mirror-block"), "mirror-block must not block sun")
 	_assert_true(PuzzleRules.get_mirror_beam_dx(Vector3(0.0, 0.0, 0.0)) == 0, "Mirror at rot.y=0 aims straight north (dx=0)")
@@ -94,14 +112,14 @@ func _init() -> void:
 	_assert_true(m_rescued["mirror_rescued_balconies"].size() == 1 and m_rescued["shaded_regular_balconies"].size() == 0, "Mirror aimed west rescues shaded balcony (0,0)")
 	_assert_true(m_rescued["is_win"], "Mirror rescue completes win condition")
 
-	# 4. Validate all 20 strict v4 tight-footprint levels: <=7 pads, zero ghost overhangs, zero overlaps, locked cores pinned, verified winning target + Light Tunnels + Bridges + Mirrors!
+	# 4. Validate all 20 PRECISION v6 levels: <=5 pads, zero spare pieces, ray-critical Blanks, two-tower load-bearing Skybridges, required Mirrors!
 	for lvl_idx in range(repo.levels.size()):
 		var lvl: Dictionary = repo.levels[lvl_idx]
 		var num: String = lvl["number"]
 		var allowed := {}
 		for fc in lvl["allowed_floor_cells"]:
 			allowed["%d,%d" % [fc.x, fc.y]] = true
-		_assert_true(lvl["allowed_floor_cells"].size() <= 7, "Level %s has tight buildable pads (<=7, got %d)" % [num, lvl["allowed_floor_cells"].size()])
+		_assert_true(lvl["allowed_floor_cells"].size() <= 5, "Level %s has ultra-tight buildable pads (<=5, got %d)" % [num, lvl["allowed_floor_cells"].size()])
 
 		# Initial state checks
 		var init_pieces := PuzzleRules.settle_pieces_with_gravity(lvl["pieces"])
@@ -129,7 +147,7 @@ func _init() -> void:
 		_assert_true(not init_status["is_win"], "Level %s does not start pre-solved" % num)
 		_assert_true(init_status["angry_balconies_count"] >= (2 if lvl_idx >= 2 else 1), "Level %s shows yelling/overheating clues on start" % num)
 		_assert_true(int(lvl["max_allowed_shaded"]) == 0, "Level %s enforces strict zero collateral shade (maxD=0)" % num)
-		_assert_true(init_status["blank_blocks_in_staging"] + init_status["blank_blocks_placed"] >= 2, "Level %s includes >=2 blank blocks" % num)
+		_assert_true(init_status["blank_blocks_in_staging"] + init_status["blank_blocks_placed"] >= 1, "Level %s includes >=1 ray-critical blank block" % num)
 
 		# Target solution checks
 		var target_raw: Array = []
@@ -158,20 +176,54 @@ func _init() -> void:
 		_assert_true(not tgt_overlap, "Level %s target state has no overlaps" % num)
 		_assert_true(tgt_strict_ok, "Level %s target state has zero ghost overhangs" % num)
 
-		var target_status := PuzzleRules.check_win_condition(target_pieces, lvl["window_coordinates"], allowed, {
+		var win_opts := {
 			"max_height": lvl["max_height"],
 			"max_allowed_shaded": lvl["max_allowed_shaded"],
 			"vip_balconies": lvl["vip_balconies"],
 			"shade_seeker_balconies": lvl["shade_seeker_balconies"],
 			"sun_position": lvl["sun_position"],
-		})
+		}
+		var target_status := PuzzleRules.check_win_condition(target_pieces, lvl["window_coordinates"], allowed, win_opts)
 		_assert_true(target_status["is_win"], "Level %s target solution wins" % num)
+		_assert_true(target_status["all_blocks_placed"], "Level %s target uses 100%% of all blocks" % num)
 		_assert_true(target_status["current_max_top_y"] <= lvl["max_height"], "Level %s target respects height cap" % num)
 		_assert_true(target_status["light_tunnel_count"] >= 1, "Level %s target uses >=1 Blank Block Light Tunnel" % num)
-		_assert_true(target_status["blank_blocks_placed"] >= 2, "Level %s target places >=2 Blank Blocks" % num)
+
+		# Every Blank Block MUST be ray-critical (swapping it to a solid cube breaks the win!)
+		for p in target_pieces:
+			if str(p["shape"]) == "pipe-frame":
+				var swapped := PuzzleRules.clone_pieces(target_pieces)
+				for sp in swapped:
+					if sp["id"] == p["id"]:
+						sp["shape"] = "cube"
+				var sw_st := PuzzleRules.check_win_condition(swapped, lvl["window_coordinates"], allowed, win_opts)
+				_assert_true(not sw_st["is_win"], "Level %s blank %s is strictly ray-critical" % [num, p["id"]])
+			elif PuzzleRules.is_mirror_block(str(p["shape"])):
+				var without_m: Array[Dictionary] = []
+				for sp in target_pieces:
+					if sp["id"] != p["id"]:
+						without_m.append(sp.duplicate(true))
+				var wm_st := PuzzleRules.check_win_condition(without_m, lvl["window_coordinates"], allowed, win_opts)
+				_assert_true(not wm_st["is_win"], "Level %s mirror %s is strictly required" % [num, p["id"]])
+
+		# L04+ MUST have an elevated two-tower Skybridge carrying blocks above the gap!
 		if lvl_idx >= 3:
-			_assert_true(target_status["bridge_plates_placed"] >= 1, "Level %s target places >=1 Bridge Plate" % num)
-		if lvl_idx >= 6:
+			var has_skybridge := false
+			for p in target_pieces:
+				if PuzzleRules.is_bridge_plate(str(p["shape"])) and p["position"].y >= 1:
+					var bpos: Vector3i = p["position"]
+					var bdims: Vector3i = p["dims"]
+					var carries_gap := false
+					for op in target_pieces:
+						if op["id"] == p["id"]:
+							continue
+						var opos: Vector3i = op["position"]
+						if opos.y >= bpos.y + 1 and opos.x >= bpos.x and opos.x < bpos.x + bdims.x and opos.z >= bpos.z and opos.z < bpos.z + bdims.z and not allowed.has("%d,%d" % [opos.x, opos.z]):
+							carries_gap = true
+					if carries_gap:
+						has_skybridge = true
+			_assert_true(has_skybridge, "Level %s connects two towers with load-bearing Skybridge" % num)
+		if lvl_idx >= 7:
 			_assert_true(target_status["mirrors_placed"] >= 1, "Level %s target places >=1 Mirror Block" % num)
 			_assert_true(target_status["mirror_beam_links"].size() >= 1, "Level %s target has >=1 active Mirror beam link" % num)
 
