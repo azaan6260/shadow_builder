@@ -122,6 +122,7 @@ func _process(delta: float) -> void:
 	var t := minf(1.0, delta * 9.0)
 	camera.position = camera.position.lerp(_desired_pos, t)
 	var vp := get_viewport().get_visible_rect().size
-	var aspect_boost := 1.38 if vp.y > vp.x * 1.1 else 1.0
-	camera.size = lerpf(camera.size, _desired_size * aspect_boost, t)
+	var aspect := vp.x / maxf(1.0, vp.y)
+	var portrait_boost := maxf(1.0, (7.6 / maxf(0.35, aspect)) / 9.2) if aspect < 1.0 else 1.0
+	camera.size = lerpf(camera.size, _desired_size * portrait_boost, t)
 	camera.look_at(target, Vector3.UP)
