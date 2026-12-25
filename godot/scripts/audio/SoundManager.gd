@@ -29,27 +29,34 @@ func _ready() -> void:
 
 
 func _build_crane_motor_loop() -> AudioStreamWAV:
-	# Seamless 1.0s electric hoist/slew motor hum: 58 Hz fundamental + 116/174/232 Hz harmonics + gentle mechanical whir
+	# Seamless 1.0s industrial electric hoist/slew motor WHINE tuned for mobile speakers (420–1680 Hz).
+	# All frequencies are exact integer cycles per second so the loop wraps with zero clicks!
 	var n := SAMPLE_RATE
 	var s := PackedFloat32Array()
 	s.resize(n)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
 	var smooth_noise := 0.0
+	var prev_noise := 0.0
 	for i in range(n):
 		var t := float(i) / float(SAMPLE_RATE)
-		# Gentle cyclic load throb matching exact loop period
-		var mod := 0.88 + 0.12 * sin(TAU * 4.0 * t)
-		var hum := (
-			sin(TAU * 58.0 * t) * 0.42
-			+ sin(TAU * 116.0 * t + 0.3) * 0.28
-			+ sin(TAU * 174.0 * t + 0.9) * 0.14
-			+ sin(TAU * 232.0 * t) * 0.08
-			+ sin(TAU * 348.0 * t) * 0.04
+		# Classic brushless/inverter crane motor rotary flutter + load ripple
+		var flutter := 0.86 + 0.14 * sin(TAU * 18.0 * t)
+		var load_wave := 0.90 + 0.10 * sin(TAU * 3.0 * t)
+		var whine := (
+			sin(TAU * 420.0 * t) * 0.36
+			+ sin(TAU * 630.0 * t + 0.4) * 0.24   # gearbox tooth fifth harmonic
+			+ sin(TAU * 840.0 * t + 0.9) * 0.22   # octave motor whine
+			+ sin(TAU * 1260.0 * t + 1.3) * 0.13  # crisp inverter whistle
+			+ sin(TAU * 1680.0 * t + 0.2) * 0.07  # upper electric sheen
+			+ sin(TAU * 210.0 * t) * 0.16         # warm mid-body anchor
 		)
-		# Soft filtered mechanical fan/gearbox air bed
-		smooth_noise = lerpf(smooth_noise, rng.randf() * 2.0 - 1.0, 0.08)
-		s[i] = (hum * mod + smooth_noise * 0.12) * 0.62
+		# Band-pass gearbox whir / cable hiss (no muddy DC/sub rumble)
+		var white := rng.randf() * 2.0 - 1.0
+		smooth_noise = lerpf(smooth_noise, white, 0.32)
+		var bp_noise := smooth_noise - prev_noise
+		prev_noise = smooth_noise
+		s[i] = clampf((whine * flutter * load_wave + bp_noise * 0.18) * 0.68, -0.95, 0.95)
 	var wav := _make_wav(s)
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
@@ -61,14 +68,14 @@ func start_crane_motor(pitch: float = 1.0) -> void:
 	if is_muted or not _sfx_on() or _motor_player == null:
 		return
 	_motor_player.pitch_scale = pitch
-	_motor_player.volume_db = -11.5
+	_motor_player.volume_db = -4.5
 	if not _motor_player.playing:
 		_motor_player.play()
 
 
 func set_crane_motor_pitch(pitch: float) -> void:
 	if _motor_player and _motor_player.playing:
-		_motor_player.pitch_scale = clampf(pitch, 0.72, 1.45)
+		_motor_player.pitch_scale = clampf(pitch, 0.72, 1.6)
 
 
 func stop_crane_motor() -> void:

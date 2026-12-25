@@ -15,7 +15,6 @@ static func _hash(x: int, y: int, seed_val: int) -> float:
 
 
 static func _tex_from_image(key: String, img: Image) -> ImageTexture:
-	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex

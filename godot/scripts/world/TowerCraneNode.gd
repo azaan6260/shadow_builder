@@ -182,31 +182,31 @@ func run_transfer(piece_node: Node3D, op: Dictionary, speed_mode: String) -> voi
 	piece_node.position = from_c
 	_active_tween = create_tween()
 
-	# 1. Start electric slew motor hum & slew to block
-	_active_tween.tween_callback(func(): SoundManager.start_crane_motor(0.92))
+	# 1. Start electric slew motor whine & slew to block
+	_active_tween.tween_callback(func(): SoundManager.start_crane_motor(0.94))
 	_active_tween.tween_method(_apply_hook_transform, _hook_pos, Vector3(from_c.x, CRANE_REST_Y, from_c.z), 0.26 * s).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	# 2. Lower hook
 	_active_tween.tween_callback(func(): SoundManager.set_crane_motor_pitch(0.84))
 	_active_tween.tween_method(_apply_hook_transform, Vector3(from_c.x, CRANE_REST_Y, from_c.z), Vector3(from_c.x, from_c.y + half_h + 0.12, from_c.z), 0.18 * s)
 	_active_tween.tween_callback(func():
 		SoundManager.play_crane_latch()
-		SoundManager.set_crane_motor_pitch(1.16)
+		SoundManager.set_crane_motor_pitch(1.34)
 	)
-	# 3. Lift block + hook in lockstep (higher pitch under load!)
+	# 3. Lift block + hook in lockstep (higher motor whine under heavy load!)
 	_active_tween.tween_method(func(v: Vector3):
 		_apply_hook_transform(v)
 		if is_instance_valid(piece_node):
 			piece_node.position = Vector3(v.x, v.y - half_h - 0.12, v.z)
 	, Vector3(from_c.x, from_c.y + half_h + 0.12, from_c.z), Vector3(from_c.x, lift_y + half_h + 0.12, from_c.z), 0.22 * s)
 	# 4. Slew horizontally with block
-	_active_tween.tween_callback(func(): SoundManager.set_crane_motor_pitch(1.02))
+	_active_tween.tween_callback(func(): SoundManager.set_crane_motor_pitch(1.12))
 	_active_tween.tween_method(func(v: Vector3):
 		_apply_hook_transform(v)
 		if is_instance_valid(piece_node):
 			piece_node.position = Vector3(v.x, v.y - half_h - 0.12, v.z)
 	, Vector3(from_c.x, lift_y + half_h + 0.12, from_c.z), Vector3(to_c.x, lift_y + half_h + 0.12, to_c.z), 0.30 * s).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	# 5. Lower to final flush gravity-settled position
-	_active_tween.tween_callback(func(): SoundManager.set_crane_motor_pitch(0.82))
+	_active_tween.tween_callback(func(): SoundManager.set_crane_motor_pitch(0.86))
 	_active_tween.tween_method(func(v: Vector3):
 		_apply_hook_transform(v)
 		if is_instance_valid(piece_node):
@@ -215,12 +215,12 @@ func run_transfer(piece_node: Node3D, op: Dictionary, speed_mode: String) -> voi
 	# 6. Landing thud + callback
 	_active_tween.tween_callback(func():
 		SoundManager.play_crane_drop_thud()
-		SoundManager.set_crane_motor_pitch(0.95)
+		SoundManager.set_crane_motor_pitch(1.18)
 		if is_instance_valid(piece_node):
 			piece_node.position = to_c
 		transfer_finished.emit(str(op["piece_id"]), Vector3(to_c.x, to_c.y - half_h, to_c.z), float(maxi(dims.x, dims.z)) * spacing * 0.72)
 	)
-	# 7. Retract empty hook & stop motor hum
+	# 7. Retract empty hook & stop motor whine
 	_active_tween.tween_method(_apply_hook_transform, Vector3(to_c.x, to_c.y + half_h + 0.12, to_c.z), Vector3(to_c.x, CRANE_REST_Y, to_c.z), 0.18 * s)
 	_active_tween.tween_callback(func(): SoundManager.stop_crane_motor())
 

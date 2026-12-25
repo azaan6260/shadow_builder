@@ -150,22 +150,22 @@ func _build_hud() -> void:
 	_telemetry_lbl.add_theme_color_override("font_color", Color("#e2e8f0"))
 	strip.add_child(_telemetry_lbl)
 
-	# Row 3: Live feedback / yell alert / hint-executed banner
-	var banner_wrap := CenterContainer.new()
-	banner_wrap.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	banner_wrap.offset_top = 138
-	banner_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(banner_wrap)
-
+	# Row 3: Full-width horizontal feedback / yell alert / hint / invalid-action banner
 	_banner_panel = PanelContainer.new()
+	_banner_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_banner_panel.offset_left = 20
+	_banner_panel.offset_right = -20
+	_banner_panel.offset_top = 136
 	_banner_panel.visible = false
 	_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_wrap.add_child(_banner_panel)
+	root.add_child(_banner_panel)
 
 	_banner_lbl = Label.new()
-	_banner_lbl.add_theme_font_size_override("font_size", 20)
+	_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_banner_lbl.custom_minimum_size = Vector2(0, 0)
+	_banner_lbl.add_theme_font_size_override("font_size", 20)
 	_banner_panel.add_child(_banner_lbl)
 
 	# Bottom-Left Large Circular-Style Move D-Pad (216×216)

@@ -48,15 +48,12 @@ static func create_piece_node(
 	else:
 		_build_solid_shape(rot_holder, shape, base_dims, theme_cfg, is_selected, is_locked)
 
-	# Selection wireframe box (matches exact visual height)
+	# Unmistakable bright glowing 3D selection frame (thick BoxMesh bars — visible on every phone DPI!)
 	if is_selected:
-		var sel_edge := Color("#f59e0b") if is_bridge else Color("#fde047") if is_mirror else Color("#eab308") if is_pipe else Color("#0284c7")
-		var sel_fill := Color("#fbbf24") if is_bridge else Color("#fef08a") if is_mirror else Color("#fde047") if is_pipe else Color("#38bdf8")
-		var sel := _create_wire_box(
-			Vector3(dims.x * spacing + 0.03, vis_h + 0.025, dims.z * spacing + 0.03),
-			sel_edge,
-			sel_fill,
-			0.14 if is_special else 0.16
+		var sel := _create_thick_selection_frame(
+			Vector3(dims.x * spacing + 0.045, vis_h + 0.04, dims.z * spacing + 0.045),
+			Color("#e0f2fe"),
+			Color("#00c8ff")
 		)
 		root.add_child(sel)
 
@@ -94,13 +91,13 @@ static func create_piece_node(
 
 static func _build_pipe_frame(parent: Node3D, is_selected: bool, is_tunnel: bool) -> void:
 	var pipe_mat := StandardMaterial3D.new()
-	pipe_mat.albedo_color = Color("#38bdf8") if is_selected else Color("#22d3ee") if is_tunnel else Color("#cbd5e1")
-	pipe_mat.metallic = 0.72
-	pipe_mat.roughness = 0.25
+	pipe_mat.albedo_color = Color("#00e5ff") if is_selected else Color("#22d3ee") if is_tunnel else Color("#cbd5e1")
+	pipe_mat.metallic = 0.35 if is_selected else 0.72
+	pipe_mat.roughness = 0.22 if is_selected else 0.25
 	if is_tunnel or is_selected:
 		pipe_mat.emission_enabled = true
-		pipe_mat.emission = Color("#0891b2") if is_tunnel else Color("#0284c7")
-		pipe_mat.emission_energy_multiplier = 0.65 if is_tunnel else 0.35
+		pipe_mat.emission = Color("#00c8ff") if is_selected else Color("#0891b2")
+		pipe_mat.emission_energy_multiplier = 0.75 if is_selected else 0.65
 
 	var cyl_mesh := CylinderMesh.new()
 	cyl_mesh.top_radius = 0.048
@@ -185,21 +182,21 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 	var t := PuzzleRules.BRIDGE_PLATE_THICKNESS
 
 	var deck_mat := StandardMaterial3D.new()
-	deck_mat.albedo_color = Color("#38bdf8") if is_selected else Color("#475569")
-	deck_mat.metallic = 0.78
-	deck_mat.roughness = 0.34
+	deck_mat.albedo_color = Color("#00c8ff") if is_selected else Color("#475569")
+	deck_mat.metallic = 0.32 if is_selected else 0.78
+	deck_mat.roughness = 0.28 if is_selected else 0.34
 	if is_selected:
 		deck_mat.emission_enabled = true
-		deck_mat.emission = Color("#0284c7")
-		deck_mat.emission_energy_multiplier = 0.3
+		deck_mat.emission = Color("#00b4ff")
+		deck_mat.emission_energy_multiplier = 0.55
 
 	var rail_mat := StandardMaterial3D.new()
-	rail_mat.albedo_color = Color("#fde047") if is_selected else Color("#f59e0b")
+	rail_mat.albedo_color = Color("#e0f2fe") if is_selected else Color("#f59e0b")
 	rail_mat.metallic = 0.45
-	rail_mat.roughness = 0.38
+	rail_mat.roughness = 0.30
 	rail_mat.emission_enabled = true
-	rail_mat.emission = Color("#d97706")
-	rail_mat.emission_energy_multiplier = 0.4 if is_selected else 0.22
+	rail_mat.emission = Color("#38bdf8") if is_selected else Color("#d97706")
+	rail_mat.emission_energy_multiplier = 0.65 if is_selected else 0.22
 
 	# Slim bearing steel plate occupying [-t/2 .. +t/2]
 	var plate := MeshInstance3D.new()
@@ -295,9 +292,13 @@ static func _build_mirror_block(parent: Node3D, is_selected: bool) -> void:
 	frame.position = Vector3(0.0, 0.08, 0.0)
 	frame.rotation = Vector3(-0.34, 0.0, 0.0)
 	var f_mat := StandardMaterial3D.new()
-	f_mat.albedo_color = Color("#f59e0b") if is_selected else Color("#d97706")
-	f_mat.metallic = 0.85
+	f_mat.albedo_color = Color("#00c8ff") if is_selected else Color("#d97706")
+	f_mat.metallic = 0.45 if is_selected else 0.85
 	f_mat.roughness = 0.25
+	if is_selected:
+		f_mat.emission_enabled = true
+		f_mat.emission = Color("#00b4ff")
+		f_mat.emission_energy_multiplier = 0.65
 	frame.material_override = f_mat
 	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(frame)
@@ -395,19 +396,25 @@ static func _build_solid_shape(
 			mi.mesh = bm
 
 	var mat := StandardMaterial3D.new()
-	var base_hex := "#525866" if is_locked else str(theme_cfg.get("glassColor", "#e8d7bc"))
+	var base_hex := "#525866" if is_locked else "#00c8ff" if is_selected else str(theme_cfg.get("glassColor", "#e8d7bc"))
 	var col := Color(base_hex)
 	if is_selected and not is_locked:
-		col = col.lightened(0.18)
-	mat.albedo_color = col
-	if shape in ["cube", "cube-small", "cube-large", "beam-wide", "pillar-tall", "beam-deep"]:
-		mat.albedo_texture = ProceduralTextures.get_paver_texture(col, col.darkened(0.18), 2)
-	mat.roughness = 0.88 if is_locked else float(theme_cfg.get("roughness", 0.54))
-	mat.metallic = 0.30 if is_locked else float(theme_cfg.get("metalness", 0.12))
-	if is_selected:
+		mat.albedo_color = col
+		mat.roughness = 0.28
+		mat.metallic = 0.14
 		mat.emission_enabled = true
-		mat.emission = Color("#0284c7")
-		mat.emission_energy_multiplier = 0.22
+		mat.emission = Color("#00aaff")
+		mat.emission_energy_multiplier = 0.50
+	elif shape in ["cube", "cube-small", "cube-large", "beam-wide", "pillar-tall", "beam-deep"]:
+		# Use WHITE albedo_color so the procedural texture color is NOT squared/darkened!
+		mat.albedo_color = Color.WHITE
+		mat.albedo_texture = ProceduralTextures.get_paver_texture(col, col.darkened(0.20), 2)
+		mat.roughness = 0.88 if is_locked else float(theme_cfg.get("roughness", 0.54))
+		mat.metallic = 0.28 if is_locked else float(theme_cfg.get("metalness", 0.12))
+	else:
+		mat.albedo_color = col
+		mat.roughness = 0.88 if is_locked else float(theme_cfg.get("roughness", 0.54))
+		mat.metallic = 0.28 if is_locked else float(theme_cfg.get("metalness", 0.12))
 	mi.material_override = mat
 	parent.add_child(mi)
 
@@ -439,6 +446,43 @@ static func _create_wire_box(size: Vector3, edge_col: Color, fill_col: Color, al
 	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(fill)
 	g.add_child(_create_wire_edges(size, edge_col))
+	return g
+
+
+static func _create_thick_selection_frame(size: Vector3, edge_col: Color, glow_col: Color) -> Node3D:
+	var g := Node3D.new()
+	var t := 0.028
+	var bar_mat := StandardMaterial3D.new()
+	bar_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bar_mat.albedo_color = edge_col
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_mat.albedo_color = Color(glow_col.r, glow_col.g, glow_col.b, 0.20)
+
+	var fill := MeshInstance3D.new()
+	var fm := BoxMesh.new()
+	fm.size = size
+	fill.mesh = fm
+	fill.material_override = glow_mat
+	fill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(fill)
+
+	var hx := size.x * 0.5
+	var hy := size.y * 0.5
+	var hz := size.z * 0.5
+	var mx_x := BoxMesh.new(); mx_x.size = Vector3(size.x + t, t, t)
+	var mx_y := BoxMesh.new(); mx_y.size = Vector3(t, size.y + t, t)
+	var mx_z := BoxMesh.new(); mx_z.size = Vector3(t, t, size.z + t)
+	for sy in [-hy, hy]:
+		for sz in [-hz, hz]:
+			var b := MeshInstance3D.new(); b.mesh = mx_x; b.material_override = bar_mat; b.position = Vector3(0.0, sy, sz); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(b)
+	for sx in [-hx, hx]:
+		for sz in [-hz, hz]:
+			var b := MeshInstance3D.new(); b.mesh = mx_y; b.material_override = bar_mat; b.position = Vector3(sx, 0.0, sz); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(b)
+	for sx in [-hx, hx]:
+		for sy in [-hy, hy]:
+			var b := MeshInstance3D.new(); b.mesh = mx_z; b.material_override = bar_mat; b.position = Vector3(sx, sy, 0.0); b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; g.add_child(b)
 	return g
 
 

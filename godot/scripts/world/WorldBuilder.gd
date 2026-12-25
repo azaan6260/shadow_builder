@@ -86,8 +86,8 @@ func _setup_environment() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Keep fog OFF so orthographic camera angles never wash colors out to grey!
 	env.fog_enabled = false
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure = 1.0
 	_env_node.environment = env
 	add_child(_env_node)
 
@@ -151,10 +151,27 @@ func _apply_sun_atmosphere() -> void:
 	_sun_beacon.position.y = maxf(8.2, _sun_beacon.position.y)
 
 
+var _last_balcony_sig: String = ""
+
+
+func _compute_balcony_sig() -> String:
+	var ws := GameState.win_status
+	return "%s|%s|%s|%s|%s|%s|%s" % [
+		GameState.active_level_id,
+		str(GameState.show_sun_rays),
+		str(ws.get("blocked_window_set", {}).keys().size()),
+		str(ws.get("angry_balcony_set", {}).keys()),
+		str(ws.get("light_tunnel_balcony_set", {}).keys()),
+		str(ws.get("mirror_rescued_set", {}).keys()),
+		str(GameState.sun_preset),
+	]
+
+
 func rebuild_all() -> void:
 	_apply_sun_atmosphere()
 	_rebuild_stage()
 	_rebuild_balconies_and_rays()
+	_last_balcony_sig = _compute_balcony_sig()
 	_rebuild_pieces()
 	_rebuild_shadows()
 	_rebuild_mirror_beams()
@@ -162,7 +179,10 @@ func rebuild_all() -> void:
 
 
 func _on_game_state_changed() -> void:
-	_rebuild_balconies_and_rays()
+	var sig := _compute_balcony_sig()
+	if sig != _last_balcony_sig:
+		_last_balcony_sig = sig
+		_rebuild_balconies_and_rays()
 	if _active_transfer_piece_id == "":
 		_rebuild_pieces()
 	_rebuild_shadows()
