@@ -7,6 +7,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 env:
   GODOT_VERSION: 4.3
   GODOT_TEMPLATE_DIR: 4.3.stable
@@ -92,16 +95,26 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${HOME}/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
-          ls -lh ~/.android/debug.keystore ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android*.apk
-          ls -la "${ANDROID_HOME}/build-tools"
 
       - name: Export Native Godot 4 Android APK
         run: |
-          godot4 --headless --verbose --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
+          godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
           ls -lh build/PrismGrid-3D-Android-Debug.apk
 
-      - name: Upload Godot 4 Android APK Artifact
+      - name: Upload Godot 4 Android APK Artifact (Uncompressed Wrapper)
         uses: actions/upload-artifact@v4
         with:
           name: PrismGrid-3D-Android-Debug-APK
           path: build/PrismGrid-3D-Android-Debug.apk
+          compression-level: 0
+
+      - name: Publish Direct APK to Latest GitHub Release (No Zip Required)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="latest"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "PrismGrid 3D — Latest Android Build" --notes "Direct Android APK install (no unzipping required)." --prerelease
+          fi
+          gh release upload "$TAG" build/PrismGrid-3D-Android-Debug.apk --clobber
+          gh release edit "$TAG" --notes "Direct Android APK from commit \`${GITHUB_SHA::7}\` — download **PrismGrid-3D-Android-Debug.apk** and install directly (no zip extraction required)."

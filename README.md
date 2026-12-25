@@ -10,7 +10,7 @@ Every push to `main` or `master` (or manual dispatch in GitHub Actions) runs [`.
 
 1. Imports the Godot 4.3 project and runs the full automated test suite (`godot/tests/test_puzzle_rules.gd`).
 2. Exports the native **Android Debug APK** (`build/PrismGrid-3D-Android-Debug.apk`, package `com.prismgrid.app`, including `res://data/levels.json`).
-3. Uploads the APK as the **`PrismGrid-3D-Android-Debug-APK`** GitHub Actions artifact ready to install on your phone.
+3. Publishes **`PrismGrid-3D-Android-Debug.apk`** directly to the **`latest` GitHub Release** (no zip extraction needed on Android) and also uploads it as an Actions artifact (`compression-level: 0`).
 
 ## Local Development
 
