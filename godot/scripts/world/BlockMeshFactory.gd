@@ -395,13 +395,15 @@ static func _build_solid_shape(
 			mi.mesh = bm
 
 	var mat := StandardMaterial3D.new()
-	var base_hex := "#475569" if is_locked else str(theme_cfg.get("glassColor", "#cbd5e1"))
+	var base_hex := "#525866" if is_locked else str(theme_cfg.get("glassColor", "#e8d7bc"))
 	var col := Color(base_hex)
 	if is_selected and not is_locked:
-		col = col.lightened(0.22)
+		col = col.lightened(0.18)
 	mat.albedo_color = col
-	mat.roughness = 0.92 if is_locked else float(theme_cfg.get("roughness", 0.56))
-	mat.metallic = 0.34 if is_locked else float(theme_cfg.get("metalness", 0.16))
+	if shape in ["cube", "cube-small", "cube-large", "beam-wide", "pillar-tall", "beam-deep"]:
+		mat.albedo_texture = ProceduralTextures.get_paver_texture(col, col.darkened(0.18), 2)
+	mat.roughness = 0.88 if is_locked else float(theme_cfg.get("roughness", 0.54))
+	mat.metallic = 0.30 if is_locked else float(theme_cfg.get("metalness", 0.12))
 	if is_selected:
 		mat.emission_enabled = true
 		mat.emission = Color("#0284c7")

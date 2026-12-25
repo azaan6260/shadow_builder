@@ -303,7 +303,6 @@ func rotate_selected_piece(axis: String) -> bool:
 		else:
 			updated.append(settled_map.get(p["id"], p))
 	pieces = PuzzleRules.settle_pieces_with_gravity(updated)
-	moves_count += 1
 	active_hint = {}
 	SoundManager.play_toggle(chosen.z <= PuzzleRules.GRID_Z_MAX)
 	_recompute_status(true)
@@ -619,7 +618,7 @@ func _recompute_status(emit_reactions: bool) -> void:
 		var ac: int = int(win_status["angry_balconies_count"])
 		var hv: bool = bool(win_status["is_height_valid"])
 
-		if moves_count > 0 and not has_won:
+		if not has_won:
 			if not hv and _prev_height_valid:
 				balcony_reaction.emit("height-cap", 1)
 			elif sv > _prev_shaded_vip:

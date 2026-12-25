@@ -131,7 +131,7 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 	slab.position = Vector3(0.0, -0.28, 0.0)
 	add_child(slab)
 
-	# 4. Safety front & side handrail
+	# 4. Safety glass balustrade & metal posts (front + sides)
 	var rail_mat := StandardMaterial3D.new()
 	if is_angry:
 		rail_mat.albedo_color = Color("#f97316") if is_seeker else Color("#ef4444")
@@ -140,17 +140,69 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 	elif is_seeker:
 		rail_mat.albedo_color = Color("#06b6d4")
 	else:
-		rail_mat.albedo_color = Color("#0f172a")
-	rail_mat.metallic = 0.7
-	rail_mat.roughness = 0.35
+		rail_mat.albedo_color = Color("#1e293b")
+	rail_mat.metallic = 0.72
+	rail_mat.roughness = 0.30
 
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass_mat.albedo_color = Color(0.72, 0.88, 0.98, 0.32) if not is_angry else Color(0.98, 0.45, 0.45, 0.30)
+	glass_mat.roughness = 0.12
+	glass_mat.metallic = 0.25
+
+	var front_z := _slab_depth * 0.5 - 0.02
 	var front_rail := MeshInstance3D.new()
 	var frm := BoxMesh.new()
-	frm.size = Vector3(_slab_width, 0.036, 0.036)
+	frm.size = Vector3(_slab_width, 0.028, 0.028)
 	front_rail.mesh = frm
 	front_rail.material_override = rail_mat
-	front_rail.position = Vector3(0.0, -0.01, _slab_depth * 0.5 - 0.02)
+	front_rail.position = Vector3(0.0, -0.02, front_z)
 	add_child(front_rail)
+
+	var front_glass := MeshInstance3D.new()
+	var fgm := BoxMesh.new()
+	fgm.size = Vector3(_slab_width - 0.04, 0.21, 0.012)
+	front_glass.mesh = fgm
+	front_glass.material_override = glass_mat
+	front_glass.position = Vector3(0.0, -0.14, front_z)
+	add_child(front_glass)
+
+	for px in [-_slab_width * 0.48, 0.0, _slab_width * 0.48]:
+		var post := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(0.022, 0.24, 0.022)
+		post.mesh = pm
+		post.material_override = rail_mat
+		post.position = Vector3(px, -0.13, front_z)
+		add_child(post)
+
+	# Small terracotta potted plant on balcony corner for lived-in realism
+	var pot := MeshInstance3D.new()
+	var potm := CylinderMesh.new()
+	potm.top_radius = 0.036
+	potm.bottom_radius = 0.026
+	potm.height = 0.055
+	potm.radial_segments = 8
+	pot.mesh = potm
+	var pot_mat := StandardMaterial3D.new()
+	pot_mat.albedo_color = Color("#b45309")
+	pot_mat.roughness = 0.85
+	pot.material_override = pot_mat
+	pot.position = Vector3(-_slab_width * 0.36, -0.215, -_slab_depth * 0.24)
+	add_child(pot)
+	var bush := MeshInstance3D.new()
+	var bsm := SphereMesh.new()
+	bsm.radius = 0.042
+	bsm.height = 0.072
+	bsm.radial_segments = 8
+	bsm.rings = 5
+	bush.mesh = bsm
+	var bush_mat := StandardMaterial3D.new()
+	bush_mat.albedo_color = Color("#2f6f36")
+	bush_mat.roughness = 0.88
+	bush.material_override = bush_mat
+	bush.position = Vector3(-_slab_width * 0.36, -0.165, -_slab_depth * 0.24)
+	add_child(bush)
 
 	# 5. Standing residents
 	var layouts := []
@@ -244,78 +296,147 @@ func _build_resident(lx: float, lz: float, base_rot: float, s: float, shirt_col:
 	g.rotation.y = base_rot
 	g.scale = Vector3(s, s, s)
 
-	# Legs
+	var skin_tones := [Color("#f2c9a5"), Color("#e0ac82"), Color("#c6865c"), Color("#8d5524"), Color("#f5d5bb")]
+	var hair_tones := [Color("#1c1917"), Color("#3b2314"), Color("#5c3a21"), Color("#a16207"), Color("#292524")]
+	var pants_tones := [Color("#1e293b"), Color("#334155"), Color("#374151"), Color("#1e3a5f")]
+	var p_idx := int(absf(phase * 3.1 + lx * 17.0)) % 5
+
+	var skin_mat := StandardMaterial3D.new()
+	skin_mat.albedo_color = Color("#fca5a5") if is_angry else skin_tones[p_idx]
+	skin_mat.roughness = 0.68
+
+	var hair_mat := StandardMaterial3D.new()
+	hair_mat.albedo_color = hair_tones[(p_idx + _seed) % hair_tones.size()]
+	hair_mat.roughness = 0.85
+
 	var leg_mat := StandardMaterial3D.new()
-	leg_mat.albedo_color = Color("#1e293b")
-	for x_off in [-0.06, 0.06]:
+	leg_mat.albedo_color = pants_tones[(p_idx + _seed) % pants_tones.size()]
+	leg_mat.roughness = 0.82
+
+	var shoe_mat := StandardMaterial3D.new()
+	shoe_mat.albedo_color = Color("#18181b")
+	shoe_mat.roughness = 0.55
+
+	# Tapered trousers & shoes
+	for x_off in [-0.048, 0.048]:
 		var leg := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.07, 0.2, 0.07)
+		var lm := CylinderMesh.new()
+		lm.top_radius = 0.036
+		lm.bottom_radius = 0.026
+		lm.height = 0.21
+		lm.radial_segments = 8
 		leg.mesh = lm
 		leg.material_override = leg_mat
-		leg.position = Vector3(x_off, 0.1, 0.0)
+		leg.position = Vector3(x_off, 0.125, 0.0)
 		g.add_child(leg)
 
-	# Torso
+		var shoe := MeshInstance3D.new()
+		var sh_m := BoxMesh.new()
+		sh_m.size = Vector3(0.052, 0.032, 0.088)
+		shoe.mesh = sh_m
+		shoe.material_override = shoe_mat
+		shoe.position = Vector3(x_off, 0.016, 0.022)
+		g.add_child(shoe)
+
+	# Contoured waist/torso jacket (capsule-like ellipsoid)
 	var body_mat := StandardMaterial3D.new()
 	body_mat.albedo_color = shirt_col
+	body_mat.roughness = 0.72
 	if is_angry:
 		body_mat.emission_enabled = true
 		body_mat.emission = Color("#991b1b")
-		body_mat.emission_energy_multiplier = 0.4
+		body_mat.emission_energy_multiplier = 0.35
+
 	var torso := MeshInstance3D.new()
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.2, 0.22, 0.12)
+	var tm := CylinderMesh.new()
+	tm.top_radius = 0.088
+	tm.bottom_radius = 0.068
+	tm.height = 0.22
+	tm.radial_segments = 10
 	torso.mesh = tm
+	torso.scale = Vector3(1.12, 1.0, 0.68)
 	torso.material_override = body_mat
-	torso.position = Vector3(0.0, 0.29, 0.0)
+	torso.position = Vector3(0.0, 0.315, 0.0)
 	g.add_child(torso)
 
-	# Arms pivoted at shoulders
-	var l_arm := Node3D.new()
-	l_arm.position = Vector3(-0.125, 0.38, 0.0)
-	var la_m := MeshInstance3D.new()
-	var am := BoxMesh.new()
-	am.size = Vector3(0.058, 0.18, 0.058)
-	la_m.mesh = am
-	la_m.material_override = body_mat
-	la_m.position = Vector3(-0.015, -0.09, 0.0)
-	l_arm.add_child(la_m)
-	g.add_child(l_arm)
+	# Rounded shoulders bar
+	var sh_cap := MeshInstance3D.new()
+	var scm := CapsuleMesh.new()
+	scm.radius = 0.044
+	scm.height = 0.21
+	sh_cap.mesh = scm
+	sh_cap.rotation.z = PI * 0.5
+	sh_cap.material_override = body_mat
+	sh_cap.position = Vector3(0.0, 0.405, 0.0)
+	g.add_child(sh_cap)
 
-	var r_arm := Node3D.new()
-	r_arm.position = Vector3(0.125, 0.38, 0.0)
-	var ra_m := MeshInstance3D.new()
-	ra_m.mesh = am
-	ra_m.material_override = body_mat
-	ra_m.position = Vector3(0.015, -0.09, 0.0)
-	r_arm.add_child(ra_m)
+	# Two-segment articulated arms with skin hands
+	var l_arm := _make_arm(-0.105, -0.01, body_mat, skin_mat)
+	g.add_child(l_arm)
+	var r_arm := _make_arm(0.105, 0.01, body_mat, skin_mat)
 	g.add_child(r_arm)
 
-	# Head
+	# Neck
+	var neck := MeshInstance3D.new()
+	var nm := CylinderMesh.new()
+	nm.top_radius = 0.028
+	nm.bottom_radius = 0.032
+	nm.height = 0.055
+	nm.radial_segments = 8
+	neck.mesh = nm
+	neck.material_override = skin_mat
+	neck.position = Vector3(0.0, 0.45, 0.0)
+	g.add_child(neck)
+
+	# Natural proportioned head
 	var head := MeshInstance3D.new()
 	var hm := SphereMesh.new()
-	hm.radius = 0.105
-	hm.height = 0.21
+	hm.radius = 0.078
+	hm.height = 0.168
+	hm.radial_segments = 12
+	hm.rings = 8
 	head.mesh = hm
-	var h_mat := StandardMaterial3D.new()
-	h_mat.albedo_color = Color("#fca5a5") if is_angry else Color("#fde68a")
-	head.material_override = h_mat
-	head.position = Vector3(0.0, 0.49, 0.0)
+	head.material_override = skin_mat
+	head.position = Vector3(0.0, 0.525, 0.0)
 	g.add_child(head)
+
+	# Sculpted hair cap
+	var hair := MeshInstance3D.new()
+	var hrm := SphereMesh.new()
+	hrm.radius = 0.082
+	hrm.height = 0.125
+	hrm.radial_segments = 10
+	hrm.rings = 6
+	hair.mesh = hrm
+	hair.material_override = hair_mat
+	hair.position = Vector3(0.0, 0.555, -0.014)
+	g.add_child(hair)
+
+	# Subtle eyes facing forward (+Z)
+	var eye_mat := StandardMaterial3D.new()
+	eye_mat.albedo_color = Color("#0f172a")
+	for ex in [-0.025, 0.025]:
+		var eye := MeshInstance3D.new()
+		var em_s := SphereMesh.new()
+		em_s.radius = 0.010
+		em_s.height = 0.020
+		eye.mesh = em_s
+		eye.material_override = eye_mat
+		eye.position = Vector3(ex, 0.532, 0.070)
+		g.add_child(eye)
 
 	# Floating red "!" anger indicator
 	var excl: MeshInstance3D = null
 	if is_angry:
 		excl = MeshInstance3D.new()
 		var em := BoxMesh.new()
-		em.size = Vector3(0.05, 0.16, 0.05)
+		em.size = Vector3(0.044, 0.15, 0.044)
 		excl.mesh = em
 		var e_mat := StandardMaterial3D.new()
 		e_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		e_mat.albedo_color = Color("#ef4444")
 		excl.material_override = e_mat
-		excl.position = Vector3(0.0, 0.74, 0.0)
+		excl.position = Vector3(0.0, 0.78, 0.0)
 		g.add_child(excl)
 
 	return {
@@ -326,6 +447,43 @@ func _build_resident(lx: float, lz: float, base_rot: float, s: float, shirt_col:
 		"base_rot": base_rot,
 		"phase": phase,
 	}
+
+
+func _make_arm(sx: float, x_tilt: float, sleeve_mat: Material, skin_mat: Material) -> Node3D:
+	var arm := Node3D.new()
+	arm.position = Vector3(sx, 0.40, 0.0)
+	var upper := MeshInstance3D.new()
+	var um := CylinderMesh.new()
+	um.top_radius = 0.028
+	um.bottom_radius = 0.024
+	um.height = 0.115
+	um.radial_segments = 8
+	upper.mesh = um
+	upper.material_override = sleeve_mat
+	upper.position = Vector3(x_tilt, -0.055, 0.0)
+	arm.add_child(upper)
+
+	var fore := MeshInstance3D.new()
+	var fm := CylinderMesh.new()
+	fm.top_radius = 0.022
+	fm.bottom_radius = 0.018
+	fm.height = 0.105
+	fm.radial_segments = 8
+	fore.mesh = fm
+	fore.material_override = skin_mat
+	fore.position = Vector3(x_tilt * 1.4, -0.155, 0.015)
+	fore.rotation.x = -0.25
+	arm.add_child(fore)
+
+	var hand := MeshInstance3D.new()
+	var hm := SphereMesh.new()
+	hm.radius = 0.022
+	hm.height = 0.044
+	hand.mesh = hm
+	hand.material_override = skin_mat
+	hand.position = Vector3(x_tilt * 1.6, -0.21, 0.032)
+	arm.add_child(hand)
+	return arm
 
 
 func _create_ring(inner_r: float, outer_r: float, col: Color, alpha: float) -> MeshInstance3D:

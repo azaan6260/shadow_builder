@@ -61,18 +61,33 @@ func _ready() -> void:
 	rebuild_all()
 
 
+var _sky_mat: ProceduralSkyMaterial
+var _fill_light: DirectionalLight3D
+
+
 func _setup_environment() -> void:
 	_env_node = WorldEnvironment.new()
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("#bae6fd")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#f8fafc")
-	env.ambient_light_energy = 0.55
-	env.fog_enabled = true
-	env.fog_light_color = Color("#bae6fd")
-	env.fog_density = 0.008
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var sky := Sky.new()
+	_sky_mat = ProceduralSkyMaterial.new()
+	_sky_mat.sky_top_color = Color("#1d6fd6")
+	_sky_mat.sky_horizon_color = Color("#93d5fb")
+	_sky_mat.ground_horizon_color = Color("#cbd5e1")
+	_sky_mat.ground_bottom_color = Color("#4d6b53")
+	_sky_mat.sun_angle_max = 18.0
+	_sky_mat.sun_curve = 0.08
+	sky.sky_material = _sky_mat
+
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.85
+	env.ambient_light_energy = 0.72
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# Keep fog OFF so orthographic camera angles never wash colors out to grey!
+	env.fog_enabled = false
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
 	_env_node.environment = env
 	add_child(_env_node)
 
@@ -80,8 +95,17 @@ func _setup_environment() -> void:
 	_sun_light.shadow_enabled = true
 	_sun_light.directional_shadow_max_distance = 36.0
 	_sun_light.shadow_bias = 0.02
-	_sun_light.light_energy = 1.9
+	_sun_light.shadow_normal_bias = 1.0
+	_sun_light.light_energy = 2.05
 	add_child(_sun_light)
+
+	# Gentle sky-blue bounce fill from back-left so shaded faces stay rich & readable, never muddy grey
+	_fill_light = DirectionalLight3D.new()
+	_fill_light.shadow_enabled = false
+	_fill_light.light_color = Color("#93c5fd")
+	_fill_light.light_energy = 0.42
+	_fill_light.look_at_from_position(Vector3(-12.0, 9.0, -10.0), Vector3.ZERO, Vector3.UP)
+	add_child(_fill_light)
 
 	_sun_beacon = MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -98,19 +122,33 @@ func _setup_environment() -> void:
 
 func _apply_sun_atmosphere() -> void:
 	var cfg := LevelRepository.get_sun_preset_config(GameState.sun_preset)
-	var sky_col := Color(str(cfg.get("skyColor", "#bae6fd")))
 	var sun_col := Color(str(cfg.get("sunColor", "#fffbeb")))
-	var env := _env_node.environment
-	env.background_color = sky_col
-	env.fog_light_color = Color(str(cfg.get("fogColor", "#bae6fd")))
-	env.ambient_light_color = Color(str(cfg.get("ambientColor", "#f8fafc")))
+	if _sky_mat:
+		if GameState.sun_preset == "afternoon":
+			_sky_mat.sky_top_color = Color("#2563eb")
+			_sky_mat.sky_horizon_color = Color("#fdba74")
+			_sky_mat.ground_horizon_color = Color("#fed7aa")
+			_fill_light.light_color = Color("#c4b5fd")
+			_fill_light.light_energy = 0.44
+		elif GameState.sun_preset == "morning":
+			_sky_mat.sky_top_color = Color("#1e6fe0")
+			_sky_mat.sky_horizon_color = Color("#bfdbfe")
+			_sky_mat.ground_horizon_color = Color("#e0f2fe")
+			_fill_light.light_color = Color("#bae6fd")
+			_fill_light.light_energy = 0.46
+		else:
+			_sky_mat.sky_top_color = Color("#1d6fd6")
+			_sky_mat.sky_horizon_color = Color("#93d5fb")
+			_sky_mat.ground_horizon_color = Color("#dbeafe")
+			_fill_light.light_color = Color("#93c5fd")
+			_fill_light.light_energy = 0.42
 
 	_sun_light.light_color = sun_col
-	_sun_light.light_energy = float(cfg.get("sunIntensity", 2.2)) * 0.85
+	_sun_light.light_energy = float(cfg.get("sunIntensity", 2.2)) * 0.92
 	var sun_pos := GameState.sun_position
 	_sun_light.look_at_from_position(sun_pos, Vector3.ZERO, Vector3.UP)
-	_sun_beacon.position = sun_pos.normalized() * 26.0
-	_sun_beacon.position.y = maxf(7.5, _sun_beacon.position.y)
+	_sun_beacon.position = sun_pos.normalized() * 28.0
+	_sun_beacon.position.y = maxf(8.2, _sun_beacon.position.y)
 
 
 func rebuild_all() -> void:
@@ -192,33 +230,60 @@ func _rebuild_stage() -> void:
 	var spacing := PuzzleRules.BLOCK_SPACING
 	var floor_y := PuzzleRules.FLOOR_WORLD_Y
 
-	# Expansive urban ground plane
+	# Expansive sunlit urban plaza ground plane (warm paved limestone, never flat grey!)
 	var ground := MeshInstance3D.new()
 	var gm := BoxMesh.new()
-	gm.size = Vector3(64.0, 0.08, 64.0)
+	gm.size = Vector3(84.0, 0.08, 84.0)
 	ground.mesh = gm
 	var g_mat := StandardMaterial3D.new()
-	g_mat.albedo_color = Color("#cbd5e1")
-	g_mat.roughness = 0.94
+	g_mat.albedo_texture = ProceduralTextures.get_paver_texture(Color("#c9bfa9"), Color("#a29782"), 4)
+	g_mat.uv1_scale = Vector3(26.0, 26.0, 1.0)
+	g_mat.roughness = 0.90
 	ground.material_override = g_mat
 	ground.position = Vector3(0.0, floor_y - 0.08, 0.0)
 	_static_stage_root.add_child(ground)
 
-	# West & East Neighboring Residential Towers behind balconies
-	var tower_mat := StandardMaterial3D.new()
-	tower_mat.albedo_color = Color("#334155")
-	tower_mat.roughness = 0.86
-	for td in [
-		{"x": -2.02 * spacing, "w": 3.24 * spacing, "h": 7.8},
-		{"x": 1.62 * spacing, "w": 4.24 * spacing, "h": 8.4},
-	]:
+	# West & East Neighboring Residential Towers behind balconies (warm architectural sandstone & terracotta)
+	var tower_specs := [
+		{"x": -2.02 * spacing, "w": 3.24 * spacing, "h": 7.8, "wall": Color("#d8cbb8"), "glass": Color("#46759c"), "seed": 101},
+		{"x": 1.62 * spacing, "w": 4.24 * spacing, "h": 8.4, "wall": Color("#c89f86"), "glass": Color("#3b6d8c"), "seed": 203},
+	]
+	var cornice_mat := StandardMaterial3D.new()
+	cornice_mat.albedo_color = Color("#e7dfd3")
+	cornice_mat.roughness = 0.78
+	for td in tower_specs:
 		var tm := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(td["w"], td["h"], 1.5)
+		bm.size = Vector3(td["w"], td["h"], 1.65)
 		tm.mesh = bm
+		var tower_mat := StandardMaterial3D.new()
+		tower_mat.albedo_texture = ProceduralTextures.get_facade_texture(td["wall"], td["glass"], 4, 7, int(td["seed"]))
+		tower_mat.roughness = 0.62
+		tower_mat.metallic = 0.08
 		tm.material_override = tower_mat
-		tm.position = Vector3(td["x"], floor_y + float(td["h"]) * 0.5, WALL_Z - 0.75)
+		tm.position = Vector3(td["x"], floor_y + float(td["h"]) * 0.5, WALL_Z - 0.82)
 		_static_stage_root.add_child(tm)
+
+		# Roof parapet cornice & subtle floor stringcourses
+		var parapet := MeshInstance3D.new()
+		var pm := BoxMesh.new()
+		pm.size = Vector3(float(td["w"]) + 0.14, 0.22, 1.82)
+		parapet.mesh = pm
+		parapet.material_override = cornice_mat
+		parapet.position = Vector3(td["x"], floor_y + float(td["h"]) + 0.06, WALL_Z - 0.82)
+		_static_stage_root.add_child(parapet)
+
+		var hvac := MeshInstance3D.new()
+		var hm := BoxMesh.new()
+		hm.size = Vector3(float(td["w"]) * 0.36, 0.42, 0.72)
+		hvac.mesh = hm
+		var hvac_mat := StandardMaterial3D.new()
+		hvac_mat.albedo_color = Color("#94a3b8")
+		hvac_mat.roughness = 0.68
+		hvac_mat.metallic = 0.35
+		hvac.material_override = hvac_mat
+		hvac.position = Vector3(float(td["x"]) - 0.22, floor_y + float(td["h"]) + 0.32, WALL_Z - 0.85)
+		_static_stage_root.add_child(hvac)
 
 	# Central Building Zone concrete base sub-slab
 	var base := MeshInstance3D.new()
@@ -226,24 +291,31 @@ func _rebuild_stage() -> void:
 	bsm.size = Vector3(7.45 * spacing, 0.04, 5.45 * spacing)
 	base.mesh = bsm
 	var b_mat := StandardMaterial3D.new()
-	b_mat.albedo_color = Color("#94a3b8")
+	b_mat.albedo_texture = ProceduralTextures.get_paver_texture(Color("#94a3b8"), Color("#64748b"), 6)
+	b_mat.uv1_scale = Vector3(4.0, 3.0, 1.0)
+	b_mat.roughness = 0.88
 	base.material_override = b_mat
 	base.position = Vector3(0.0, floor_y - 0.02, 0.0)
 	_static_stage_root.add_child(base)
 
-	# Buildable concrete pads vs restricted courtyard gardens
+	var pad_mat := StandardMaterial3D.new()
+	pad_mat.albedo_texture = ProceduralTextures.get_paver_texture(Color("#ece5d8"), Color("#b8ad99"), 2)
+	pad_mat.roughness = 0.78
+
+	var garden_mat := StandardMaterial3D.new()
+	garden_mat.albedo_texture = ProceduralTextures.get_grass_texture()
+	garden_mat.roughness = 0.94
+
+	# Buildable travertine concrete pads vs lush restricted courtyard gardens
 	for x in range(PuzzleRules.GRID_MIN, PuzzleRules.GRID_MAX + 1):
 		for z in range(PuzzleRules.GRID_Z_MIN, PuzzleRules.GRID_Z_MAX + 1):
 			var allowed := GameState.allowed_floor_set.is_empty() or GameState.allowed_floor_set.has("%d,%d" % [x, z])
 			var cell := MeshInstance3D.new()
 			var cm := BoxMesh.new()
-			cm.size = Vector3(0.94 * spacing, 0.03 if allowed else 0.06, 0.94 * spacing)
+			cm.size = Vector3(0.94 * spacing, 0.036 if allowed else 0.068, 0.94 * spacing)
 			cell.mesh = cm
-			var c_mat := StandardMaterial3D.new()
-			c_mat.albedo_color = Color("#e2e8f0") if allowed else Color("#4d7c0f")
-			c_mat.roughness = 0.85
-			cell.material_override = c_mat
-			cell.position = Vector3(float(x) * spacing, floor_y + (0.005 if allowed else 0.02), float(z) * spacing)
+			cell.material_override = pad_mat if allowed else garden_mat
+			cell.position = Vector3(float(x) * spacing, floor_y + (0.008 if allowed else 0.024), float(z) * spacing)
 			_static_stage_root.add_child(cell)
 
 			# Clickable floor cell collider (so anchored Bridge Plates can snap cleanly across garden edges)
@@ -257,13 +329,15 @@ func _rebuild_stage() -> void:
 			sb.position = Vector3(float(x) * spacing, floor_y + 0.01, float(z) * spacing)
 			_static_stage_root.add_child(sb)
 
-	# Staging Area Apron (Z = 3..4)
+	# Staging Area Apron (Z = 3..4) — textured construction yard deck
 	var stage_apron := MeshInstance3D.new()
 	var sam := BoxMesh.new()
 	sam.size = Vector3(7.45 * spacing, 0.04, 2.25 * spacing)
 	stage_apron.mesh = sam
 	var sa_mat := StandardMaterial3D.new()
-	sa_mat.albedo_color = Color("#64748b")
+	sa_mat.albedo_texture = ProceduralTextures.get_paver_texture(Color("#6b7280"), Color("#4b5563"), 4)
+	sa_mat.uv1_scale = Vector3(5.0, 2.0, 1.0)
+	sa_mat.roughness = 0.88
 	stage_apron.material_override = sa_mat
 	stage_apron.position = Vector3(0.0, floor_y - 0.015, 3.5 * spacing)
 	_static_stage_root.add_child(stage_apron)

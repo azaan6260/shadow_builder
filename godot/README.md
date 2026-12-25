@@ -15,12 +15,13 @@ This folder contains the native **Godot 4.3+ (GDScript)** implementation of **Pr
   - `GameState.gd` — Autoload managing state, undo snapshots (with `moves_count` persisted to prevent Reset+Undo exploit), auto-executed crane hints, auto-deselect on placement, Y-only Bridge Plate lock, and yelling balcony events
 - `scripts/audio/SoundManager.gd` — Procedural PCM audio (seamless looping electric hoist/slew crane motor hum, latch/thud, UI chimes, victory chord, and multi-formant yelling balcony resident voices)
 - `scripts/world/`
-  - `CityEnvironment.gd` — Immersive surrounding city (perimeter roads, sidewalks, streetlamps, botanical park, fountain plaza, skyline towers, animated traffic, drifting clouds, flapping birds) with shadow casting disabled to keep puzzle shadows sharp
-  - `BlockMeshFactory.gd` — Flush-seating solid modular units, hollow steel `pipe-frame` Blank Blocks, ultra-thin flat `bridge-plate` steel decks, and angled heliostat `mirror-block` reflectors
-  - `BalconyNode.gd` — Animated 1–3 residents, Gold VIP crown, Shade-Seeker awning, billboarded comic speech bubbles (`Label3D`, including `MIRROR!` rescued badges), expanding sound-wave rings, and shadow preview ring
+  - `ProceduralTextures.gd` — Runtime RGBA8 procedural textures (reflective window-grid building facades, weathered asphalt, travertine pavers, lush grass)
+  - `CityEnvironment.gd` — Unobstructed realistic urban scene (NO front `+Z` buildings; stepped skyline behind/flanks, multi-branch layered trees, cypresses, flower beds, benches, tiered fountain, detailed vehicles with sloped glass & alloy wheels, multi-puff sunlit clouds, articulated soaring birds)
+  - `BlockMeshFactory.gd` — Flush-seating warm limestone modular units, hollow steel `pipe-frame` Blank Blocks, ultra-thin flat `bridge-plate` steel decks, and angled heliostat `mirror-block` reflectors
+  - `BalconyNode.gd` — Glass balustrade railings, terracotta potted plants, proportioned articulated residents (skin tones, hair, shoes, contoured jackets, two-segment arms/hands), Gold VIP crown, Shade-Seeker awning, comic speech bubbles, and sound-wave rings
   - `TowerCraneNode.gd` — Hammerhead tower crane moving in lockstep with hoisted blocks and modulated electric motor hum across Cinematic / Brisk / Express speed modes
   - `CameraRig.gd` — Orthographic isometric camera with portrait framing boost, orbit drag, wheel/pinch zoom, and preset cycling (`G`)
-  - `WorldBuilder.gd` — Sun atmosphere, towers, tight buildable pads vs courtyard gardens, zoning cap laser ceiling, volumetric sun rays (on by default), exact 4-corner angled shadow quads, flush flat valid pad outlines, live golden Mirror Block beams, and raycast input
+  - `WorldBuilder.gd` — Vivid `ProceduralSkyMaterial` (`BG_SKY`, sky ambient & reflections, fog OFF to eliminate grey washout, Filmic tonemapping), cool sky-fill bounce light, textured sandstone/terracotta towers, tight buildable pads vs grass gardens, volumetric sun rays, exact angled shadow quads, flush landing outlines, and live Mirror beams
 - `scripts/ui/`
   - `RotateJoystick.gd` — Circular draggable touch/mouse rotation joystick (`Y` left/right, `X` up, `Z` down; dims `X`/`Z` when a flat Bridge Plate is selected)
   - `HUD.gd` — Portrait-scaled 2-tier top header (`< Lvl >` · `Hint` / `Undo` / `Reset` / `Menu` + telemetry strip), enlarged Move D-Pad & Rotate Joystick, Tools Menu popover, Level Drawer, Field Manual, Out-of-Moves & Level Complete modals
@@ -41,18 +42,15 @@ godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
 - **Tap block → tap valid pad/block/bridge:** Crane-drop block onto target column and auto-deselect immediately so the next tap cannot accidentally move it
 - **Drag / Wheel / Pinch:** Orbit camera and zoom
 - **Bottom-left D-Pad / WASD / Arrows:** Slide selected block (center `•` cycles blocks)
-- **Bottom-right Rotate Joystick / X / Y / C (or 1 / 2 / 3):** Rotate 90° around X / Y / Z (**Bridge Plates** rotate flat on **Y** only; use **Y** to aim **Mirror Blocks**)
+- **Bottom-right Rotate Joystick / X / Y / C (or 1 / 2 / 3):** Rotate 90° around X / Y / Z (**free — does not count as a move**; **Bridge Plates** rotate flat on **Y** only; use **Y** to aim **Mirror Blocks**)
 - **Tab:** Cycle movable blocks · **B:** Cycle hollow Blank Blocks
 - **V:** Toggle volumetric sun rays · **G:** Cycle camera presets · **H:** Auto-execute Hint move via Tower Crane
 - **Z:** Undo · **R:** Reset · **M:** Mute audio
 
-## Level Progression (Verified `v4`)
+## Level Progression (Verified `v5` Hard Campaign)
 
-All 20 redesigned campaign levels in `data/levels.json` (`version: 4`) are mathematically verified by `tests/test_puzzle_rules.gd`:
-- **Tight buildable footprints:** only `2–5` concrete pads per level (`<= 7` cap), making every placement deliberate and forcing vertical stacking, bridges, and mirrors.
+All 20 campaign levels in `data/levels.json` (`version: 5`) are mathematically verified by `tests/test_puzzle_rules.gd`:
+- **Strict zero collateral shade (`maxD = 0`)** on every single level, plus tight move budgets (`par + 3..4` on hard levels) since rotations are free.
+- **Tight buildable footprints:** only `2–6` concrete pads per level (`<= 7` cap).
+- **Steep difficulty ramp from Level 03:** multiple yelling/overheating balconies at start (`>= 2` from L03 onward), `2` Shade-Seekers + `3–5` Gold VIPs, locked cores, `1–2` Bridges + `1–2` Mirrors + `2–3` Blank Blocks (`13–14` interlocking pieces in L14–L20).
 - **Zero ghost overhangs:** every piece in both initial and target states passes strict `is_valid_piece_position` on real concrete pads (or resting flush atop an anchored **Bridge Plate**).
-- **Puzzle elements:**
-  - **Blank Block (`pipe-frame`)** across Levels 01–20 (sunlight passes straight through; at least 1 active Light Tunnel per level).
-  - **Bridge Plate (`bridge-plate`, `2×1×1`)** from Level 04 (anchors on a pad, spans a real garden gap, rotates flat on **Y** only, ultra-thin deck seats upper blocks flush with zero air gap).
-  - **Mirror Block (`mirror-block`, `1×1×1`)** from Level 07 (rotates on Y to bounce a golden beam onto shaded balconies and rescue them).
-- Every level opens with at least one visibly yelling/overheating balcony and has a **verified winning solution** (`is_win == true`), zero overlaps, gravity-settled, and locked cores pinned.

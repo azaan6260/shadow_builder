@@ -126,7 +126,8 @@ func _init() -> void:
 			"sun_position": lvl["sun_position"],
 		})
 		_assert_true(not init_status["is_win"], "Level %s does not start pre-solved" % num)
-		_assert_true(init_status["angry_balconies_count"] >= 1, "Level %s shows yelling/overheating clue on start" % num)
+		_assert_true(init_status["angry_balconies_count"] >= (2 if lvl_idx >= 2 else 1), "Level %s shows yelling/overheating clues on start" % num)
+		_assert_true(int(lvl["max_allowed_shaded"]) == 0, "Level %s enforces strict zero collateral shade (maxD=0)" % num)
 		_assert_true(init_status["blank_blocks_in_staging"] + init_status["blank_blocks_placed"] >= 2, "Level %s includes >=2 blank blocks" % num)
 
 		# Target solution checks

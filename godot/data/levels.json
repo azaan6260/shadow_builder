@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "constants": {
     "block_spacing": 0.56,
     "floor_world_y": -2.08,
@@ -76,18 +76,18 @@
   "glass_themes": {
     "cyan": {
       "id": "cyan",
-      "name": "Pre-Cast Concrete",
-      "description": "Brutalist architectural precast concrete with crisp slate joints.",
+      "name": "Warm Limestone",
+      "description": "Sunlit architectural travertine limestone with crisp bronze joints.",
       "unlockStars": 0,
-      "glassColor": "#cbd5e1",
-      "attenuationColor": "#64748b",
-      "edgeColor": "#1e293b",
+      "glassColor": "#e8d7bc",
+      "attenuationColor": "#927b5f",
+      "edgeColor": "#3b2f24",
       "hoverEdgeColor": "#0284c7",
       "coreColor": "#38bdf8",
-      "swatchHex": "#cbd5e1",
-      "roughness": 0.56,
-      "metalness": 0.16,
-      "clearcoat": 0.22
+      "swatchHex": "#e8d7bc",
+      "roughness": 0.54,
+      "metalness": 0.1,
+      "clearcoat": 0.18
     },
     "quartz": {
       "id": "quartz",
@@ -285,7 +285,7 @@
       "id": "lvl-01",
       "number": "01",
       "title": "01. First Light",
-      "subtitle": "2 tight pads · 4 modules · 4F cap",
+      "subtitle": "3 pads · 4 modules · 4F · 0 shade",
       "windowCoordinates": [
         [
           -2,
@@ -311,11 +311,15 @@
       "allowedFloorCells": [
         [
           0,
-          -2
+          -1
         ],
         [
           3,
           1
+        ],
+        [
+          -2,
+          -2
         ]
       ],
       "maxHeight": 4,
@@ -327,8 +331,8 @@
         ]
       ],
       "shadeSeekerBalconies": [],
-      "parMoves": 6,
-      "maxMoves": 18,
+      "parMoves": 5,
+      "maxMoves": 11,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -336,42 +340,6 @@
         12
       ],
       "pieces": [
-        {
-          "id": "lvl-01-b1",
-          "name": "Blank Pipe Frame",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            -2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8"
-        },
         {
           "id": "lvl-01-s1",
           "name": "Solar Unit 1",
@@ -397,12 +365,12 @@
             0
           ],
           "targetPosition": [
-            3,
             0,
-            1
+            0,
+            -1
           ],
           "initialPosition": [
-            0,
+            -2,
             0,
             -2
           ],
@@ -434,15 +402,51 @@
           ],
           "targetPosition": [
             3,
-            1,
+            0,
             1
           ],
           "initialPosition": [
-            -2,
+            3,
+            0,
+            3
+          ],
+          "accentColor": "#2dd4bf"
+        },
+        {
+          "id": "lvl-01-b1",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            1,
+            -1
+          ],
+          "initialPosition": [
+            2,
             0,
             4
           ],
-          "accentColor": "#2dd4bf"
+          "accentColor": "#38bdf8"
         },
         {
           "id": "lvl-01-b2",
@@ -470,11 +474,11 @@
           ],
           "targetPosition": [
             3,
-            2,
+            1,
             1
           ],
           "initialPosition": [
-            3,
+            -3,
             0,
             3
           ],
@@ -486,7 +490,7 @@
       "id": "lvl-02",
       "number": "02",
       "title": "02. Twin Pillars",
-      "subtitle": "2 tight pads · 5 modules · 4F cap",
+      "subtitle": "2 pads · 5 modules · 4F · 0 shade",
       "windowCoordinates": [
         [
           -2,
@@ -545,8 +549,8 @@
           0
         ]
       ],
-      "parMoves": 7,
-      "maxMoves": 19,
+      "parMoves": 6,
+      "maxMoves": 11,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -622,7 +626,7 @@
           "initialPosition": [
             0,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -656,9 +660,9 @@
             -2
           ],
           "initialPosition": [
-            1,
+            2,
             0,
-            3
+            4
           ],
           "accentColor": "#2dd4bf"
         },
@@ -692,9 +696,9 @@
             -2
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
-            3
+            4
           ],
           "accentColor": "#60a5fa"
         },
@@ -723,14 +727,14 @@
             0
           ],
           "targetPosition": [
-            -1,
-            1,
+            -2,
+            3,
             -2
           ],
           "initialPosition": [
-            -2,
+            1,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         }
@@ -739,8 +743,8 @@
     {
       "id": "lvl-03",
       "number": "03",
-      "title": "03. Glass Atrium",
-      "subtitle": "3 tight pads · 5 modules · 4F cap",
+      "title": "03. Shadow Pinch",
+      "subtitle": "3 pads · 6 modules · 4F · 0 shade",
       "windowCoordinates": [
         [
           -2,
@@ -777,16 +781,16 @@
       ],
       "allowedFloorCells": [
         [
-          2,
+          -2,
           -2
         ],
         [
           2,
-          1
+          -2
         ],
         [
-          -1,
-          -1
+          0,
+          -2
         ]
       ],
       "maxHeight": 4,
@@ -799,11 +803,24 @@
         [
           1,
           0
+        ],
+        [
+          0,
+          1
         ]
       ],
-      "shadeSeekerBalconies": [],
-      "parMoves": 7,
-      "maxMoves": 19,
+      "shadeSeekerBalconies": [
+        [
+          -2,
+          0
+        ],
+        [
+          2,
+          0
+        ]
+      ],
+      "parMoves": 8,
+      "maxMoves": 12,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -811,42 +828,6 @@
         12
       ],
       "pieces": [
-        {
-          "id": "lvl-03-b1",
-          "name": "Blank Pipe Frame",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            0,
-            -2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8"
-        },
         {
           "id": "lvl-03-s1",
           "name": "Solar Unit 1",
@@ -872,12 +853,12 @@
             0
           ],
           "targetPosition": [
-            2,
+            -2,
             0,
-            1
+            -2
           ],
           "initialPosition": [
-            2,
+            0,
             0,
             -2
           ],
@@ -909,15 +890,51 @@
           ],
           "targetPosition": [
             2,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            0,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
+        },
+        {
+          "id": "lvl-03-b1",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
             1,
             1
           ],
-          "initialPosition": [
-            -2,
-            0,
-            4
+          "baseDims": [
+            1,
+            1,
+            1
           ],
-          "accentColor": "#2dd4bf"
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8"
         },
         {
           "id": "lvl-03-s3",
@@ -944,16 +961,52 @@
             0
           ],
           "targetPosition": [
-            -1,
-            0,
-            -1
+            2,
+            1,
+            -2
           ],
           "initialPosition": [
-            3,
+            2,
             0,
             4
           ],
           "accentColor": "#60a5fa"
+        },
+        {
+          "id": "lvl-03-s4",
+          "name": "Solar Unit 4",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#818cf8"
         },
         {
           "id": "lvl-03-b2",
@@ -980,14 +1033,14 @@
             0
           ],
           "targetPosition": [
-            -1,
-            1,
-            -1
+            2,
+            2,
+            -2
           ],
           "initialPosition": [
-            2,
             0,
-            3
+            0,
+            4
           ],
           "accentColor": "#38bdf8"
         }
@@ -997,8 +1050,12 @@
       "id": "lvl-04",
       "number": "04",
       "title": "04. Garden Bridge",
-      "subtitle": "3 tight pads · 6 modules · 4F cap",
+      "subtitle": "4 pads · 7 modules · 4F · 0 shade",
       "windowCoordinates": [
+        [
+          -3,
+          0
+        ],
         [
           -2,
           0
@@ -1020,6 +1077,10 @@
           0
         ],
         [
+          3,
+          0
+        ],
+        [
           -1,
           1
         ],
@@ -1034,7 +1095,11 @@
       ],
       "allowedFloorCells": [
         [
-          -1,
+          -2,
+          -2
+        ],
+        [
+          2,
           -2
         ],
         [
@@ -1042,7 +1107,7 @@
           -2
         ],
         [
-          -3,
+          1,
           2
         ]
       ],
@@ -1050,22 +1115,30 @@
       "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          0,
+          -1,
           0
         ],
         [
           1,
           0
+        ],
+        [
+          0,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
-          -1,
+          -2,
+          0
+        ],
+        [
+          2,
           0
         ]
       ],
-      "parMoves": 8,
-      "maxMoves": 20,
+      "parMoves": 9,
+      "maxMoves": 13,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -1098,7 +1171,7 @@
             0
           ],
           "targetPosition": [
-            -1,
+            -2,
             0,
             -2
           ],
@@ -1108,6 +1181,42 @@
             -2
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-04-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            0,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-04-b1",
@@ -1139,9 +1248,9 @@
             -2
           ],
           "initialPosition": [
-            -2,
             0,
-            4
+            0,
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -1170,52 +1279,16 @@
             0
           ],
           "targetPosition": [
-            -3,
+            1,
             0,
             2
           ],
           "initialPosition": [
-            2,
+            -2,
             0,
-            4
+            3
           ],
           "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-04-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            1,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-04-s3",
@@ -1242,16 +1315,52 @@
             0
           ],
           "targetPosition": [
-            -2,
+            2,
             1,
             2
           ],
           "initialPosition": [
             -3,
             0,
-            4
+            3
           ],
           "accentColor": "#60a5fa"
+        },
+        {
+          "id": "lvl-04-s4",
+          "name": "Solar Unit 4",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
+            2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#818cf8"
         },
         {
           "id": "lvl-04-b2",
@@ -1278,14 +1387,14 @@
             0
           ],
           "targetPosition": [
-            0,
             1,
-            -2
+            2,
+            2
           ],
           "initialPosition": [
-            -3,
+            -2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         }
@@ -1295,8 +1404,12 @@
       "id": "lvl-05",
       "number": "05",
       "title": "05. Dawn Corridor",
-      "subtitle": "3 tight pads · 7 modules · 5F cap",
+      "subtitle": "4 pads · 7 modules · 5F · 0 shade",
       "windowCoordinates": [
+        [
+          -3,
+          0
+        ],
         [
           -2,
           0
@@ -1332,6 +1445,10 @@
       ],
       "allowedFloorCells": [
         [
+          -3,
+          -2
+        ],
+        [
           -2,
           -2
         ],
@@ -1341,7 +1458,7 @@
         ],
         [
           -1,
-          -1
+          0
         ]
       ],
       "maxHeight": 5,
@@ -1352,18 +1469,26 @@
           0
         ],
         [
+          1,
+          0
+        ],
+        [
           2,
           0
         ]
       ],
       "shadeSeekerBalconies": [
         [
+          -3,
+          0
+        ],
+        [
           -2,
           0
         ]
       ],
       "parMoves": 9,
-      "maxMoves": 21,
+      "maxMoves": 13,
       "sunPreset": "morning",
       "sunPosition": [
         10.4,
@@ -1396,7 +1521,7 @@
             0
           ],
           "targetPosition": [
-            -2,
+            -3,
             0,
             -2
           ],
@@ -1406,6 +1531,42 @@
             -2
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-05-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            2,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-05-b1",
@@ -1437,9 +1598,9 @@
             -2
           ],
           "initialPosition": [
-            3,
+            2,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -1448,9 +1609,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            2,
             1,
-            1
+            1,
+            2
           ],
           "baseDims": [
             2,
@@ -1459,61 +1620,25 @@
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
-            -2,
+            -1,
             0,
-            -1
+            0
           ],
           "initialPosition": [
-            0,
+            -1,
             0,
             3
           ],
           "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-05-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            -1
-          ],
-          "initialPosition": [
-            2,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-05-s3",
@@ -1542,12 +1667,12 @@
           "targetPosition": [
             -1,
             1,
-            -1
+            0
           ],
           "initialPosition": [
-            -1,
+            2,
             0,
-            3
+            4
           ],
           "accentColor": "#60a5fa"
         },
@@ -1576,14 +1701,14 @@
             0
           ],
           "targetPosition": [
-            -2,
+            -1,
             1,
-            -2
+            1
           ],
           "initialPosition": [
-            -3,
+            1,
             0,
-            3
+            4
           ],
           "accentColor": "#818cf8"
         },
@@ -1617,9 +1742,9 @@
             -2
           ],
           "initialPosition": [
+            -3,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         }
@@ -1629,7 +1754,7 @@
       "id": "lvl-06",
       "number": "06",
       "title": "06. Westward Glare",
-      "subtitle": "3 tight pads · 7 modules · 5F cap",
+      "subtitle": "4 pads · 8 modules · 5F · 0 shade",
       "windowCoordinates": [
         [
           -2,
@@ -1652,11 +1777,11 @@
           0
         ],
         [
-          -1,
-          1
+          3,
+          0
         ],
         [
-          0,
+          -1,
           1
         ],
         [
@@ -1674,19 +1799,27 @@
           -2
         ],
         [
-          -3,
+          3,
           -2
         ],
         [
-          -2,
-          1
+          -1,
+          -2
+        ],
+        [
+          0,
+          -1
         ]
       ],
       "maxHeight": 5,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
           -2,
+          0
+        ],
+        [
+          0,
           0
         ],
         [
@@ -1698,10 +1831,14 @@
         [
           2,
           0
+        ],
+        [
+          3,
+          0
         ]
       ],
-      "parMoves": 9,
-      "maxMoves": 21,
+      "parMoves": 10,
+      "maxMoves": 14,
       "sunPreset": "afternoon",
       "sunPosition": [
         -10.4,
@@ -1739,7 +1876,7 @@
             -2
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
             -2
           ],
@@ -1770,14 +1907,14 @@
             0
           ],
           "targetPosition": [
-            -3,
+            3,
             0,
             -2
           ],
           "initialPosition": [
-            -2,
-            0,
-            3
+            -1,
+            1,
+            -2
           ],
           "accentColor": "#2dd4bf"
         },
@@ -1806,8 +1943,8 @@
             0
           ],
           "targetPosition": [
-            -3,
-            1,
+            -1,
+            0,
             -2
           ],
           "initialPosition": [
@@ -1822,9 +1959,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
+            2,
             1,
-            1,
-            2
+            1
           ],
           "baseDims": [
             2,
@@ -1833,23 +1970,23 @@
           ],
           "rotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            -2,
+            -1,
             0,
-            1
+            -1
           ],
           "initialPosition": [
-            1,
+            -2,
             0,
-            3
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -1878,52 +2015,16 @@
             0
           ],
           "targetPosition": [
-            -2,
+            3,
             1,
-            1
+            -2
           ],
           "initialPosition": [
-            2,
+            1,
             0,
             4
           ],
           "accentColor": "#60a5fa"
-        },
-        {
-          "id": "lvl-06-s4",
-          "name": "Solar Unit 4",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            2
-          ],
-          "initialPosition": [
-            0,
-            0,
-            3
-          ],
-          "accentColor": "#818cf8"
         },
         {
           "id": "lvl-06-b2",
@@ -1950,16 +2051,88 @@
             0
           ],
           "targetPosition": [
-            2,
+            0,
             1,
+            -1
+          ],
+          "initialPosition": [
+            3,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-06-s4",
+          "name": "Solar Unit 4",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            2,
             -2
           ],
           "initialPosition": [
             -3,
             0,
+            4
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-06-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            3,
+            -2
+          ],
+          "initialPosition": [
+            1,
+            0,
             3
           ],
-          "accentColor": "#38bdf8"
+          "accentColor": "#34d399"
         }
       ]
     },
@@ -1967,8 +2140,12 @@
       "id": "lvl-07",
       "number": "07",
       "title": "07. First Heliostat",
-      "subtitle": "4 tight pads · 8 modules · 5F cap",
+      "subtitle": "4 pads · 9 modules · 5F · 0 shade",
       "windowCoordinates": [
+        [
+          -3,
+          0
+        ],
         [
           -2,
           0
@@ -1990,6 +2167,10 @@
           0
         ],
         [
+          3,
+          0
+        ],
+        [
           -2,
           1
         ],
@@ -2002,48 +2183,56 @@
           1
         ],
         [
-          1,
+          0,
           2
         ]
       ],
       "allowedFloorCells": [
         [
-          -2,
+          -3,
           -2
         ],
         [
-          0,
+          3,
           -2
         ],
         [
-          2,
-          -1
+          -1,
+          -2
         ],
         [
-          2,
-          2
+          -1,
+          0
         ]
       ],
       "maxHeight": 5,
       "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          0,
+          -1,
           0
         ],
         [
-          2,
+          1,
           0
+        ],
+        [
+          0,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
-          -2,
+          -3,
+          0
+        ],
+        [
+          3,
           0
         ]
       ],
-      "parMoves": 10,
-      "maxMoves": 22,
+      "parMoves": 11,
+      "maxMoves": 15,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -2076,16 +2265,52 @@
             0
           ],
           "targetPosition": [
-            -2,
+            -3,
             0,
             -2
           ],
           "initialPosition": [
-            0,
+            -1,
             0,
             -2
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-07-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -1,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-07-b1",
@@ -2112,12 +2337,12 @@
             0
           ],
           "targetPosition": [
-            0,
+            -1,
             0,
             -2
           ],
           "initialPosition": [
-            3,
+            -1,
             0,
             4
           ],
@@ -2148,52 +2373,16 @@
             0
           ],
           "targetPosition": [
-            2,
-            0,
-            -1
-          ],
-          "initialPosition": [
             -1,
             0,
-            4
-          ],
-          "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-07-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
             0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            3,
-            1,
-            -1
           ],
           "initialPosition": [
             -3,
             0,
             3
           ],
-          "accentColor": "#2dd4bf"
+          "accentColor": "#f59e0b"
         },
         {
           "id": "lvl-07-s3",
@@ -2220,12 +2409,12 @@
             0
           ],
           "targetPosition": [
-            -2,
+            -3,
             1,
             -2
           ],
           "initialPosition": [
-            -2,
+            0,
             0,
             4
           ],
@@ -2256,14 +2445,14 @@
             0
           ],
           "targetPosition": [
-            2,
-            0,
-            2
+            3,
+            1,
+            -2
           ],
           "initialPosition": [
-            -1,
+            3,
             0,
-            3
+            4
           ],
           "accentColor": "#818cf8"
         },
@@ -2292,12 +2481,12 @@
             0
           ],
           "targetPosition": [
-            2,
+            0,
             1,
-            -1
+            0
           ],
           "initialPosition": [
-            2,
+            0,
             0,
             3
           ],
@@ -2328,16 +2517,52 @@
             0
           ],
           "targetPosition": [
-            0,
+            -1,
             1,
-            -2
+            0
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
             3
           ],
           "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-07-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#34d399"
         }
       ]
     },
@@ -2345,7 +2570,7 @@
       "id": "lvl-08",
       "number": "08",
       "title": "08. Mirror Courtyard",
-      "subtitle": "3 tight pads · 8 modules · 5F cap",
+      "subtitle": "3 pads · 9 modules · 5F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -2372,6 +2597,14 @@
           0
         ],
         [
+          3,
+          0
+        ],
+        [
+          -3,
+          1
+        ],
+        [
           -1,
           1
         ],
@@ -2386,27 +2619,31 @@
       ],
       "allowedFloorCells": [
         [
-          -3,
+          -2,
           -2
         ],
         [
-          -1,
+          1,
           -2
         ],
         [
-          -1,
-          -1
+          2,
+          1
         ]
       ],
       "maxHeight": 5,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          -2,
+          -1,
           0
         ],
         [
-          0,
+          1,
+          0
+        ],
+        [
+          3,
           0
         ]
       ],
@@ -2414,10 +2651,14 @@
         [
           -3,
           0
+        ],
+        [
+          -2,
+          0
         ]
       ],
-      "parMoves": 10,
-      "maxMoves": 22,
+      "parMoves": 11,
+      "maxMoves": 15,
       "sunPreset": "morning",
       "sunPosition": [
         10.4,
@@ -2450,12 +2691,12 @@
             0
           ],
           "targetPosition": [
-            -3,
+            -2,
             0,
             -2
           ],
           "initialPosition": [
-            -1,
+            1,
             0,
             -2
           ],
@@ -2486,14 +2727,14 @@
             0
           ],
           "targetPosition": [
-            -1,
+            1,
             0,
             -2
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -2502,9 +2743,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            2,
             1,
-            1
+            1,
+            2
           ],
           "baseDims": [
             2,
@@ -2513,23 +2754,23 @@
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
-            -2,
+            2,
             0,
-            -1
+            1
           ],
           "initialPosition": [
             0,
             0,
-            4
+            3
           ],
           "accentColor": "#f59e0b"
         },
@@ -2558,14 +2799,14 @@
             0
           ],
           "targetPosition": [
-            -2,
+            2,
             1,
-            -1
+            2
           ],
           "initialPosition": [
-            2,
-            0,
-            4
+            1,
+            1,
+            -2
           ],
           "accentColor": "#2dd4bf"
         },
@@ -2594,12 +2835,12 @@
             0
           ],
           "targetPosition": [
-            -3,
+            2,
             1,
-            -2
+            1
           ],
           "initialPosition": [
-            -1,
+            -2,
             0,
             4
           ],
@@ -2630,8 +2871,8 @@
             0
           ],
           "targetPosition": [
-            -3,
-            2,
+            -2,
+            1,
             -2
           ],
           "initialPosition": [
@@ -2640,6 +2881,42 @@
             3
           ],
           "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-08-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            2,
+            1
+          ],
+          "initialPosition": [
+            3,
+            0,
+            4
+          ],
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-08-b2",
@@ -2666,14 +2943,14 @@
             0
           ],
           "targetPosition": [
-            -1,
-            1,
-            -1
+            2,
+            3,
+            1
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -2702,12 +2979,12 @@
             0
           ],
           "targetPosition": [
-            -1,
-            1,
-            -2
+            2,
+            4,
+            1
           ],
           "initialPosition": [
-            2,
+            1,
             0,
             3
           ],
@@ -2719,8 +2996,12 @@
       "id": "lvl-09",
       "number": "09",
       "title": "09. Narrow Canyon",
-      "subtitle": "3 tight pads · 8 modules · 5F cap",
+      "subtitle": "5 pads · 10 modules · 5F · 0 shade",
       "windowCoordinates": [
+        [
+          -3,
+          0
+        ],
         [
           -2,
           0
@@ -2760,23 +3041,35 @@
       ],
       "allowedFloorCells": [
         [
+          -2,
+          2
+        ],
+        [
+          2,
+          -2
+        ],
+        [
           3,
           -2
         ],
         [
-          -2,
-          -1
+          0,
+          -2
         ],
         [
-          -3,
-          0
+          1,
+          1
         ]
       ],
       "maxHeight": 5,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          -1,
+          -2,
+          0
+        ],
+        [
+          0,
           0
         ],
         [
@@ -2786,12 +3079,16 @@
       ],
       "shadeSeekerBalconies": [
         [
+          2,
+          0
+        ],
+        [
           3,
           0
         ]
       ],
-      "parMoves": 10,
-      "maxMoves": 22,
+      "parMoves": 11,
+      "maxMoves": 15,
       "sunPreset": "afternoon",
       "sunPosition": [
         -10.4,
@@ -2799,6 +3096,43 @@
         10.2
       ],
       "pieces": [
+        {
+          "id": "lvl-09-core",
+          "name": "Anchored Core",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            2
+          ],
+          "accentColor": "#475569",
+          "isLocked": true
+        },
         {
           "id": "lvl-09-s1",
           "name": "Solar Unit 1",
@@ -2824,14 +3158,14 @@
             0
           ],
           "targetPosition": [
-            3,
+            2,
             0,
             -2
           ],
           "initialPosition": [
-            -2,
             0,
-            -1
+            0,
+            -2
           ],
           "accentColor": "#38bdf8"
         },
@@ -2860,14 +3194,14 @@
             0
           ],
           "targetPosition": [
-            -2,
+            3,
             0,
-            -1
+            -2
           ],
           "initialPosition": [
-            1,
             0,
-            4
+            1,
+            -2
           ],
           "accentColor": "#2dd4bf"
         },
@@ -2896,14 +3230,14 @@
             0
           ],
           "targetPosition": [
-            -2,
-            1,
-            -1
+            0,
+            0,
+            -2
           ],
           "initialPosition": [
+            -1,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -2932,14 +3266,14 @@
             0
           ],
           "targetPosition": [
-            -3,
+            1,
             0,
-            0
+            1
           ],
           "initialPosition": [
-            -3,
             0,
-            3
+            0,
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -2968,9 +3302,9 @@
             0
           ],
           "targetPosition": [
-            -2,
             1,
-            0
+            1,
+            1
           ],
           "initialPosition": [
             -1,
@@ -3004,16 +3338,52 @@
             0
           ],
           "targetPosition": [
-            -3,
+            2,
             1,
-            0
+            1
           ],
           "initialPosition": [
-            -1,
+            2,
+            0,
+            4
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-09-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            1,
+            2
+          ],
+          "initialPosition": [
+            2,
             0,
             3
           ],
-          "accentColor": "#818cf8"
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-09-b2",
@@ -3040,14 +3410,14 @@
             0
           ],
           "targetPosition": [
-            -3,
-            2,
-            0
+            0,
+            1,
+            -2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -3072,16 +3442,16 @@
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            3,
+            2,
             1,
             -2
           ],
           "initialPosition": [
-            3,
+            -2,
             0,
             3
           ],
@@ -3093,7 +3463,7 @@
       "id": "lvl-10",
       "number": "10",
       "title": "10. Split Sunbeams",
-      "subtitle": "3 tight pads · 8 modules · 5F cap",
+      "subtitle": "5 pads · 10 modules · 5F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -3124,21 +3494,37 @@
           0
         ],
         [
-          -1,
-          1
-        ],
-        [
-          1,
+          -2,
           1
         ],
         [
           0,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          -1,
+          2
+        ],
+        [
+          1,
           2
         ]
       ],
       "allowedFloorCells": [
         [
           -3,
+          2
+        ],
+        [
+          -3,
+          -2
+        ],
+        [
+          3,
           -2
         ],
         [
@@ -3154,26 +3540,30 @@
       "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          -1,
-          0
-        ],
-        [
-          1,
+          -2,
           0
         ],
         [
           0,
-          2
+          0
+        ],
+        [
+          2,
+          0
         ]
       ],
       "shadeSeekerBalconies": [
         [
           -3,
           0
+        ],
+        [
+          3,
+          0
         ]
       ],
-      "parMoves": 10,
-      "maxMoves": 22,
+      "parMoves": 11,
+      "maxMoves": 15,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -3181,6 +3571,43 @@
         12
       ],
       "pieces": [
+        {
+          "id": "lvl-10-core",
+          "name": "Anchored Core",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            2
+          ],
+          "accentColor": "#475569",
+          "isLocked": true
+        },
         {
           "id": "lvl-10-s1",
           "name": "Solar Unit 1",
@@ -3218,6 +3645,42 @@
           "accentColor": "#38bdf8"
         },
         {
+          "id": "lvl-10-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -1,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
+        },
+        {
           "id": "lvl-10-b1",
           "name": "Blank Pipe Frame",
           "shape": "pipe-frame",
@@ -3247,7 +3710,7 @@
             -2
           ],
           "initialPosition": [
-            0,
+            1,
             0,
             3
           ],
@@ -3258,48 +3721,12 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            1,
-            1,
-            2
-          ],
-          "baseDims": [
             2,
             1,
             1
           ],
-          "rotation": [
-            0,
-            1.5707963267948966,
-            0
-          ],
-          "targetRotation": [
-            0,
-            1.5707963267948966,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            1
-          ],
-          "initialPosition": [
-            2,
-            0,
-            3
-          ],
-          "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-10-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
@@ -3314,16 +3741,16 @@
             0
           ],
           "targetPosition": [
+            -1,
             0,
-            1,
             1
           ],
           "initialPosition": [
             -2,
             0,
-            3
+            4
           ],
-          "accentColor": "#2dd4bf"
+          "accentColor": "#f59e0b"
         },
         {
           "id": "lvl-10-s3",
@@ -3350,14 +3777,14 @@
             0
           ],
           "targetPosition": [
-            0,
+            -1,
             1,
-            2
+            1
           ],
           "initialPosition": [
-            -3,
+            3,
             0,
-            4
+            -2
           ],
           "accentColor": "#60a5fa"
         },
@@ -3386,21 +3813,57 @@
             0
           ],
           "targetPosition": [
+            0,
+            1,
+            1
+          ],
+          "initialPosition": [
+            3,
+            0,
+            4
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-10-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
             -3,
             1,
             -2
           ],
           "initialPosition": [
-            -3,
+            -2,
             0,
             3
           ],
-          "accentColor": "#818cf8"
+          "accentColor": "#34d399"
         },
         {
-          "id": "lvl-10-b2",
-          "name": "Blank Pipe Frame",
-          "shape": "pipe-frame",
+          "id": "lvl-10-m1",
+          "name": "Mirror Block",
+          "shape": "mirror-block",
           "dims": [
             1,
             1,
@@ -3427,16 +3890,16 @@
             -2
           ],
           "initialPosition": [
-            3,
+            -3,
             0,
             3
           ],
-          "accentColor": "#38bdf8"
+          "accentColor": "#fde047"
         },
         {
-          "id": "lvl-10-m1",
-          "name": "Mirror Block",
-          "shape": "mirror-block",
+          "id": "lvl-10-b2",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
           "dims": [
             1,
             1,
@@ -3454,20 +3917,20 @@
           ],
           "targetRotation": [
             0,
-            -1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            -3,
+            0,
             2,
-            -2
+            1
           ],
           "initialPosition": [
-            -2,
+            0,
             0,
             4
           ],
-          "accentColor": "#fde047"
+          "accentColor": "#38bdf8"
         }
       ]
     },
@@ -3475,8 +3938,12 @@
       "id": "lvl-11",
       "number": "11",
       "title": "11. Anchored Pier",
-      "subtitle": "4 tight pads · 9 modules · 5F cap",
+      "subtitle": "6 pads · 12 modules · 5F · 0 shade",
       "windowCoordinates": [
+        [
+          -3,
+          0
+        ],
         [
           -2,
           0
@@ -3512,6 +3979,10 @@
         [
           2,
           1
+        ],
+        [
+          -1,
+          2
         ],
         [
           1,
@@ -3524,6 +3995,10 @@
           2
         ],
         [
+          -3,
+          -2
+        ],
+        [
           3,
           -2
         ],
@@ -3532,8 +4007,12 @@
           -2
         ],
         [
-          2,
-          -1
+          1,
+          1
+        ],
+        [
+          0,
+          0
         ]
       ],
       "maxHeight": 5,
@@ -3546,16 +4025,24 @@
         [
           1,
           0
+        ],
+        [
+          0,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
+        [
+          -3,
+          0
+        ],
         [
           3,
           0
         ]
       ],
-      "parMoves": 10,
-      "maxMoves": 22,
+      "parMoves": 13,
+      "maxMoves": 17,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -3625,7 +4112,7 @@
             0
           ],
           "targetPosition": [
-            3,
+            -3,
             0,
             -2
           ],
@@ -3635,6 +4122,42 @@
             -2
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-11-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            2,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-11-b1",
@@ -3666,9 +4189,9 @@
             -2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -3677,9 +4200,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            2,
             1,
-            1
+            1,
+            2
           ],
           "baseDims": [
             2,
@@ -3688,61 +4211,61 @@
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
             1,
             0,
-            -1
+            1
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
-            4
+            3
           ],
           "accentColor": "#f59e0b"
         },
         {
-          "id": "lvl-11-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
+          "id": "lvl-11-br2",
+          "name": "Bridge Plate (2×1×1)",
+          "shape": "bridge-plate",
           "dims": [
             1,
             1,
-            1
+            2
           ],
           "baseDims": [
-            1,
+            2,
             1,
             1
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
-            3,
-            1,
-            -2
+            0,
+            0,
+            0
           ],
           "initialPosition": [
-            -3,
+            1,
             0,
             3
           ],
-          "accentColor": "#2dd4bf"
+          "accentColor": "#f59e0b"
         },
         {
           "id": "lvl-11-s3",
@@ -3769,14 +4292,14 @@
             0
           ],
           "targetPosition": [
-            -2,
+            0,
             1,
-            2
+            1
           ],
           "initialPosition": [
-            1,
-            0,
-            3
+            2,
+            2,
+            -2
           ],
           "accentColor": "#60a5fa"
         },
@@ -3805,16 +4328,52 @@
             0
           ],
           "targetPosition": [
-            3,
-            2,
-            -2
+            1,
+            1,
+            1
           ],
           "initialPosition": [
-            3,
+            -1,
             0,
             3
           ],
           "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-11-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
+            2
+          ],
+          "initialPosition": [
+            0,
+            0,
+            3
+          ],
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-11-b2",
@@ -3841,14 +4400,14 @@
             0
           ],
           "targetPosition": [
+            0,
             1,
-            1,
-            -1
+            0
           ],
           "initialPosition": [
-            -2,
             0,
-            3
+            0,
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -3873,20 +4432,56 @@
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            2,
+            -2,
             1,
-            -1
+            2
           ],
           "initialPosition": [
+            -2,
+            0,
+            4
+          ],
+          "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-11-b3",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            0,
             2,
+            0
+          ],
+          "initialPosition": [
+            3,
             0,
             3
           ],
-          "accentColor": "#fde047"
+          "accentColor": "#38bdf8"
         }
       ]
     },
@@ -3894,7 +4489,7 @@
       "id": "lvl-12",
       "number": "12",
       "title": "12. Twin Span",
-      "subtitle": "4 tight pads · 9 modules · 5F cap",
+      "subtitle": "4 pads · 11 modules · 5F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -3925,60 +4520,72 @@
           0
         ],
         [
-          -2,
+          -3,
           1
         ],
         [
-          0,
+          -1,
           1
         ],
         [
-          2,
+          1,
+          1
+        ],
+        [
+          3,
           1
         ]
       ],
       "allowedFloorCells": [
         [
-          -3,
+          -2,
+          -2
+        ],
+        [
+          2,
           -2
         ],
         [
           -1,
-          -2
+          -1
+        ],
+        [
+          2,
+          -1
+        ]
+      ],
+      "maxHeight": 5,
+      "maxAllowedShaded": 0,
+      "vipBalconies": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          0
         ],
         [
           3,
           0
         ],
         [
-          -3,
-          -1
-        ]
-      ],
-      "maxHeight": 5,
-      "maxAllowedShaded": 1,
-      "vipBalconies": [
-        [
-          -2,
-          0
-        ],
-        [
-          0,
-          0
-        ],
-        [
-          2,
-          0
+          1,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
           -3,
           0
+        ],
+        [
+          -2,
+          0
         ]
       ],
-      "parMoves": 11,
-      "maxMoves": 23,
+      "parMoves": 13,
+      "maxMoves": 17,
       "sunPreset": "morning",
       "sunPosition": [
         10.4,
@@ -4011,12 +4618,12 @@
             0
           ],
           "targetPosition": [
-            -3,
+            -2,
             0,
             -2
           ],
           "initialPosition": [
-            -1,
+            2,
             0,
             -2
           ],
@@ -4047,14 +4654,14 @@
             0
           ],
           "targetPosition": [
-            -1,
+            2,
             0,
             -2
           ],
           "initialPosition": [
-            -2,
+            -1,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -4083,9 +4690,9 @@
             0
           ],
           "targetPosition": [
-            2,
+            -1,
             0,
-            0
+            -1
           ],
           "initialPosition": [
             0,
@@ -4119,12 +4726,12 @@
             0
           ],
           "targetPosition": [
-            -3,
+            2,
             0,
             -1
           ],
           "initialPosition": [
-            -1,
+            2,
             0,
             3
           ],
@@ -4155,14 +4762,14 @@
             0
           ],
           "targetPosition": [
-            3,
+            -1,
             1,
-            0
+            -1
           ],
           "initialPosition": [
             2,
-            0,
-            4
+            1,
+            -2
           ],
           "accentColor": "#2dd4bf"
         },
@@ -4191,20 +4798,20 @@
             0
           ],
           "targetPosition": [
-            -3,
+            2,
             1,
-            -1
+            0
           ],
           "initialPosition": [
-            -3,
-            0,
-            3
+            2,
+            2,
+            -2
           ],
           "accentColor": "#60a5fa"
         },
         {
-          "id": "lvl-12-s4",
-          "name": "Solar Unit 4",
+          "id": "lvl-12-s5",
+          "name": "Solar Unit 5",
           "shape": "cube",
           "dims": [
             1,
@@ -4227,16 +4834,16 @@
             0
           ],
           "targetPosition": [
-            -3,
+            -2,
             1,
-            0
+            -2
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
-            4
+            3
           ],
-          "accentColor": "#818cf8"
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-12-b2",
@@ -4263,9 +4870,9 @@
             0
           ],
           "targetPosition": [
-            2,
+            0,
             1,
-            0
+            -1
           ],
           "initialPosition": [
             3,
@@ -4275,9 +4882,45 @@
           "accentColor": "#38bdf8"
         },
         {
-          "id": "lvl-12-m1",
-          "name": "Mirror Block",
-          "shape": "mirror-block",
+          "id": "lvl-12-b3",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            -1
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-12-s4",
+          "name": "Solar Unit 4",
+          "shape": "cube",
           "dims": [
             1,
             1,
@@ -4300,11 +4943,47 @@
           ],
           "targetPosition": [
             -1,
+            2,
+            -1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-12-m1",
+          "name": "Mirror Block",
+          "shape": "mirror-block",
+          "dims": [
             1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            -1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            2,
             -2
           ],
           "initialPosition": [
-            0,
+            -3,
             0,
             4
           ],
@@ -4316,7 +4995,7 @@
       "id": "lvl-13",
       "number": "13",
       "title": "13. Concrete Spine",
-      "subtitle": "5 tight pads · 10 modules · 5F cap",
+      "subtitle": "6 pads · 12 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -4347,6 +5026,10 @@
           0
         ],
         [
+          -3,
+          1
+        ],
+        [
           -1,
           1
         ],
@@ -4361,50 +5044,62 @@
       ],
       "allowedFloorCells": [
         [
-          1,
+          0,
           2
+        ],
+        [
+          2,
+          -2
         ],
         [
           3,
           -2
         ],
         [
-          1,
+          -3,
           -2
         ],
         [
-          1,
-          1
+          -1,
+          -1
         ],
         [
           -2,
-          2
+          -1
         ]
       ],
-      "maxHeight": 5,
-      "maxAllowedShaded": 1,
+      "maxHeight": 6,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          -2,
+          -3,
           0
         ],
         [
-          0,
+          -1,
           0
         ],
         [
-          2,
+          1,
           0
+        ],
+        [
+          -1,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
+          2,
+          0
+        ],
+        [
           3,
           0
         ]
       ],
-      "parMoves": 11,
-      "maxMoves": 23,
+      "parMoves": 13,
+      "maxMoves": 17,
       "sunPreset": "afternoon",
       "sunPosition": [
         -10.4,
@@ -4437,12 +5132,12 @@
             0
           ],
           "targetPosition": [
-            1,
+            0,
             0,
             2
           ],
           "initialPosition": [
-            1,
+            0,
             0,
             2
           ],
@@ -4474,16 +5169,52 @@
             0
           ],
           "targetPosition": [
+            2,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            -2
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-13-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
             3,
             0,
             -2
           ],
           "initialPosition": [
+            -3,
             1,
-            0,
             -2
           ],
-          "accentColor": "#38bdf8"
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-13-b1",
@@ -4510,14 +5241,14 @@
             0
           ],
           "targetPosition": [
-            1,
+            -3,
             0,
             -2
           ],
           "initialPosition": [
-            -2,
+            1,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -4546,14 +5277,14 @@
             0
           ],
           "targetPosition": [
-            0,
-            0,
-            1
-          ],
-          "initialPosition": [
             -1,
             0,
-            3
+            -1
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -4582,52 +5313,16 @@
             0
           ],
           "targetPosition": [
-            -2,
+            -3,
             0,
-            2
+            -1
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
             3
           ],
           "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-13-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            2
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-13-s3",
@@ -4654,14 +5349,14 @@
             0
           ],
           "targetPosition": [
+            3,
             1,
-            1,
-            1
+            -2
           ],
           "initialPosition": [
             -3,
-            0,
-            4
+            2,
+            -2
           ],
           "accentColor": "#60a5fa"
         },
@@ -4690,16 +5385,52 @@
             0
           ],
           "targetPosition": [
-            -1,
+            0,
             1,
             2
           ],
           "initialPosition": [
-            -2,
+            -3,
             0,
-            4
+            3
           ],
           "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-13-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-13-b2",
@@ -4726,12 +5457,48 @@
             0
           ],
           "targetPosition": [
+            -2,
+            1,
+            -1
+          ],
+          "initialPosition": [
             0,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-13-b3",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
             1,
             1
           ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            1,
+            -1
+          ],
           "initialPosition": [
-            2,
+            -3,
             0,
             4
           ],
@@ -4758,18 +5525,18 @@
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            -1.5707963267948966,
             0
           ],
           "targetPosition": [
+            0,
             1,
-            1,
-            2
+            -1
           ],
           "initialPosition": [
+            3,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#fde047"
         }
@@ -4779,7 +5546,7 @@
       "id": "lvl-14",
       "number": "14",
       "title": "14. Pipe Skybridge",
-      "subtitle": "4 tight pads · 10 modules · 5F cap",
+      "subtitle": "6 pads · 13 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -4824,27 +5591,39 @@
         [
           -1,
           2
+        ],
+        [
+          1,
+          2
         ]
       ],
       "allowedFloorCells": [
         [
           -3,
-          -2
+          2
         ],
         [
-          0,
+          -3,
           -2
-        ],
-        [
-          -2,
-          0
         ],
         [
           3,
-          1
+          -2
+        ],
+        [
+          -1,
+          -2
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          0,
+          0
         ]
       ],
-      "maxHeight": 5,
+      "maxHeight": 6,
       "maxAllowedShaded": 0,
       "vipBalconies": [
         [
@@ -4858,16 +5637,24 @@
         [
           2,
           0
+        ],
+        [
+          0,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
           -3,
           0
+        ],
+        [
+          3,
+          0
         ]
       ],
-      "parMoves": 12,
-      "maxMoves": 24,
+      "parMoves": 14,
+      "maxMoves": 18,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -4875,6 +5662,43 @@
         12
       ],
       "pieces": [
+        {
+          "id": "lvl-14-core",
+          "name": "Anchored Core",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            2
+          ],
+          "accentColor": "#475569",
+          "isLocked": true
+        },
         {
           "id": "lvl-14-s1",
           "name": "Solar Unit 1",
@@ -4905,11 +5729,47 @@
             -2
           ],
           "initialPosition": [
-            0,
+            -1,
             0,
             -2
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-14-s2",
+          "name": "Solar Unit 2",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -1,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-14-b1",
@@ -4936,14 +5796,14 @@
             0
           ],
           "targetPosition": [
-            0,
+            -1,
             0,
             -2
           ],
           "initialPosition": [
-            2,
+            -2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -4972,12 +5832,12 @@
             0
           ],
           "targetPosition": [
-            -3,
             0,
-            0
+            0,
+            -1
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
             3
           ],
@@ -4988,9 +5848,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            2,
             1,
-            1
+            1,
+            2
           ],
           "baseDims": [
             2,
@@ -4999,61 +5859,25 @@
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
-            2,
-            0,
-            1
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-14-s2",
-          "name": "Solar Unit 2",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
             0,
             0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            1,
             0
           ],
           "initialPosition": [
-            3,
+            0,
             0,
             3
           ],
-          "accentColor": "#2dd4bf"
+          "accentColor": "#f59e0b"
         },
         {
           "id": "lvl-14-s3",
@@ -5080,14 +5904,14 @@
             0
           ],
           "targetPosition": [
-            -2,
+            0,
             1,
-            0
+            1
           ],
           "initialPosition": [
-            1,
+            3,
             0,
-            3
+            -2
           ],
           "accentColor": "#60a5fa"
         },
@@ -5116,16 +5940,52 @@
             0
           ],
           "targetPosition": [
-            2,
+            3,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-14-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
             1,
             1
           ],
-          "initialPosition": [
-            3,
-            0,
-            4
+          "baseDims": [
+            1,
+            1,
+            1
           ],
-          "accentColor": "#818cf8"
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            1,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-14-b2",
@@ -5152,14 +6012,14 @@
             0
           ],
           "targetPosition": [
-            3,
+            0,
             1,
-            1
+            -1
           ],
           "initialPosition": [
             -1,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -5188,12 +6048,12 @@
             0
           ],
           "targetPosition": [
-            -2,
-            2,
-            0
+            1,
+            1,
+            -1
           ],
           "initialPosition": [
-            0,
+            1,
             0,
             3
           ],
@@ -5220,20 +6080,56 @@
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
             0,
             1,
-            -2
+            0
           ],
           "initialPosition": [
-            1,
+            3,
             0,
             4
           ],
           "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-14-s6",
+          "name": "Solar Unit 6",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            4
+          ],
+          "accentColor": "#fbbf24"
         }
       ]
     },
@@ -5241,7 +6137,7 @@
       "id": "lvl-15",
       "number": "15",
       "title": "15. Solar Relay",
-      "subtitle": "4 tight pads · 10 modules · 6F cap",
+      "subtitle": "5 pads · 13 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -5286,9 +6182,17 @@
         [
           3,
           1
+        ],
+        [
+          0,
+          2
         ]
       ],
       "allowedFloorCells": [
+        [
+          -2,
+          2
+        ],
         [
           -3,
           -2
@@ -5298,19 +6202,19 @@
           -2
         ],
         [
-          0,
-          0
+          2,
+          1
         ],
         [
-          -3,
-          0
+          -1,
+          -1
         ]
       ],
       "maxHeight": 6,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          -2,
+          -1,
           0
         ],
         [
@@ -5320,16 +6224,24 @@
         [
           3,
           0
+        ],
+        [
+          1,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
           -3,
           0
+        ],
+        [
+          -3,
+          1
         ]
       ],
-      "parMoves": 12,
-      "maxMoves": 24,
+      "parMoves": 14,
+      "maxMoves": 18,
       "sunPreset": "morning",
       "sunPosition": [
         10.4,
@@ -5337,6 +6249,43 @@
         10.2
       ],
       "pieces": [
+        {
+          "id": "lvl-15-core",
+          "name": "Anchored Core",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            2
+          ],
+          "accentColor": "#475569",
+          "isLocked": true
+        },
         {
           "id": "lvl-15-s1",
           "name": "Solar Unit 1",
@@ -5403,7 +6352,7 @@
             -2
           ],
           "initialPosition": [
-            -1,
+            -3,
             0,
             4
           ],
@@ -5434,12 +6383,12 @@
             0
           ],
           "targetPosition": [
+            2,
             0,
-            0,
-            0
+            1
           ],
           "initialPosition": [
-            2,
+            0,
             0,
             3
           ],
@@ -5450,9 +6399,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
+            2,
             1,
-            1,
-            2
+            1
           ],
           "baseDims": [
             2,
@@ -5461,23 +6410,23 @@
           ],
           "rotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            -3,
+            -1,
             0,
-            0
+            -1
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
-            3
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -5506,52 +6455,16 @@
             0
           ],
           "targetPosition": [
-            0,
-            1,
-            0
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf"
-        },
-        {
-          "id": "lvl-15-s3",
-          "name": "Solar Unit 3",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
             -3,
             1,
-            1
+            -2
           ],
           "initialPosition": [
-            0,
-            0,
-            4
+            1,
+            1,
+            -2
           ],
-          "accentColor": "#60a5fa"
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-15-s4",
@@ -5578,16 +6491,52 @@
             0
           ],
           "targetPosition": [
+            3,
+            1,
+            1
+          ],
+          "initialPosition": [
+            1,
+            2,
+            -2
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-15-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
             1,
             1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
             0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            1
           ],
           "initialPosition": [
             -3,
             0,
             3
           ],
-          "accentColor": "#818cf8"
+          "accentColor": "#34d399"
         },
         {
           "id": "lvl-15-b2",
@@ -5614,9 +6563,45 @@
             0
           ],
           "targetPosition": [
-            -3,
+            0,
             1,
+            -1
+          ],
+          "initialPosition": [
+            1,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-15-b3",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
             0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            -1
           ],
           "initialPosition": [
             -1,
@@ -5646,11 +6631,11 @@
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
-            -3,
+            1,
             1,
             -2
           ],
@@ -5660,6 +6645,42 @@
             3
           ],
           "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-15-s3",
+          "name": "Solar Unit 3",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            3,
+            0,
+            3
+          ],
+          "accentColor": "#60a5fa"
         },
         {
           "id": "lvl-15-m2",
@@ -5682,16 +6703,16 @@
           ],
           "targetRotation": [
             0,
-            -1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            1,
-            1,
-            -2
+            -1,
+            2,
+            -1
           ],
           "initialPosition": [
-            3,
+            -2,
             0,
             4
           ],
@@ -5703,7 +6724,7 @@
       "id": "lvl-16",
       "number": "16",
       "title": "16. Monolith Gate",
-      "subtitle": "5 tight pads · 12 modules · 6F cap",
+      "subtitle": "5 pads · 14 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -5734,15 +6755,19 @@
           0
         ],
         [
-          -2,
+          -3,
           1
         ],
         [
-          0,
+          -1,
           1
         ],
         [
-          2,
+          1,
+          1
+        ],
+        [
+          3,
           1
         ],
         [
@@ -5752,7 +6777,7 @@
       ],
       "allowedFloorCells": [
         [
-          -1,
+          3,
           2
         ],
         [
@@ -5760,20 +6785,20 @@
           -2
         ],
         [
-          -3,
+          -1,
           -2
         ],
         [
-          1,
-          -1
+          2,
+          1
         ],
         [
-          -2,
-          0
+          1,
+          2
         ]
       ],
       "maxHeight": 6,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
           -3,
@@ -5784,18 +6809,26 @@
           0
         ],
         [
-          2,
+          1,
           0
+        ],
+        [
+          -1,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
           3,
           0
+        ],
+        [
+          3,
+          1
         ]
       ],
-      "parMoves": 13,
-      "maxMoves": 25,
+      "parMoves": 15,
+      "maxMoves": 19,
       "sunPreset": "afternoon",
       "sunPosition": [
         -10.4,
@@ -5828,12 +6861,12 @@
             0
           ],
           "targetPosition": [
-            -1,
+            3,
             0,
             2
           ],
           "initialPosition": [
-            -1,
+            3,
             0,
             2
           ],
@@ -5870,7 +6903,7 @@
             -2
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
             -2
           ],
@@ -5901,14 +6934,14 @@
             0
           ],
           "targetPosition": [
-            -3,
+            -1,
             0,
             -2
           ],
           "initialPosition": [
-            -3,
+            2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -5939,10 +6972,10 @@
           "targetPosition": [
             1,
             0,
-            -1
+            1
           ],
           "initialPosition": [
-            1,
+            -1,
             0,
             4
           ],
@@ -5953,9 +6986,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
+            2,
             1,
-            1,
-            2
+            1
           ],
           "baseDims": [
             2,
@@ -5964,21 +6997,21 @@
           ],
           "rotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
-            0
-          ],
-          "targetPosition": [
-            -2,
             0,
             0
           ],
+          "targetPosition": [
+            0,
+            0,
+            2
+          ],
           "initialPosition": [
-            -1,
+            0,
             0,
             3
           ],
@@ -6009,52 +7042,16 @@
             0
           ],
           "targetPosition": [
-            2,
+            3,
             1,
-            -1
+            -2
           ],
           "initialPosition": [
+            -1,
             1,
-            0,
-            3
+            -2
           ],
           "accentColor": "#2dd4bf"
-        },
-        {
-          "id": "lvl-16-s3",
-          "name": "Solar Unit 3",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            0
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            3
-          ],
-          "accentColor": "#60a5fa"
         },
         {
           "id": "lvl-16-s4",
@@ -6081,16 +7078,88 @@
             0
           ],
           "targetPosition": [
-            -2,
+            1,
+            1,
+            2
+          ],
+          "initialPosition": [
+            -1,
+            2,
+            -2
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-16-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
             1,
             1
           ],
           "initialPosition": [
-            -2,
+            3,
             0,
-            4
+            3
           ],
-          "accentColor": "#818cf8"
+          "accentColor": "#34d399"
+        },
+        {
+          "id": "lvl-16-s6",
+          "name": "Solar Unit 6",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
+            1
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            3
+          ],
+          "accentColor": "#fbbf24"
         },
         {
           "id": "lvl-16-b2",
@@ -6117,14 +7186,14 @@
             0
           ],
           "targetPosition": [
+            0,
             1,
-            1,
-            -1
+            2
           ],
           "initialPosition": [
+            -2,
             0,
-            0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -6153,14 +7222,14 @@
             0
           ],
           "targetPosition": [
-            -3,
+            3,
             1,
-            -2
+            2
           ],
           "initialPosition": [
-            -3,
+            -2,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -6185,20 +7254,56 @@
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
             -1,
             1,
-            2
+            -2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
             3
           ],
           "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-16-s3",
+          "name": "Solar Unit 3",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            4
+          ],
+          "accentColor": "#60a5fa"
         },
         {
           "id": "lvl-16-m2",
@@ -6221,16 +7326,16 @@
           ],
           "targetRotation": [
             0,
-            0,
+            -1.5707963267948966,
             0
           ],
           "targetPosition": [
-            -2,
+            1,
             2,
-            0
+            2
           ],
           "initialPosition": [
-            0,
+            1,
             0,
             4
           ],
@@ -6242,7 +7347,7 @@
       "id": "lvl-17",
       "number": "17",
       "title": "17. Island Viaduct",
-      "subtitle": "5 tight pads · 11 modules · 6F cap",
+      "subtitle": "5 pads · 13 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -6289,6 +7394,10 @@
           2
         ],
         [
+          0,
+          2
+        ],
+        [
           1,
           2
         ]
@@ -6307,12 +7416,12 @@
           -2
         ],
         [
-          0,
-          -1
+          3,
+          1
         ],
         [
-          -1,
-          2
+          2,
+          0
         ]
       ],
       "maxHeight": 6,
@@ -6329,6 +7438,10 @@
         [
           2,
           0
+        ],
+        [
+          0,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
@@ -6341,8 +7454,8 @@
           0
         ]
       ],
-      "parMoves": 13,
-      "maxMoves": 25,
+      "parMoves": 15,
+      "maxMoves": 19,
       "sunPreset": "noon",
       "sunPosition": [
         0,
@@ -6416,9 +7529,9 @@
             -2
           ],
           "initialPosition": [
+            2,
             1,
-            0,
-            4
+            -2
           ],
           "accentColor": "#2dd4bf"
         },
@@ -6452,7 +7565,7 @@
             -2
           ],
           "initialPosition": [
-            -3,
+            1,
             0,
             4
           ],
@@ -6463,9 +7576,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            2,
             1,
-            1
+            1,
+            2
           ],
           "baseDims": [
             2,
@@ -6474,18 +7587,18 @@
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
+            3,
             0,
-            0,
-            -1
+            1
           ],
           "initialPosition": [
             2,
@@ -6519,14 +7632,14 @@
             0
           ],
           "targetPosition": [
-            -1,
+            1,
             0,
-            2
+            0
           ],
           "initialPosition": [
-            -2,
+            -3,
             0,
-            3
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -6555,14 +7668,14 @@
             0
           ],
           "targetPosition": [
-            0,
+            3,
             1,
-            2
+            1
           ],
           "initialPosition": [
-            1,
-            0,
-            3
+            2,
+            2,
+            -2
           ],
           "accentColor": "#60a5fa"
         },
@@ -6591,12 +7704,12 @@
             0
           ],
           "targetPosition": [
-            -1,
+            3,
             1,
             2
           ],
           "initialPosition": [
-            2,
+            3,
             0,
             4
           ],
@@ -6627,9 +7740,9 @@
             0
           ],
           "targetPosition": [
-            -1,
             2,
-            2
+            1,
+            0
           ],
           "initialPosition": [
             -3,
@@ -6637,6 +7750,114 @@
             3
           ],
           "accentColor": "#34d399"
+        },
+        {
+          "id": "lvl-17-s6",
+          "name": "Solar Unit 6",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            1,
+            1,
+            0
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            4
+          ],
+          "accentColor": "#fbbf24"
+        },
+        {
+          "id": "lvl-17-b3",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            0,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-17-m2",
+          "name": "Mirror Block",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            3
+          ],
+          "accentColor": "#fde047"
         },
         {
           "id": "lvl-17-b2",
@@ -6663,14 +7884,14 @@
             0
           ],
           "targetPosition": [
-            0,
-            1,
-            -1
+            2,
+            2,
+            0
           ],
           "initialPosition": [
-            -2,
+            1,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -6699,50 +7920,14 @@
             0
           ],
           "targetPosition": [
-            1,
-            1,
-            -1
-          ],
-          "initialPosition": [
-            -1,
-            0,
-            4
-          ],
-          "accentColor": "#fde047"
-        },
-        {
-          "id": "lvl-17-m2",
-          "name": "Mirror Block",
-          "shape": "mirror-block",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            1.5707963267948966,
-            0
-          ],
-          "targetPosition": [
+            3,
             2,
-            1,
-            -2
+            1
           ],
           "initialPosition": [
+            -2,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#fde047"
         }
@@ -6752,7 +7937,7 @@
       "id": "lvl-18",
       "number": "18",
       "title": "18. Golden Prism",
-      "subtitle": "5 tight pads · 13 modules · 6F cap",
+      "subtitle": "5 pads · 14 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -6799,13 +7984,17 @@
           1
         ],
         [
-          0,
+          -1,
+          2
+        ],
+        [
+          1,
           2
         ]
       ],
       "allowedFloorCells": [
         [
-          -3,
+          3,
           2
         ],
         [
@@ -6817,38 +8006,46 @@
           -2
         ],
         [
-          2,
-          0
+          1,
+          -1
         ],
         [
-          -1,
-          -1
+          2,
+          1
         ]
       ],
       "maxHeight": 6,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
-          -2,
+          -1,
           0
         ],
         [
-          0,
+          1,
           0
         ],
         [
-          2,
+          3,
           0
+        ],
+        [
+          1,
+          1
         ]
       ],
       "shadeSeekerBalconies": [
         [
           -3,
           0
+        ],
+        [
+          -3,
+          1
         ]
       ],
-      "parMoves": 14,
-      "maxMoves": 26,
+      "parMoves": 15,
+      "maxMoves": 19,
       "sunPreset": "morning",
       "sunPosition": [
         10.4,
@@ -6881,12 +8078,12 @@
             0
           ],
           "targetPosition": [
-            -3,
+            3,
             0,
             2
           ],
           "initialPosition": [
-            -3,
+            3,
             0,
             2
           ],
@@ -6959,7 +8156,7 @@
             -2
           ],
           "initialPosition": [
-            0,
+            -3,
             0,
             3
           ],
@@ -6970,9 +8167,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
+            2,
             1,
-            1,
-            2
+            1
           ],
           "baseDims": [
             2,
@@ -6981,23 +8178,23 @@
           ],
           "rotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            0,
             0
           ],
           "targetPosition": [
-            2,
             0,
-            0
+            0,
+            -1
           ],
           "initialPosition": [
-            1,
+            -3,
             0,
-            3
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -7026,14 +8223,14 @@
             0
           ],
           "targetPosition": [
-            -1,
+            1,
             0,
-            -1
+            1
           ],
           "initialPosition": [
-            2,
+            -2,
             0,
-            4
+            3
           ],
           "accentColor": "#f59e0b"
         },
@@ -7062,52 +8259,16 @@
             0
           ],
           "targetPosition": [
-            2,
+            -3,
             1,
-            0
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#2dd4bf"
-        },
-        {
-          "id": "lvl-18-s3",
-          "name": "Solar Unit 3",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            2,
-            1,
-            1
+            -2
           ],
           "initialPosition": [
             -1,
-            0,
-            4
+            1,
+            -2
           ],
-          "accentColor": "#60a5fa"
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-18-s4",
@@ -7134,14 +8295,14 @@
             0
           ],
           "targetPosition": [
-            -3,
+            2,
             1,
-            2
+            1
           ],
           "initialPosition": [
             -1,
-            0,
-            3
+            2,
+            -2
           ],
           "accentColor": "#818cf8"
         },
@@ -7170,16 +8331,52 @@
             0
           ],
           "targetPosition": [
-            -3,
             1,
-            -2
+            1,
+            1
           ],
           "initialPosition": [
-            2,
             0,
-            3
+            0,
+            4
           ],
           "accentColor": "#34d399"
+        },
+        {
+          "id": "lvl-18-s6",
+          "name": "Solar Unit 6",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            1,
+            2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            4
+          ],
+          "accentColor": "#fbbf24"
         },
         {
           "id": "lvl-18-b2",
@@ -7206,14 +8403,14 @@
             0
           ],
           "targetPosition": [
-            0,
+            1,
             1,
             -1
           ],
           "initialPosition": [
             0,
             0,
-            4
+            3
           ],
           "accentColor": "#38bdf8"
         },
@@ -7242,16 +8439,88 @@
             0
           ],
           "targetPosition": [
-            -1,
+            0,
             1,
             -1
           ],
           "initialPosition": [
-            -3,
+            -1,
             0,
             4
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-18-m2",
+          "name": "Mirror Block",
+          "shape": "mirror-block",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-18-s3",
+          "name": "Solar Unit 3",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            3,
+            0,
+            3
+          ],
+          "accentColor": "#60a5fa"
         },
         {
           "id": "lvl-18-m1",
@@ -7278,48 +8547,12 @@
             0
           ],
           "targetPosition": [
-            -1,
-            1,
-            -2
+            3,
+            2,
+            2
           ],
           "initialPosition": [
-            -3,
-            0,
-            3
-          ],
-          "accentColor": "#fde047"
-        },
-        {
-          "id": "lvl-18-m2",
-          "name": "Mirror Block",
-          "shape": "mirror-block",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            -1.5707963267948966,
-            0
-          ],
-          "targetPosition": [
             2,
-            2,
-            0
-          ],
-          "initialPosition": [
-            -2,
             0,
             4
           ],
@@ -7331,7 +8564,7 @@
       "id": "lvl-19",
       "number": "19",
       "title": "19. Westwind Crown",
-      "subtitle": "4 tight pads · 12 modules · 6F cap",
+      "subtitle": "5 pads · 14 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -7362,15 +8595,19 @@
           0
         ],
         [
-          -2,
+          -3,
           1
         ],
         [
-          0,
+          -1,
           1
         ],
         [
-          2,
+          1,
+          1
+        ],
+        [
+          3,
           1
         ],
         [
@@ -7384,24 +8621,28 @@
       ],
       "allowedFloorCells": [
         [
+          -2,
+          2
+        ],
+        [
           3,
           -2
         ],
         [
-          1,
+          0,
           -2
         ],
         [
-          2,
-          -1
+          3,
+          2
         ],
         [
-          2,
+          -1,
           1
         ]
       ],
       "maxHeight": 6,
-      "maxAllowedShaded": 1,
+      "maxAllowedShaded": 0,
       "vipBalconies": [
         [
           -3,
@@ -7416,7 +8657,11 @@
           0
         ],
         [
-          2,
+          -1,
+          1
+        ],
+        [
+          1,
           1
         ]
       ],
@@ -7424,10 +8669,14 @@
         [
           3,
           0
+        ],
+        [
+          3,
+          1
         ]
       ],
-      "parMoves": 14,
-      "maxMoves": 26,
+      "parMoves": 15,
+      "maxMoves": 19,
       "sunPreset": "afternoon",
       "sunPosition": [
         -10.4,
@@ -7435,6 +8684,43 @@
         10.2
       ],
       "pieces": [
+        {
+          "id": "lvl-19-core",
+          "name": "Anchored Core",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -2,
+            0,
+            2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            2
+          ],
+          "accentColor": "#475569",
+          "isLocked": true
+        },
         {
           "id": "lvl-19-s1",
           "name": "Solar Unit 1",
@@ -7465,7 +8751,7 @@
             -2
           ],
           "initialPosition": [
-            1,
+            0,
             0,
             -2
           ],
@@ -7496,14 +8782,14 @@
             0
           ],
           "targetPosition": [
-            1,
+            0,
             0,
             -2
           ],
           "initialPosition": [
-            -1,
+            -2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -7532,14 +8818,14 @@
             0
           ],
           "targetPosition": [
-            1,
+            2,
             0,
-            -1
+            2
           ],
           "initialPosition": [
+            -1,
             0,
-            0,
-            3
+            4
           ],
           "accentColor": "#f59e0b"
         },
@@ -7548,9 +8834,9 @@
           "name": "Bridge Plate (2×1×1)",
           "shape": "bridge-plate",
           "dims": [
-            2,
             1,
-            1
+            1,
+            2
           ],
           "baseDims": [
             2,
@@ -7559,23 +8845,23 @@
           ],
           "rotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetRotation": [
             0,
-            0,
+            1.5707963267948966,
             0
           ],
           "targetPosition": [
-            2,
+            -1,
             0,
             1
           ],
           "initialPosition": [
+            3,
             0,
-            0,
-            4
+            3
           ],
           "accentColor": "#f59e0b"
         },
@@ -7604,52 +8890,16 @@
             0
           ],
           "targetPosition": [
-            2,
-            1,
-            -1
-          ],
-          "initialPosition": [
-            -3,
-            0,
-            4
-          ],
-          "accentColor": "#2dd4bf"
-        },
-        {
-          "id": "lvl-19-s3",
-          "name": "Solar Unit 3",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
             3,
             1,
-            1
+            -2
           ],
           "initialPosition": [
-            -2,
             0,
-            3
+            1,
+            -2
           ],
-          "accentColor": "#60a5fa"
+          "accentColor": "#2dd4bf"
         },
         {
           "id": "lvl-19-s4",
@@ -7676,14 +8926,14 @@
             0
           ],
           "targetPosition": [
-            2,
+            3,
             1,
-            1
+            2
           ],
           "initialPosition": [
-            -2,
             0,
-            4
+            2,
+            -2
           ],
           "accentColor": "#818cf8"
         },
@@ -7712,16 +8962,52 @@
             0
           ],
           "targetPosition": [
-            3,
+            -1,
             1,
-            -2
+            2
           ],
           "initialPosition": [
-            3,
+            -3,
             0,
-            4
+            3
           ],
           "accentColor": "#34d399"
+        },
+        {
+          "id": "lvl-19-s6",
+          "name": "Solar Unit 6",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            1
+          ],
+          "initialPosition": [
+            -1,
+            0,
+            3
+          ],
+          "accentColor": "#fbbf24"
         },
         {
           "id": "lvl-19-b2",
@@ -7748,14 +9034,14 @@
             0
           ],
           "targetPosition": [
+            0,
             1,
-            1,
-            -1
+            -2
           ],
           "initialPosition": [
             2,
             0,
-            3
+            4
           ],
           "accentColor": "#38bdf8"
         },
@@ -7784,12 +9070,12 @@
             0
           ],
           "targetPosition": [
+            2,
             1,
-            1,
-            -2
+            2
           ],
           "initialPosition": [
-            3,
+            2,
             0,
             3
           ],
@@ -7820,16 +9106,52 @@
             0
           ],
           "targetPosition": [
-            2,
-            2,
-            -1
+            -2,
+            1,
+            2
           ],
           "initialPosition": [
-            -1,
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#fde047"
+        },
+        {
+          "id": "lvl-19-s3",
+          "name": "Solar Unit 3",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            3,
+            2,
+            -2
+          ],
+          "initialPosition": [
+            -3,
             0,
             4
           ],
-          "accentColor": "#fde047"
+          "accentColor": "#60a5fa"
         },
         {
           "id": "lvl-19-m2",
@@ -7856,12 +9178,12 @@
             0
           ],
           "targetPosition": [
+            0,
             2,
-            2,
-            1
+            -2
           ],
           "initialPosition": [
-            -3,
+            -2,
             0,
             3
           ],
@@ -7873,7 +9195,7 @@
       "id": "lvl-20",
       "number": "20",
       "title": "20. Grand Solar Arcology",
-      "subtitle": "5 tight pads · 13 modules · 6F cap",
+      "subtitle": "5 pads · 14 modules · 6F · 0 shade",
       "windowCoordinates": [
         [
           -3,
@@ -7908,6 +9230,10 @@
           1
         ],
         [
+          -2,
+          1
+        ],
+        [
           -1,
           1
         ],
@@ -7930,7 +9256,7 @@
       ],
       "allowedFloorCells": [
         [
-          2,
+          -3,
           2
         ],
         [
@@ -7938,36 +9264,40 @@
           -2
         ],
         [
-          0,
+          -1,
           -2
         ],
         [
-          -2,
-          0
-        ],
-        [
-          -2,
+          2,
           1
-        ]
-      ],
-      "maxHeight": 6,
-      "maxAllowedShaded": 1,
-      "vipBalconies": [
-        [
-          -2,
-          0
-        ],
-        [
-          0,
-          0
         ],
         [
           2,
+          -1
+        ]
+      ],
+      "maxHeight": 6,
+      "maxAllowedShaded": 0,
+      "vipBalconies": [
+        [
+          -1,
           0
         ],
         [
-          0,
+          1,
+          0
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          1,
           1
+        ],
+        [
+          -1,
+          2
         ]
       ],
       "shadeSeekerBalconies": [
@@ -7980,8 +9310,8 @@
           1
         ]
       ],
-      "parMoves": 14,
-      "maxMoves": 26,
+      "parMoves": 15,
+      "maxMoves": 18,
       "sunPreset": "morning",
       "sunPosition": [
         10.4,
@@ -8014,12 +9344,12 @@
             0
           ],
           "targetPosition": [
-            2,
+            -3,
             0,
             2
           ],
           "initialPosition": [
-            2,
+            -3,
             0,
             2
           ],
@@ -8056,11 +9386,119 @@
             -2
           ],
           "initialPosition": [
-            0,
+            -1,
             0,
             -2
           ],
           "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-20-b1",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            0,
+            -2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            3
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-20-br1",
+          "name": "Bridge Plate (2×1×1)",
+          "shape": "bridge-plate",
+          "dims": [
+            1,
+            1,
+            2
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            2,
+            0,
+            1
+          ],
+          "initialPosition": [
+            2,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b"
+        },
+        {
+          "id": "lvl-20-br2",
+          "name": "Bridge Plate (2×1×1)",
+          "shape": "bridge-plate",
+          "dims": [
+            1,
+            1,
+            2
+          ],
+          "baseDims": [
+            2,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetRotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "targetPosition": [
+            2,
+            0,
+            -1
+          ],
+          "initialPosition": [
+            -3,
+            0,
+            3
+          ],
+          "accentColor": "#f59e0b"
         },
         {
           "id": "lvl-20-s2",
@@ -8092,11 +9530,191 @@
             -2
           ],
           "initialPosition": [
-            -3,
+            -1,
+            1,
+            -2
+          ],
+          "accentColor": "#2dd4bf"
+        },
+        {
+          "id": "lvl-20-s4",
+          "name": "Solar Unit 4",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            0
+          ],
+          "initialPosition": [
+            -1,
+            2,
+            -2
+          ],
+          "accentColor": "#818cf8"
+        },
+        {
+          "id": "lvl-20-s5",
+          "name": "Solar Unit 5",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            2
+          ],
+          "initialPosition": [
+            1,
+            0,
+            3
+          ],
+          "accentColor": "#34d399"
+        },
+        {
+          "id": "lvl-20-s6",
+          "name": "Solar Unit 6",
+          "shape": "cube",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            1
+          ],
+          "initialPosition": [
+            -1,
             0,
             4
           ],
-          "accentColor": "#2dd4bf"
+          "accentColor": "#fbbf24"
+        },
+        {
+          "id": "lvl-20-b2",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            2,
+            1,
+            -1
+          ],
+          "initialPosition": [
+            3,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8"
+        },
+        {
+          "id": "lvl-20-b3",
+          "name": "Blank Pipe Frame",
+          "shape": "pipe-frame",
+          "dims": [
+            1,
+            1,
+            1
+          ],
+          "baseDims": [
+            1,
+            1,
+            1
+          ],
+          "rotation": [
+            0,
+            0,
+            0
+          ],
+          "targetRotation": [
+            0,
+            0,
+            0
+          ],
+          "targetPosition": [
+            -1,
+            1,
+            -2
+          ],
+          "initialPosition": [
+            -2,
+            0,
+            4
+          ],
+          "accentColor": "#38bdf8"
         },
         {
           "id": "lvl-20-s3",
@@ -8128,263 +9746,11 @@
             -2
           ],
           "initialPosition": [
-            1,
-            0,
-            4
-          ],
-          "accentColor": "#60a5fa"
-        },
-        {
-          "id": "lvl-20-b1",
-          "name": "Blank Pipe Frame",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            0,
-            0,
-            -2
-          ],
-          "initialPosition": [
             -1,
             0,
-            4
-          ],
-          "accentColor": "#38bdf8"
-        },
-        {
-          "id": "lvl-20-br1",
-          "name": "Bridge Plate (2×1×1)",
-          "shape": "bridge-plate",
-          "dims": [
-            2,
-            1,
-            1
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            0,
-            0
-          ],
-          "initialPosition": [
-            1,
-            0,
             3
           ],
-          "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-20-br2",
-          "name": "Bridge Plate (2×1×1)",
-          "shape": "bridge-plate",
-          "dims": [
-            1,
-            1,
-            2
-          ],
-          "baseDims": [
-            2,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            1.5707963267948966,
-            0
-          ],
-          "targetRotation": [
-            0,
-            1.5707963267948966,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            0,
-            1
-          ],
-          "initialPosition": [
-            0,
-            0,
-            3
-          ],
-          "accentColor": "#f59e0b"
-        },
-        {
-          "id": "lvl-20-s4",
-          "name": "Solar Unit 4",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            2
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            3
-          ],
-          "accentColor": "#818cf8"
-        },
-        {
-          "id": "lvl-20-s5",
-          "name": "Solar Unit 5",
-          "shape": "cube",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            1
-          ],
-          "initialPosition": [
-            -2,
-            0,
-            4
-          ],
-          "accentColor": "#34d399"
-        },
-        {
-          "id": "lvl-20-b2",
-          "name": "Blank Pipe Frame",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -2,
-            1,
-            0
-          ],
-          "initialPosition": [
-            2,
-            0,
-            4
-          ],
-          "accentColor": "#38bdf8"
-        },
-        {
-          "id": "lvl-20-b3",
-          "name": "Blank Pipe Frame",
-          "shape": "pipe-frame",
-          "dims": [
-            1,
-            1,
-            1
-          ],
-          "baseDims": [
-            1,
-            1,
-            1
-          ],
-          "rotation": [
-            0,
-            0,
-            0
-          ],
-          "targetRotation": [
-            0,
-            0,
-            0
-          ],
-          "targetPosition": [
-            -3,
-            1,
-            0
-          ],
-          "initialPosition": [
-            3,
-            0,
-            3
-          ],
-          "accentColor": "#38bdf8"
+          "accentColor": "#60a5fa"
         },
         {
           "id": "lvl-20-m1",
@@ -8412,13 +9778,13 @@
           ],
           "targetPosition": [
             2,
-            1,
-            2
+            2,
+            1
           ],
           "initialPosition": [
-            -3,
             0,
-            3
+            0,
+            4
           ],
           "accentColor": "#fde047"
         },
@@ -8443,16 +9809,16 @@
           ],
           "targetRotation": [
             0,
-            1.5707963267948966,
+            -1.5707963267948966,
             0
           ],
           "targetPosition": [
-            0,
-            1,
+            -3,
+            3,
             -2
           ],
           "initialPosition": [
-            -1,
+            0,
             0,
             3
           ],
