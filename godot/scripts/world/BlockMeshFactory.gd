@@ -205,7 +205,7 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 	plate.mesh = pm
 	plate.position = Vector3(0.0, 0.0, 0.0)
 	plate.material_override = deck_mat
-	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(plate)
 
 	# Flush yellow hazard edge trim along the long sides (exact thickness t so nothing pokes into upper blocks!)
@@ -217,7 +217,7 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 			rail.mesh = rm
 			rail.position = Vector3(0.0, 0.0, sz)
 			rail.material_override = rail_mat
-			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			parent.add_child(rail)
 	else:
 		for sx in [-w * 0.47, w * 0.47]:
@@ -227,7 +227,7 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 			rail.mesh = rm
 			rail.position = Vector3(sx, 0.0, 0.0)
 			rail.material_override = rail_mat
-			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			parent.add_child(rail)
 
 	# Subtle dark steel truss stripes across deck top for clear readability
@@ -248,7 +248,7 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 			rib.position = Vector3(0.0, 0.0, frac * d * 0.84)
 		rib.mesh = rbm
 		rib.material_override = stripe_mat
-		rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		parent.add_child(rib)
 
 

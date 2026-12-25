@@ -93,10 +93,10 @@ func _setup_environment() -> void:
 
 	_sun_light = DirectionalLight3D.new()
 	_sun_light.shadow_enabled = true
-	_sun_light.directional_shadow_max_distance = 36.0
-	_sun_light.shadow_bias = 0.02
-	_sun_light.shadow_normal_bias = 1.0
-	_sun_light.light_energy = 2.05
+	_sun_light.directional_shadow_max_distance = 24.0
+	_sun_light.shadow_bias = 0.008
+	_sun_light.shadow_normal_bias = 0.35
+	_sun_light.light_energy = 2.15
 	add_child(_sun_light)
 
 	# Gentle sky-blue bounce fill from back-left so shaded faces stay rich & readable, never muddy grey
@@ -168,6 +168,7 @@ func _compute_balcony_sig() -> String:
 
 
 func rebuild_all() -> void:
+	_crane.cancel_hold_immediate()
 	_apply_sun_atmosphere()
 	_rebuild_stage()
 	_rebuild_balconies_and_rays()
@@ -194,7 +195,18 @@ func _on_selection_changed(piece_id: String) -> void:
 	if piece_id != "":
 		var p := GameState.get_piece(piece_id)
 		if not p.is_empty():
-			_crane.hover_above(PuzzleRules.get_piece_world_center(p["position"], p["dims"]))
+			# Ensure freshly rebuilt node exists (with selected electric cyan highlight) before lifting!
+			if _active_transfer_piece_id == "":
+				_rebuild_pieces()
+			var node: Node3D = _piece_nodes.get(piece_id, null)
+			if node and is_instance_valid(node):
+				var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
+				var base_c: Vector3 = vis_centers.get(piece_id, PuzzleRules.get_piece_world_center(p["position"], p["dims"]))
+				var half_h := PuzzleRules.get_piece_visual_height(p) * 0.5
+				_crane.pick_up_and_hold(piece_id, node, base_c, half_h, ProgressStore.crane_speed_mode)
+	else:
+		if _active_transfer_piece_id == "":
+			_crane.release_held(ProgressStore.crane_speed_mode)
 	_update_preview()
 
 
@@ -432,33 +444,79 @@ func _rebuild_pieces() -> void:
 	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
 
 	for p in GameState.pieces:
+		var pid := str(p["id"])
 		var pos: Vector3i = p["position"]
 		var is_tunnel := str(p["shape"]) == "pipe-frame" and tunnel_pipes.has("%d,%d,%d" % [pos.x, pos.y, pos.z])
-		var node := BlockMeshFactory.create_piece_node(p, theme_cfg, p["id"] == GameState.selected_piece_id, is_tunnel)
-		node.position = vis_centers.get(p["id"], PuzzleRules.get_piece_world_center(pos, p["dims"]))
+		var node := BlockMeshFactory.create_piece_node(p, theme_cfg, pid == GameState.selected_piece_id, is_tunnel)
+		if _crane and _crane.is_holding(pid):
+			node.position = _crane.get_held_world_center()
+			_crane.rebind_held_node(node, PuzzleRules.get_piece_visual_height(p) * 0.5)
+		else:
+			node.position = vis_centers.get(pid, PuzzleRules.get_piece_world_center(pos, p["dims"]))
 		_pieces_root.add_child(node)
-		_piece_nodes[p["id"]] = node
+		_piece_nodes[pid] = node
+
+
+func _project_shadow_point(wx: float, wy: float, wz: float, cot_x: float, cot_z: float) -> Vector3:
+	var floor_y := PuzzleRules.FLOOR_WORLD_Y
+	var dy := maxf(0.0, wy - floor_y)
+	var raw_z := wz - dy * cot_z
+	var wall_face := WALL_Z + 0.04
+	if raw_z < wall_face and cot_z > 0.001:
+		var t_wall := clampf((wz - wall_face) / (dy * cot_z), 0.0, 1.0)
+		return Vector3(wx - dy * cot_x * t_wall, maxf(floor_y + 0.03, wy - dy * t_wall), wall_face)
+	return Vector3(wx - dy * cot_x, floor_y + 0.028, raw_z)
 
 
 func _project_floor_corner(wx: float, wy: float, wz: float, cot_x: float, cot_z: float) -> Vector3:
 	var floor_y := PuzzleRules.FLOOR_WORLD_Y
 	var dy := maxf(0.0, wy - floor_y)
 	var raw_z := wz - dy * cot_z
-	var t := clampf((wz - (WALL_Z + 0.04)) / maxf(0.001, dy * cot_z), 0.0, 1.0) if (raw_z < WALL_Z + 0.04 and cot_z > 0.001) else 1.0
-	return Vector3(wx - dy * cot_x * t, floor_y + 0.025, maxf(WALL_Z + 0.04, wz - dy * cot_z * t))
+	var wall_face := WALL_Z + 0.04
+	var t := clampf((wz - wall_face) / maxf(0.001, dy * cot_z), 0.0, 1.0) if (raw_z < wall_face and cot_z > 0.001) else 1.0
+	return Vector3(wx - dy * cot_x * t, floor_y + 0.028, maxf(wall_face, wz - dy * cot_z * t))
 
 
-func _add_angled_shadow_quad(parent: Node3D, pos: Vector3i, dims: Vector3i, fill_col: Color, edge_col: Color, alpha: float) -> void:
+func _add_edge_strip(parent: Node3D, a: Vector3, b: Vector3, thickness: float, mat: Material) -> void:
+	var delta := b - a
+	var length := delta.length()
+	if length < 0.02:
+		return
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(thickness, 0.014, length)
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = (a + b) * 0.5 + Vector3(0.0, 0.006, 0.0)
+	mi.rotation.y = atan2(delta.x, delta.z)
+	parent.add_child(mi)
+
+
+func _add_angled_shadow_quad(
+	parent: Node3D,
+	pos: Vector3i,
+	dims: Vector3i,
+	fill_col: Color,
+	edge_col: Color,
+	alpha: float,
+	vis_center_override: Vector3 = Vector3(0, -9999, 0),
+	vis_h_override: float = -1.0
+) -> void:
 	var sp := PuzzleRules.BLOCK_SPACING
 	var cot_x := GameState.sun_position.x / maxf(0.01, GameState.sun_position.y)
 	var cot_z := GameState.sun_position.z / maxf(0.01, GameState.sun_position.y)
-	var min_x := (float(pos.x) - 0.46) * sp
-	var max_x := (float(pos.x + dims.x) - 0.54) * sp
-	var min_z := (float(pos.z) - 0.46) * sp
-	var max_z := (float(pos.z + dims.z) - 0.54) * sp
+	var min_x := (float(pos.x) - 0.48) * sp
+	var max_x := (float(pos.x + dims.x) - 0.52) * sp
+	var min_z := (float(pos.z) - 0.48) * sp
+	var max_z := (float(pos.z + dims.z) - 0.52) * sp
 	var bot_y := maxf(PuzzleRules.FLOOR_WORLD_Y, PuzzleRules.FLOOR_WORLD_Y + float(pos.y) * sp)
 	var top_y := PuzzleRules.FLOOR_WORLD_Y + float(pos.y + dims.y) * sp
+	if vis_center_override.y > -999.0 and vis_h_override > 0.0:
+		bot_y = maxf(PuzzleRules.FLOOR_WORLD_Y, vis_center_override.y - vis_h_override * 0.5)
+		top_y = vis_center_override.y + vis_h_override * 0.5
 
+	# Accurate ground footprint using true block visual bottom & top height
 	var fl := _project_floor_corner(min_x, bot_y, max_z, cot_x, cot_z)
 	var fr := _project_floor_corner(max_x, bot_y, max_z, cot_x, cot_z)
 	var bl := _project_floor_corner(min_x, top_y, min_z, cot_x, cot_z)
@@ -480,26 +538,36 @@ func _add_angled_shadow_quad(parent: Node3D, pos: Vector3i, dims: Vector3i, fill
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 
-	var em := ImmediateMesh.new()
-	em.surface_begin(Mesh.PRIMITIVE_LINES)
+	# Solid visible outline strips (clearly legible on high-DPI phones!)
+	var edge_mat := StandardMaterial3D.new()
+	edge_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	edge_mat.albedo_color = edge_col
 	for pair in [[fl, fr], [fr, br], [br, bl], [bl, fl]]:
-		em.surface_add_vertex(pair[0] + Vector3(0.0, 0.004, 0.0))
-		em.surface_add_vertex(pair[1] + Vector3(0.0, 0.004, 0.0))
-	em.surface_end()
-	var emi := MeshInstance3D.new()
-	emi.mesh = em
-	var emat := StandardMaterial3D.new()
-	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	emat.albedo_color = edge_col
-	emi.material_override = emat
-	emi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(emi)
+		_add_edge_strip(parent, pair[0], pair[1], 0.026, edge_mat)
+
+	# If the sun ray climbs onto the balcony facade wall (WALL_Z), draw a matching wall-hit shadow patch!
+	var w_bl := _project_shadow_point(min_x, bot_y, min_z, cot_x, cot_z)
+	var w_br := _project_shadow_point(max_x, bot_y, min_z, cot_x, cot_z)
+	var w_tl := _project_shadow_point(min_x, top_y, min_z, cot_x, cot_z)
+	var w_tr := _project_shadow_point(max_x, top_y, min_z, cot_x, cot_z)
+	if w_tl.y > PuzzleRules.FLOOR_WORLD_Y + 0.06 and absf(w_tl.z - (WALL_Z + 0.04)) < 0.05:
+		var wm := ImmediateMesh.new()
+		wm.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [w_bl, w_br, w_tr, w_bl, w_tr, w_tl]:
+			wm.surface_add_vertex(v + Vector3(0.0, 0.0, 0.015))
+		wm.surface_end()
+		var wmi := MeshInstance3D.new()
+		wmi.mesh = wm
+		wmi.material_override = mat
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(wmi)
 
 
 func _rebuild_shadows() -> void:
 	_clear_children(_shadows_root)
 	var ws := GameState.win_status
 	var seeker_set: Dictionary = ws.get("shade_seeker_set", {})
+	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
 	for p in GameState.pieces:
 		if not PuzzleRules.does_shape_block_sun(p["shape"]):
 			continue
@@ -512,9 +580,13 @@ func _rebuild_shadows() -> void:
 					hits_seeker = true
 				else:
 					hits_prot = true
-		var fc := Color("#450a0a") if hits_prot else Color("#083344") if hits_seeker else Color("#090d16")
-		var ec := Color("#ef4444") if hits_prot else Color("#06b6d4") if hits_seeker else Color("#020617")
-		_add_angled_shadow_quad(_shadows_root, p["position"], p["dims"], fc, ec, 0.56 if hits_prot else 0.44)
+		var is_br := PuzzleRules.is_bridge_plate(str(p["shape"]))
+		var fc := Color("#991b1b") if hits_prot else Color("#0e7490") if hits_seeker else Color("#090d16")
+		var ec := Color("#f87171") if hits_prot else Color("#22d3ee") if hits_seeker else Color("#1e293b")
+		var vc: Vector3 = vis_centers.get(p["id"], PuzzleRules.get_piece_world_center(p["position"], p["dims"]))
+		var vh := PuzzleRules.get_piece_visual_height(p)
+		var alpha := 0.64 if hits_prot else 0.56 if hits_seeker else 0.42 if is_br else 0.56
+		_add_angled_shadow_quad(_shadows_root, p["position"], p["dims"], fc, ec, alpha, vc, vh)
 
 
 func _add_beam_cylinder(parent: Node3D, start_pt: Vector3, end_pt: Vector3, radius: float, color: Color, alpha: float) -> void:
@@ -676,7 +748,8 @@ func _update_preview() -> void:
 
 	if is_bridge:
 		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#f59e0b"), p_surf_y)
-		hover_shadow_feedback.emit({"kind": "blank", "message": "Bridge Plate ready — solid blocks can stand on top over gaps."})
+		_add_angled_shadow_quad(_preview_root, gp, piece["dims"], Color("#090d16"), Color("#f59e0b"), 0.42, p_vis_center, PuzzleRules.get_piece_visual_height(p_ghost))
+		hover_shadow_feedback.emit({"kind": "blank", "message": "Bridge Plate ready — casts a thin shadow & supports blocks on top."})
 		return
 
 	if is_mirror:
@@ -689,7 +762,7 @@ func _update_preview() -> void:
 		hover_shadow_feedback.emit({"kind": "blank", "message": "Mirror aimed at column %+d — press Rot Y to re-aim." % target_x})
 		return
 
-	# Solid block: crisp flat pad outline + exact angled shadow projection quad (NO floating ghost cube!)
+	# Solid block: crisp flat pad outline + exact angled ground/wall shadow projection!
 	var pblocks := PuzzleRules.derive_blocks_from_pieces([{"id": piece["id"], "shape": piece["shape"], "position": gp, "dims": piece["dims"]}]).filter(func(b): return b["z"] >= PuzzleRules.GRID_Z_MIN and b["z"] <= PuzzleRules.GRID_Z_MAX)
 	var vip_set: Dictionary = GameState.win_status.get("vip_balcony_set", {})
 	var seeker_set: Dictionary = GameState.win_status.get("shade_seeker_set", {})
@@ -713,10 +786,10 @@ func _update_preview() -> void:
 
 	var danger := hit_vips > 0 or hit_reg > 0
 	var cool := (not danger) and hit_cool > 0
-	var fill_col := Color("#ef4444") if danger else Color("#22d3ee") if cool else Color("#10b981")
-	var edge_col := Color("#b91c1c") if danger else Color("#0891b2") if cool else Color("#047857")
+	var fill_col := Color("#dc2626") if danger else Color("#0891b2") if cool else Color("#059669")
+	var edge_col := Color("#fca5a5") if danger else Color("#67e8f9") if cool else Color("#6ee7b7")
 	_add_flat_pad_outline(_preview_root, gp, piece["dims"], edge_col, p_surf_y)
-	_add_angled_shadow_quad(_preview_root, gp, piece["dims"], fill_col, edge_col, 0.36)
+	_add_angled_shadow_quad(_preview_root, gp, piece["dims"], fill_col, edge_col, 0.50, p_vis_center, PuzzleRules.get_piece_visual_height(p_ghost))
 
 	if hit_vips > 0:
 		hover_shadow_feedback.emit({"kind": "danger", "message": "VIP balcony will yell if placed here!"})

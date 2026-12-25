@@ -28,35 +28,39 @@ func _ready() -> void:
 	add_child(_motor_player)
 
 
+var _motor_tween: Tween
+
+
 func _build_crane_motor_loop() -> AudioStreamWAV:
-	# Seamless 1.0s industrial electric hoist/slew motor WHINE tuned for mobile speakers (420–1680 Hz).
-	# All frequencies are exact integer cycles per second so the loop wraps with zero clicks!
+	# Seamless 1.0s gritty industrial electric hoist/winch motor whine (NO musical chord intervals!).
+	# Combines soft-clipped brushed-motor buzz + inharmonic commutator whine + gear-tooth rattle + cable hiss.
 	var n := SAMPLE_RATE
 	var s := PackedFloat32Array()
 	s.resize(n)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	var smooth_noise := 0.0
-	var prev_noise := 0.0
+	rng.seed = 313
+	var lp1 := 0.0
+	var lp2 := 0.0
 	for i in range(n):
 		var t := float(i) / float(SAMPLE_RATE)
-		# Classic brushless/inverter crane motor rotary flutter + load ripple
-		var flutter := 0.86 + 0.14 * sin(TAU * 18.0 * t)
-		var load_wave := 0.90 + 0.10 * sin(TAU * 3.0 * t)
-		var whine := (
-			sin(TAU * 420.0 * t) * 0.36
-			+ sin(TAU * 630.0 * t + 0.4) * 0.24   # gearbox tooth fifth harmonic
-			+ sin(TAU * 840.0 * t + 0.9) * 0.22   # octave motor whine
-			+ sin(TAU * 1260.0 * t + 1.3) * 0.13  # crisp inverter whistle
-			+ sin(TAU * 1680.0 * t + 0.2) * 0.07  # upper electric sheen
-			+ sin(TAU * 210.0 * t) * 0.16         # warm mid-body anchor
-		)
-		# Band-pass gearbox whir / cable hiss (no muddy DC/sub rumble)
+		# Soft-clipped sawtooth-like armature buzz at gritty 137 Hz (non-musical)
+		var saw := fmod(137.0 * t, 1.0) * 2.0 - 1.0
+		var buzz := tanh(saw * 2.4) * 0.24
+		# Inharmonic high-speed electric rotor whine + bearing flutter
+		var tooth_mod := 0.72 + 0.28 * sin(TAU * 29.0 * t)
+		var rotor := (
+			sin(TAU * 787.0 * t) * 0.14
+			+ sin(TAU * 1123.0 * t + 0.7) * 0.08
+			+ sin(TAU * 319.0 * t + 1.4) * 0.11
+		) * tooth_mod
+		# Heavy gearbox mesh rattle & wire-rope friction noise (band-pass filtered white noise)
 		var white := rng.randf() * 2.0 - 1.0
-		smooth_noise = lerpf(smooth_noise, white, 0.32)
-		var bp_noise := smooth_noise - prev_noise
-		prev_noise = smooth_noise
-		s[i] = clampf((whine * flutter * load_wave + bp_noise * 0.18) * 0.68, -0.95, 0.95)
+		lp1 = lerpf(lp1, white, 0.42)
+		lp2 = lerpf(lp2, lp1, 0.12)
+		var mech_rasp := (lp1 - lp2) * (0.65 + 0.35 * sin(TAU * 43.0 * t)) * 0.78
+		# Subtle cyclic drum-winding thump
+		var drum := 0.88 + 0.12 * sin(TAU * 5.0 * t)
+		s[i] = clampf((buzz + rotor + mech_rasp) * drum * 0.82, -0.95, 0.95)
 	var wav := _make_wav(s)
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
@@ -67,20 +71,38 @@ func _build_crane_motor_loop() -> AudioStreamWAV:
 func start_crane_motor(pitch: float = 1.0) -> void:
 	if is_muted or not _sfx_on() or _motor_player == null:
 		return
-	_motor_player.pitch_scale = pitch
-	_motor_player.volume_db = -4.5
+	if _motor_tween and _motor_tween.is_valid():
+		_motor_tween.kill()
+	_motor_player.volume_db = -5.5
 	if not _motor_player.playing:
+		# Authentic motor spin-up ramp from low stall
+		_motor_player.pitch_scale = 0.58
 		_motor_player.play()
+	_motor_tween = create_tween()
+	_motor_tween.tween_property(_motor_player, "pitch_scale", clampf(pitch, 0.65, 1.55), 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
 func set_crane_motor_pitch(pitch: float) -> void:
 	if _motor_player and _motor_player.playing:
-		_motor_player.pitch_scale = clampf(pitch, 0.72, 1.6)
+		if _motor_tween and _motor_tween.is_valid():
+			_motor_tween.kill()
+		_motor_tween = create_tween()
+		_motor_tween.tween_property(_motor_player, "pitch_scale", clampf(pitch, 0.65, 1.55), 0.14).set_trans(Tween.TRANS_SINE)
 
 
 func stop_crane_motor() -> void:
 	if _motor_player and _motor_player.playing:
-		_motor_player.stop()
+		if _motor_tween and _motor_tween.is_valid():
+			_motor_tween.kill()
+		_motor_tween = create_tween()
+		_motor_tween.set_parallel(true)
+		_motor_tween.tween_property(_motor_player, "pitch_scale", 0.48, 0.18)
+		_motor_tween.tween_property(_motor_player, "volume_db", -24.0, 0.18)
+		_motor_tween.chain().tween_callback(func():
+			if _motor_player:
+				_motor_player.stop()
+				_motor_player.volume_db = -5.5
+		)
 
 
 func toggle_mute() -> bool:

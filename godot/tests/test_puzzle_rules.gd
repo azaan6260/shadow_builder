@@ -59,7 +59,8 @@ func _init() -> void:
 	]
 	_assert_true(PuzzleRules.is_valid_piece_position(bridge_and_top, "br1", Vector3i(0, 0, 0), Vector3i(2, 1, 1), gap_allowed, 5), "Bridge Plate anchors on pad (0,0) and spans garden (1,0)")
 	_assert_true(PuzzleRules.is_valid_piece_position(bridge_and_top, "top1", Vector3i(1, 1, 0), Vector3i(1, 1, 1), gap_allowed, 5), "Solid block stands legally atop Bridge Plate over garden gap")
-	_assert_true(not PuzzleRules.does_shape_block_sun("bridge-plate"), "bridge-plate must not block sun")
+	_assert_true(PuzzleRules.does_shape_block_sun("bridge-plate"), "bridge-plate casts a thin realistic shadow")
+	_assert_true(not PuzzleRules.is_balcony_shaded_by_blocks(0, 1, [{"id": "brt", "shape": "bridge-plate", "x": 0, "y": 0, "z": -2, "visible": true}], PuzzleRules.DEFAULT_LIGHT_POSITION), "ground-level thin Bridge Plate must not shade high balcony (0,1)")
 
 	# 3b2. Flush thin Bridge Plate visual seating & Y-only orientation constraint
 	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(bridge_and_top)

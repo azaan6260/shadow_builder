@@ -35,8 +35,8 @@ static func is_mirror_block(shape: String) -> bool:
 
 
 static func does_shape_block_sun(shape: String) -> bool:
-	# Hollow pipe-frame (Blank Block), open-grate Bridge Plate, and Mirror Block do not shade balconies
-	return shape != "pipe-frame" and shape != "bridge-plate" and shape != "mirror-block"
+	# Hollow pipe-frame (Blank Block) and Mirror Block let sunlight pass through; solid blocks & steel Bridge Plates cast shadows
+	return shape != "pipe-frame" and shape != "mirror-block"
 
 
 ## Horizontal X step (-1, 0, +1) that a Mirror Block bounces sunlight toward based on its Y rotation.
@@ -541,10 +541,11 @@ static func is_balcony_shaded_by_blocks(
 	for block in central_zone_blocks:
 		if not block.get("visible", true) or not does_shape_block_sun(block["shape"]):
 			continue
+		var is_br := is_bridge_plate(str(block["shape"]))
 		var min_x := float(block["x"]) - 0.51
 		var max_x := float(block["x"]) + 0.51
 		var min_y := float(block["y"]) * BLOCK_HEIGHT_SCALE - 0.02
-		var max_y := float(block["y"] + 1) * BLOCK_HEIGHT_SCALE + 0.02
+		var max_y := (float(block["y"]) + (BRIDGE_PLATE_THICKNESS + 0.02 if is_br else 1.02)) * BLOCK_HEIGHT_SCALE
 		var min_z := float(block["z"]) - 0.51
 		var max_z := float(block["z"]) + 0.51
 
