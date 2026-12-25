@@ -12,6 +12,8 @@ const SAMPLE_RATE := 22050
 var is_muted: bool = false
 var _last_yell_ms: int = 0
 var _pool: Array[AudioStreamPlayer] = []
+var _motor_player: AudioStreamPlayer
+var _motor_wav: AudioStreamWAV
 
 
 func _ready() -> void:
@@ -19,10 +21,65 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_pool.append(p)
+	_motor_wav = _build_crane_motor_loop()
+	_motor_player = AudioStreamPlayer.new()
+	_motor_player.stream = _motor_wav
+	_motor_player.volume_db = -14.0
+	add_child(_motor_player)
+
+
+func _build_crane_motor_loop() -> AudioStreamWAV:
+	# Seamless 1.0s electric hoist/slew motor hum: 58 Hz fundamental + 116/174/232 Hz harmonics + gentle mechanical whir
+	var n := SAMPLE_RATE
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var smooth_noise := 0.0
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		# Gentle cyclic load throb matching exact loop period
+		var mod := 0.88 + 0.12 * sin(TAU * 4.0 * t)
+		var hum := (
+			sin(TAU * 58.0 * t) * 0.42
+			+ sin(TAU * 116.0 * t + 0.3) * 0.28
+			+ sin(TAU * 174.0 * t + 0.9) * 0.14
+			+ sin(TAU * 232.0 * t) * 0.08
+			+ sin(TAU * 348.0 * t) * 0.04
+		)
+		# Soft filtered mechanical fan/gearbox air bed
+		smooth_noise = lerpf(smooth_noise, rng.randf() * 2.0 - 1.0, 0.08)
+		s[i] = (hum * mod + smooth_noise * 0.12) * 0.62
+	var wav := _make_wav(s)
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_begin = 0
+	wav.loop_end = n
+	return wav
+
+
+func start_crane_motor(pitch: float = 1.0) -> void:
+	if is_muted or not _sfx_on() or _motor_player == null:
+		return
+	_motor_player.pitch_scale = pitch
+	_motor_player.volume_db = -11.5
+	if not _motor_player.playing:
+		_motor_player.play()
+
+
+func set_crane_motor_pitch(pitch: float) -> void:
+	if _motor_player and _motor_player.playing:
+		_motor_player.pitch_scale = clampf(pitch, 0.72, 1.45)
+
+
+func stop_crane_motor() -> void:
+	if _motor_player and _motor_player.playing:
+		_motor_player.stop()
 
 
 func toggle_mute() -> bool:
 	is_muted = not is_muted
+	if is_muted:
+		stop_crane_motor()
 	return is_muted
 
 

@@ -46,6 +46,9 @@ func _ready() -> void:
 	_preview_root = Node3D.new(); add_child(_preview_root)
 	_pieces_root = Node3D.new(); add_child(_pieces_root)
 
+	var city := CityEnvironment.new()
+	add_child(city)
+
 	_crane = TowerCraneNode.new()
 	_crane.transfer_finished.connect(_on_crane_transfer_finished)
 	add_child(_crane)
@@ -332,12 +335,13 @@ func _rebuild_pieces() -> void:
 	_piece_nodes.clear()
 	var theme_cfg: Dictionary = LevelRepository.glass_themes.get(ProgressStore.selected_theme, LevelRepository.glass_themes.get("cyan", {}))
 	var tunnel_pipes: Dictionary = GameState.win_status.get("light_tunnel_pipe_keys", {})
+	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
 
 	for p in GameState.pieces:
 		var pos: Vector3i = p["position"]
 		var is_tunnel := str(p["shape"]) == "pipe-frame" and tunnel_pipes.has("%d,%d,%d" % [pos.x, pos.y, pos.z])
 		var node := BlockMeshFactory.create_piece_node(p, theme_cfg, p["id"] == GameState.selected_piece_id, is_tunnel)
-		node.position = PuzzleRules.get_piece_world_center(pos, p["dims"])
+		node.position = vis_centers.get(p["id"], PuzzleRules.get_piece_world_center(pos, p["dims"]))
 		_pieces_root.add_child(node)
 		_piece_nodes[p["id"]] = node
 
@@ -447,6 +451,7 @@ func _rebuild_mirror_beams() -> void:
 	_clear_children(_mirror_beams_root)
 	var links: Array = GameState.win_status.get("mirror_beam_links", [])
 	var sun_dir := GameState.sun_position.normalized()
+	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
 	for link in links:
 		var from_gp: Vector3i = link["from"]
 		var to_wc: Vector2i = link["to"]
@@ -454,7 +459,12 @@ func _rebuild_mirror_beams() -> void:
 		var key := "%d-%d" % [to_wc.x, to_wc.y]
 		if not _balcony_nodes.has(key):
 			continue
-		var mirror_center := PuzzleRules.get_piece_world_center(from_gp, Vector3i(1, 1, 1)) + Vector3(0.0, 0.06, 0.0)
+		var mirror_center := PuzzleRules.get_piece_world_center(from_gp, Vector3i(1, 1, 1))
+		for p in GameState.pieces:
+			if PuzzleRules.is_mirror_block(str(p.get("shape", ""))) and p["position"] == from_gp:
+				mirror_center = vis_centers.get(p["id"], mirror_center)
+				break
+		mirror_center += Vector3(0.0, 0.06, 0.0)
 		var target_pos: Vector3 = (_balcony_nodes[key] as Node3D).position + Vector3(0.0, 0.08, 0.08)
 		# Incoming faint sunbeam into mirror + bright bounced beam to balcony
 		_add_beam_cylinder(_mirror_beams_root, mirror_center + sun_dir * 3.8, mirror_center, 0.032, Color("#fef08a"), 0.22)
@@ -468,13 +478,13 @@ func _rebuild_mirror_beams() -> void:
 		)
 
 
-func _add_flat_pad_outline(parent: Node3D, gp: Vector3i, dims: Vector3i, edge_col: Color) -> void:
+func _add_flat_pad_outline(parent: Node3D, gp: Vector3i, dims: Vector3i, edge_col: Color, surf_y_override: float = -9999.0) -> void:
 	var sp := PuzzleRules.BLOCK_SPACING
 	var min_x := (float(gp.x) - 0.46) * sp
 	var max_x := (float(gp.x + dims.x) - 0.54) * sp
 	var min_z := (float(gp.z) - 0.46) * sp
 	var max_z := (float(gp.z + dims.z) - 0.54) * sp
-	var surf_y := PuzzleRules.FLOOR_WORLD_Y + float(gp.y) * sp + 0.035
+	var surf_y := (PuzzleRules.FLOOR_WORLD_Y + float(gp.y) * sp + 0.035) if surf_y_override < -999.0 else (surf_y_override + 0.025)
 
 	var corners := [
 		Vector3(min_x, surf_y, min_z),
@@ -538,10 +548,21 @@ func _update_preview() -> void:
 		hover_shadow_feedback.emit({"kind": "danger", "message": "Not a valid buildable spot (use a Bridge Plate or pick a concrete pad)."})
 		return
 
+	var preview_pieces: Array[Dictionary] = []
+	for p in GameState.pieces:
+		if p["id"] != piece["id"]:
+			preview_pieces.append(p)
+	var p_ghost: Dictionary = piece.duplicate(true)
+	p_ghost["position"] = gp
+	preview_pieces.append(p_ghost)
+	var p_vis_centers := PuzzleRules.compute_all_piece_visual_centers(preview_pieces)
+	var p_vis_center: Vector3 = p_vis_centers.get(piece["id"], PuzzleRules.get_piece_world_center(gp, piece["dims"]))
+	var p_surf_y := p_vis_center.y - PuzzleRules.get_piece_visual_height(p_ghost) * 0.5
+
 	if is_pipe:
-		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#eab308"))
+		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#eab308"), p_surf_y)
 		# Golden sun-through beam line
-		var c := PuzzleRules.get_piece_world_center(gp, piece["dims"])
+		var c := p_vis_center
 		var dir := GameState.sun_position.normalized()
 		var bm := ImmediateMesh.new()
 		bm.surface_begin(Mesh.PRIMITIVE_LINES)
@@ -560,13 +581,13 @@ func _update_preview() -> void:
 		return
 
 	if is_bridge:
-		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#f59e0b"))
+		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#f59e0b"), p_surf_y)
 		hover_shadow_feedback.emit({"kind": "blank", "message": "Bridge Plate ready — solid blocks can stand on top over gaps."})
 		return
 
 	if is_mirror:
-		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#fde047"))
-		var mc := PuzzleRules.get_piece_world_center(gp, piece["dims"])
+		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#fde047"), p_surf_y)
+		var mc := p_vis_center
 		var dx := PuzzleRules.get_mirror_beam_dx(piece.get("rotation", Vector3.ZERO))
 		var target_x := clampi(gp.x + dx, PuzzleRules.GRID_MIN, PuzzleRules.GRID_MAX)
 		var end_pt := Vector3(float(target_x) * PuzzleRules.BLOCK_SPACING, mc.y + 0.18, WALL_Z + 0.2)
@@ -600,7 +621,7 @@ func _update_preview() -> void:
 	var cool := (not danger) and hit_cool > 0
 	var fill_col := Color("#ef4444") if danger else Color("#22d3ee") if cool else Color("#10b981")
 	var edge_col := Color("#b91c1c") if danger else Color("#0891b2") if cool else Color("#047857")
-	_add_flat_pad_outline(_preview_root, gp, piece["dims"], edge_col)
+	_add_flat_pad_outline(_preview_root, gp, piece["dims"], edge_col, p_surf_y)
 	_add_angled_shadow_quad(_preview_root, gp, piece["dims"], fill_col, edge_col, 0.36)
 
 	if hit_vips > 0:
@@ -652,6 +673,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and camera_rig.drag_distance < 8.0:
+			if GameState.is_crane_animating:
+				return
 			var hit := _raycast_screen(mb.position)
 			if hit.is_empty():
 				return

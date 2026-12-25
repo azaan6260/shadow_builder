@@ -24,6 +24,13 @@ static func _get_unique_orientations(piece: Dictionary) -> Array[Dictionary]:
 			out.append({"dims": start_dims, "rotation": t["rot"], "steps": steps})
 		return out
 
+	if PuzzleRules.is_bridge_plate(str(piece.get("shape", ""))):
+		var b_out: Array[Dictionary] = [{"dims": start_dims, "rotation": start_rot, "steps": 0}]
+		var bry := PuzzleRules.rotate_piece_by_axis(start_dims, start_rot, "y")
+		if bry["dims"] != start_dims:
+			b_out.append({"dims": bry["dims"], "rotation": bry["rotation"], "steps": 1})
+		return b_out
+
 	var variants: Array[Dictionary] = [
 		{"dims": start_dims, "rotation": start_rot, "steps": 0}
 	]

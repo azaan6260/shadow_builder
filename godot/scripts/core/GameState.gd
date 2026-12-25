@@ -240,6 +240,12 @@ func rotate_selected_piece(axis: String) -> bool:
 		SoundManager.play_warning()
 		return false
 
+	# Bridge Plates are flat horizontal steel decks — restrict Z (and X) rotation so they stay flat!
+	if PuzzleRules.is_bridge_plate(str(target.get("shape", ""))) and axis != "y":
+		SoundManager.play_warning()
+		invalid_action.emit("Bridge Plate rotates flat only (use Rot Y).")
+		return false
+
 	var rot_res := PuzzleRules.rotate_piece_by_axis(target["dims"], target["rotation"], axis)
 	var next_dims: Vector3i = rot_res["dims"]
 	var next_rot: Vector3 = rot_res["rotation"]
@@ -344,6 +350,10 @@ func move_selected_with_gravity(
 
 	_push_history()
 	var moved_id := selected_piece_id
+	var before_vis := PuzzleRules.compute_all_piece_visual_centers(pieces)
+	var from_vis: Vector3 = before_vis.get(moved_id, PuzzleRules.get_piece_world_center(from_pos, target["dims"]))
+	var vis_half_h := PuzzleRules.get_piece_visual_height(target) * 0.5
+
 	var cand_pieces: Array[Dictionary] = []
 	for p in pieces:
 		if p["id"] == moved_id:
@@ -355,6 +365,8 @@ func move_selected_with_gravity(
 	pieces = PuzzleRules.settle_pieces_with_gravity(cand_pieces)
 	var final_piece := get_piece(moved_id)
 	var final_pos: Vector3i = final_piece["position"]
+	var after_vis := PuzzleRules.compute_all_piece_visual_centers(pieces)
+	var to_vis: Vector3 = after_vis.get(moved_id, PuzzleRules.get_piece_world_center(final_pos, target["dims"]))
 
 	moves_count += 1
 	active_hint = {}
@@ -372,6 +384,9 @@ func move_selected_with_gravity(
 		"from_pos": from_pos,
 		"to_pos": final_pos,
 		"dims": target["dims"],
+		"from_visual_center": from_vis,
+		"to_visual_center": to_vis,
+		"visual_half_h": vis_half_h,
 	})
 	state_changed.emit()
 	return true
@@ -417,8 +432,15 @@ func nudge_selected(delta: Vector3i) -> bool:
 
 	_push_history()
 	var moved_id := selected_piece_id
+	var before_vis := PuzzleRules.compute_all_piece_visual_centers(pieces)
+	var from_vis: Vector3 = before_vis.get(moved_id, PuzzleRules.get_piece_world_center(from_pos, tdims))
+	var vis_half_h := PuzzleRules.get_piece_visual_height(target) * 0.5
+
 	pieces = PuzzleRules.settle_pieces_with_gravity(cand_pieces)
 	var final_pos: Vector3i = get_piece(moved_id)["position"]
+	var after_vis := PuzzleRules.compute_all_piece_visual_centers(pieces)
+	var to_vis: Vector3 = after_vis.get(moved_id, PuzzleRules.get_piece_world_center(final_pos, tdims))
+
 	moves_count += 1
 	active_hint = {}
 	is_crane_animating = true
@@ -433,6 +455,9 @@ func nudge_selected(delta: Vector3i) -> bool:
 		"from_pos": from_pos,
 		"to_pos": final_pos,
 		"dims": tdims,
+		"from_visual_center": from_vis,
+		"to_visual_center": to_vis,
+		"visual_half_h": vis_half_h,
 	})
 	state_changed.emit()
 	return true
@@ -479,6 +504,9 @@ func request_blueprint_hint() -> Dictionary:
 
 	# Push undo snapshot BEFORE applying the auto-hint move (with moves_count preserved)
 	_push_history()
+	var before_vis := PuzzleRules.compute_all_piece_visual_centers(pieces)
+	var from_vis: Vector3 = before_vis.get(pid, PuzzleRules.get_piece_world_center(from_pos, target["dims"]))
+	var vis_half_h := PuzzleRules.get_piece_visual_height({"shape": target["shape"], "dims": target_dims}) * 0.5
 
 	var others := pieces.filter(func(p): return p["id"] != pid)
 	var settled_others := PuzzleRules.settle_pieces_with_gravity(others)
@@ -500,6 +528,8 @@ func request_blueprint_hint() -> Dictionary:
 	pieces = PuzzleRules.settle_pieces_with_gravity(cand_pieces)
 	var final_piece := get_piece(pid)
 	var final_pos: Vector3i = final_piece["position"]
+	var after_vis := PuzzleRules.compute_all_piece_visual_centers(pieces)
+	var to_vis: Vector3 = after_vis.get(pid, PuzzleRules.get_piece_world_center(final_pos, target_dims))
 
 	hints_remaining = maxi(0, hints_remaining - 1)
 	used_hint_this_attempt = true
@@ -522,6 +552,9 @@ func request_blueprint_hint() -> Dictionary:
 		"from_pos": from_pos,
 		"to_pos": final_pos,
 		"dims": target_dims,
+		"from_visual_center": from_vis,
+		"to_visual_center": to_vis,
+		"visual_half_h": vis_half_h,
 	})
 	state_changed.emit()
 	return applied_hint

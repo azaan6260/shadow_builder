@@ -61,6 +61,22 @@ func _init() -> void:
 	_assert_true(PuzzleRules.is_valid_piece_position(bridge_and_top, "top1", Vector3i(1, 1, 0), Vector3i(1, 1, 1), gap_allowed, 5), "Solid block stands legally atop Bridge Plate over garden gap")
 	_assert_true(not PuzzleRules.does_shape_block_sun("bridge-plate"), "bridge-plate must not block sun")
 
+	# 3b2. Flush thin Bridge Plate visual seating & Y-only orientation constraint
+	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(bridge_and_top)
+	var br_center: Vector3 = vis_centers["br1"]
+	var top_center: Vector3 = vis_centers["top1"]
+	var expected_br_top := PuzzleRules.FLOOR_WORLD_Y + PuzzleRules.BRIDGE_PLATE_THICKNESS * PuzzleRules.BLOCK_SPACING
+	var actual_top_bottom := top_center.y - 0.5 * PuzzleRules.BLOCK_SPACING
+	_assert_true(absf((br_center.y + 0.5 * PuzzleRules.BRIDGE_PLATE_THICKNESS * PuzzleRules.BLOCK_SPACING) - expected_br_top) < 0.001, "Bridge Plate top sits at thin BRIDGE_PLATE_THICKNESS height")
+	_assert_true(absf(actual_top_bottom - expected_br_top) < 0.001, "Cube on Bridge Plate sits flush with zero air gap")
+	var br_orients := HintSolver._get_unique_orientations({"shape": "bridge-plate", "dims": Vector3i(2, 1, 1), "rotation": Vector3.ZERO})
+	var br_flat_ok := br_orients.size() == 2
+	for bo in br_orients:
+		var bod: Vector3i = bo["dims"]
+		if bod.y != 1:
+			br_flat_ok = false
+	_assert_true(br_flat_ok, "HintSolver restricts Bridge Plate strictly to flat Y-axis rotations")
+
 	# 3c. Mirror Block directional rescue (Godot forward -Z rotated by rot.y gives X = -sin(rot.y))
 	_assert_true(not PuzzleRules.does_shape_block_sun("mirror-block"), "mirror-block must not block sun")
 	_assert_true(PuzzleRules.get_mirror_beam_dx(Vector3(0.0, 0.0, 0.0)) == 0, "Mirror at rot.y=0 aims straight north (dx=0)")
@@ -77,13 +93,14 @@ func _init() -> void:
 	_assert_true(m_rescued["mirror_rescued_balconies"].size() == 1 and m_rescued["shaded_regular_balconies"].size() == 0, "Mirror aimed west rescues shaded balcony (0,0)")
 	_assert_true(m_rescued["is_win"], "Mirror rescue completes win condition")
 
-	# 4. Validate all 20 strict v3 levels: zero ghost overhangs, zero overlaps, locked cores pinned, verified winning target + Light Tunnels + Bridges + Mirrors!
+	# 4. Validate all 20 strict v4 tight-footprint levels: <=7 pads, zero ghost overhangs, zero overlaps, locked cores pinned, verified winning target + Light Tunnels + Bridges + Mirrors!
 	for lvl_idx in range(repo.levels.size()):
 		var lvl: Dictionary = repo.levels[lvl_idx]
 		var num: String = lvl["number"]
 		var allowed := {}
 		for fc in lvl["allowed_floor_cells"]:
 			allowed["%d,%d" % [fc.x, fc.y]] = true
+		_assert_true(lvl["allowed_floor_cells"].size() <= 7, "Level %s has tight buildable pads (<=7, got %d)" % [num, lvl["allowed_floor_cells"].size()])
 
 		# Initial state checks
 		var init_pieces := PuzzleRules.settle_pieces_with_gravity(lvl["pieces"])

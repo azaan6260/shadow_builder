@@ -33,6 +33,7 @@ static func create_piece_node(
 	var is_special := is_pipe or is_bridge or is_mirror
 	var spacing := PuzzleRules.BLOCK_SPACING
 
+	var vis_h := (PuzzleRules.BRIDGE_PLATE_THICKNESS if is_bridge else float(dims.y)) * spacing
 	var rot_holder := Node3D.new()
 	rot_holder.rotation = rot
 	rot_holder.scale = Vector3(spacing, spacing, spacing)
@@ -47,24 +48,24 @@ static func create_piece_node(
 	else:
 		_build_solid_shape(rot_holder, shape, base_dims, theme_cfg, is_selected, is_locked)
 
-	# Selection wireframe box
+	# Selection wireframe box (matches exact visual height)
 	if is_selected:
 		var sel_edge := Color("#f59e0b") if is_bridge else Color("#fde047") if is_mirror else Color("#eab308") if is_pipe else Color("#0284c7")
 		var sel_fill := Color("#fbbf24") if is_bridge else Color("#fef08a") if is_mirror else Color("#fde047") if is_pipe else Color("#38bdf8")
 		var sel := _create_wire_box(
-			Vector3(dims.x * spacing + 0.04, dims.y * spacing + 0.04, dims.z * spacing + 0.04),
+			Vector3(dims.x * spacing + 0.03, vis_h + 0.025, dims.z * spacing + 0.03),
 			sel_edge,
 			sel_fill,
-			0.14 if is_special else 0.18
+			0.14 if is_special else 0.16
 		)
 		root.add_child(sel)
 
 	# Locked concrete core hazard collars
 	if is_locked:
-		for y_sign in [-0.44, 0.44]:
+		for y_sign in [-0.46, 0.46]:
 			var band := MeshInstance3D.new()
 			var bm := BoxMesh.new()
-			bm.size = Vector3(dims.x * spacing * 1.01, spacing * 0.08, dims.z * spacing * 1.01)
+			bm.size = Vector3(dims.x * spacing * 1.005, spacing * 0.075, dims.z * spacing * 1.005)
 			band.mesh = bm
 			var mat := StandardMaterial3D.new()
 			mat.albedo_color = Color("#f59e0b")
@@ -74,16 +75,16 @@ static func create_piece_node(
 			mat.roughness = 0.4
 			mat.metallic = 0.55
 			band.material_override = mat
-			band.position = Vector3(0.0, y_sign * dims.y * spacing, 0.0)
+			band.position = Vector3(0.0, y_sign * vis_h, 0.0)
 			band.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(band)
 
-	# Physics click/hover collider (matches exact occupied box volume)
+	# Physics click/hover collider (matches exact visual volume)
 	var body := StaticBody3D.new()
 	body.set_meta("piece_id", piece["id"])
 	var col := CollisionShape3D.new()
 	var box_col := BoxShape3D.new()
-	box_col.size = Vector3(dims.x * spacing, dims.y * spacing, dims.z * spacing)
+	box_col.size = Vector3(dims.x * spacing, maxf(0.14, vis_h), dims.z * spacing)
 	col.shape = box_col
 	body.add_child(col)
 	root.add_child(body)
@@ -177,11 +178,11 @@ static func _build_pipe_frame(parent: Node3D, is_selected: bool, is_tunnel: bool
 
 
 static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected: bool) -> void:
-	# Open-grate steel truss bridge deck (0.24 tall inside unit height) with yellow safety edge rails.
-	# Casts NO shadow so sunlight passes underneath and blocks can stack solidly on top over garden gaps!
-	var w := maxf(0.96, float(base_dims.x) - 0.04)
-	var d := maxf(0.96, float(base_dims.z) - 0.04)
-	var deck_y := -0.34
+	# Ultra-thin open-grate steel bridge plate (thickness = BRIDGE_PLATE_THICKNESS = 0.12).
+	# Centered at local Y=0 so compute_all_piece_visual_centers seats any block directly flush on top!
+	var w := maxf(0.96, float(base_dims.x) - 0.02)
+	var d := maxf(0.96, float(base_dims.z) - 0.02)
+	var t := PuzzleRules.BRIDGE_PLATE_THICKNESS
 
 	var deck_mat := StandardMaterial3D.new()
 	deck_mat.albedo_color = Color("#38bdf8") if is_selected else Color("#475569")
@@ -198,74 +199,60 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 	rail_mat.roughness = 0.38
 	rail_mat.emission_enabled = true
 	rail_mat.emission = Color("#d97706")
-	rail_mat.emission_energy_multiplier = 0.4 if is_selected else 0.2
+	rail_mat.emission_energy_multiplier = 0.4 if is_selected else 0.22
 
-	# Top walking/bearing plate (slim slab)
+	# Slim bearing steel plate occupying [-t/2 .. +t/2]
 	var plate := MeshInstance3D.new()
 	var pm := BoxMesh.new()
-	pm.size = Vector3(w, 0.12, d)
+	pm.size = Vector3(w, t * 0.85, d)
 	plate.mesh = pm
-	plate.position = Vector3(0.0, deck_y + 0.06, 0.0)
+	plate.position = Vector3(0.0, 0.0, 0.0)
 	plate.material_override = deck_mat
 	plate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(plate)
 
-	# Safety hazard side rails along the long edges (north/south for wide, east/west for deep)
+	# Flush yellow hazard edge trim along the long sides (exact thickness t so nothing pokes into upper blocks!)
 	if base_dims.x >= base_dims.z:
-		for sz in [-d * 0.46, d * 0.46]:
+		for sz in [-d * 0.47, d * 0.47]:
 			var rail := MeshInstance3D.new()
 			var rm := BoxMesh.new()
-			rm.size = Vector3(w, 0.14, 0.07)
+			rm.size = Vector3(w, t, 0.065)
 			rail.mesh = rm
-			rail.position = Vector3(0.0, deck_y + 0.16, sz)
+			rail.position = Vector3(0.0, 0.0, sz)
 			rail.material_override = rail_mat
 			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(rail)
-		# Cross ribs underneath
-		var num_ribs := maxi(3, base_dims.x * 2 + 1)
-		for i in range(num_ribs):
-			var rx := -w * 0.44 + (w * 0.88) * (float(i) / float(num_ribs - 1))
-			var rib := MeshInstance3D.new()
-			var rbm := BoxMesh.new()
-			rbm.size = Vector3(0.06, 0.14, d * 0.92)
-			rib.mesh = rbm
-			rib.position = Vector3(rx, deck_y - 0.05, 0.0)
-			rib.material_override = deck_mat
-			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(rib)
 	else:
-		for sx in [-w * 0.46, w * 0.46]:
+		for sx in [-w * 0.47, w * 0.47]:
 			var rail := MeshInstance3D.new()
 			var rm := BoxMesh.new()
-			rm.size = Vector3(0.07, 0.14, d)
+			rm.size = Vector3(0.065, t, d)
 			rail.mesh = rm
-			rail.position = Vector3(sx, deck_y + 0.16, 0.0)
+			rail.position = Vector3(sx, 0.0, 0.0)
 			rail.material_override = rail_mat
 			rail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(rail)
-		var num_ribs := maxi(3, base_dims.z * 2 + 1)
-		for i in range(num_ribs):
-			var rz := -d * 0.44 + (d * 0.88) * (float(i) / float(num_ribs - 1))
-			var rib := MeshInstance3D.new()
-			var rbm := BoxMesh.new()
-			rbm.size = Vector3(w * 0.92, 0.14, 0.06)
-			rib.mesh = rbm
-			rib.position = Vector3(0.0, deck_y - 0.05, rz)
-			rib.material_override = deck_mat
-			rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(rib)
 
-	# Four corner support lugs hinting that solid blocks can rest cleanly on top
-	for cx in [-w * 0.44, w * 0.44]:
-		for cz in [-d * 0.44, d * 0.44]:
-			var lug := MeshInstance3D.new()
-			var lm := BoxMesh.new()
-			lm.size = Vector3(0.11, 0.24, 0.11)
-			lug.mesh = lm
-			lug.position = Vector3(cx, deck_y + 0.06, cz)
-			lug.material_override = rail_mat
-			lug.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			parent.add_child(lug)
+	# Subtle dark steel truss stripes across deck top for clear readability
+	var stripe_mat := StandardMaterial3D.new()
+	stripe_mat.albedo_color = Color("#1e293b")
+	stripe_mat.metallic = 0.8
+	stripe_mat.roughness = 0.4
+	var num_ribs := maxi(3, maxi(base_dims.x, base_dims.z) * 2 + 1)
+	for i in range(num_ribs):
+		var frac := float(i) / float(num_ribs - 1) - 0.5
+		var rib := MeshInstance3D.new()
+		var rbm := BoxMesh.new()
+		if base_dims.x >= base_dims.z:
+			rbm.size = Vector3(0.055, t * 0.92, d * 0.88)
+			rib.position = Vector3(frac * w * 0.84, 0.0, 0.0)
+		else:
+			rbm.size = Vector3(w * 0.88, t * 0.92, 0.055)
+			rib.position = Vector3(0.0, 0.0, frac * d * 0.84)
+		rib.mesh = rbm
+		rib.material_override = stripe_mat
+		rib.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(rib)
 
 
 static func _build_mirror_block(parent: Node3D, is_selected: bool) -> void:
@@ -383,27 +370,27 @@ static func _build_solid_shape(
 			var col := CylinderMesh.new()
 			col.top_radius = 0.45
 			col.bottom_radius = 0.45
-			col.height = maxf(0.92, float(base_dims.y) - 0.06)
+			col.height = float(base_dims.y)
 			col.radial_segments = 24
 			mi.mesh = col
 		"sphere":
 			var sp := SphereMesh.new()
-			sp.radius = 0.46
-			sp.height = 0.92
+			sp.radius = 0.50
+			sp.height = 1.0
 			mi.mesh = sp
 		"octahedron":
 			var oc := SphereMesh.new()
-			oc.radius = 0.48
-			oc.height = 0.96
+			oc.radius = 0.50
+			oc.height = 1.0
 			oc.radial_segments = 4
 			oc.rings = 2
 			mi.mesh = oc
 		_:
 			var bm := BoxMesh.new()
 			bm.size = Vector3(
-				maxf(0.92, float(base_dims.x) - 0.06),
-				maxf(0.92, float(base_dims.y) - 0.06),
-				maxf(0.92, float(base_dims.z) - 0.06)
+				float(base_dims.x) - 0.008,
+				float(base_dims.y) - 0.008,
+				float(base_dims.z) - 0.008
 			)
 			mi.mesh = bm
 
@@ -427,9 +414,9 @@ static func _build_solid_shape(
 		var edge_color := Color("#f59e0b") if is_locked else Color("#0284c7") if is_selected else Color(str(theme_cfg.get("edgeColor", "#1e293b")))
 		var wire := _create_wire_edges(
 			Vector3(
-				maxf(0.92, float(base_dims.x) - 0.055),
-				maxf(0.92, float(base_dims.y) - 0.055),
-				maxf(0.92, float(base_dims.z) - 0.055)
+				float(base_dims.x) - 0.004,
+				float(base_dims.y) - 0.004,
+				float(base_dims.z) - 0.004
 			),
 			edge_color
 		)

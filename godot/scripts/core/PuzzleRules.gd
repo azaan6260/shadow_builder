@@ -19,6 +19,7 @@ const GRID_Y_MIN: int = 0
 const GRID_Y_MAX: int = 14
 
 const BLOCK_HEIGHT_SCALE: float = 1.0
+const BRIDGE_PLATE_THICKNESS: float = 0.12
 const BUILDING_FLOOR_BLOCK_RATIO: float = 2.0
 const BALCONY_BASE_BLOCK_Y: float = 0.72
 
@@ -133,6 +134,43 @@ static func rotate_piece_by_axis(current_dims: Vector3i, current_rot: Vector3, a
 static func _snap_quarter(rad: float, half_pi: float) -> float:
 	var q := roundf(rad / half_pi) * half_pi
 	return 0.0 if absf(q) < 1e-6 else q
+
+
+static func get_piece_visual_height(piece: Dictionary, spacing: float = BLOCK_SPACING) -> float:
+	if is_bridge_plate(str(piece.get("shape", ""))):
+		return BRIDGE_PLATE_THICKNESS * spacing
+	return float(piece["dims"].y) * spacing * BLOCK_HEIGHT_SCALE
+
+
+## Computes exact flush visual world centers for every piece, accounting for ultra-thin Bridge Plates
+## so any block placed on top of a Bridge Plate sits directly on the steel plate with zero air gap.
+static func compute_all_piece_visual_centers(pieces: Array, spacing: float = BLOCK_SPACING) -> Dictionary:
+	var sorted: Array[Dictionary] = clone_pieces(pieces)
+	sorted.sort_custom(func(a, b): return a["position"].y < b["position"].y)
+
+	var top_by_col := {} # "x,z" -> highest visual top world Y so far
+	var centers := {}    # piece_id -> Vector3
+	for p in sorted:
+		var pos: Vector3i = p["position"]
+		var dims: Vector3i = p["dims"]
+		var bottom_y := FLOOR_WORLD_Y
+		for dx in range(dims.x):
+			for dz in range(dims.z):
+				var k := "%d,%d" % [pos.x + dx, pos.z + dz]
+				if top_by_col.has(k):
+					bottom_y = maxf(bottom_y, float(top_by_col[k]))
+		var h := get_piece_visual_height(p, spacing)
+		var top_y := bottom_y + h
+		for dx in range(dims.x):
+			for dz in range(dims.z):
+				var k := "%d,%d" % [pos.x + dx, pos.z + dz]
+				top_by_col[k] = top_y
+		centers[p["id"]] = Vector3(
+			(float(pos.x) + float(dims.x - 1) * 0.5) * spacing,
+			bottom_y + h * 0.5,
+			(float(pos.z) + float(dims.z - 1) * 0.5) * spacing
+		)
+	return centers
 
 
 static func get_piece_world_center(pos: Vector3i, dims: Vector3i, spacing: float = BLOCK_SPACING) -> Vector3:
