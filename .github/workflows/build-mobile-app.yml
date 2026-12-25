@@ -88,10 +88,16 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          cp ~/.config/godot/editor_settings-4.3.tres ~/.config/godot/editor_settings-4.tres
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${HOME}/.android/debug.keystore" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
+          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+          ls -lh ~/.android/debug.keystore ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android*.apk
+          ls -la "${ANDROID_HOME}/build-tools"
 
       - name: Export Native Godot 4 Android APK
         run: |
-          godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
+          godot4 --headless --verbose --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
           ls -lh build/PrismGrid-3D-Android-Debug.apk
 
       - name: Upload Godot 4 Android APK Artifact
