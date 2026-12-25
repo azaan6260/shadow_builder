@@ -1,8 +1,9 @@
-node_modules/
 build/
 dist/
-coverage/
-.DS_Store
+.godot/
+*.apk
+*.aab
+*.ipa
 *.log
+.DS_Store
 .env*
-!.env.example

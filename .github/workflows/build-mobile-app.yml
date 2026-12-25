@@ -1,4 +1,4 @@
-name: Build Android & iOS Mobile Apps (Capacitor)
+name: Build PrismGrid 3D (Godot 4 Android APK)
 
 on:
   push:
@@ -7,115 +7,90 @@ on:
       - master
   workflow_dispatch:
 
+env:
+  GODOT_VERSION: 4.3
+  GODOT_TEMPLATE_DIR: 4.3.stable
+
 jobs:
-  build-android:
-    name: Build Android APK & AAB
+  test-and-build-android:
+    name: Test & Build Godot 4 Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Set up JDK 21 for Android Gradle
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Build web bundle (dist/)
-        run: npm run build
-
-      - name: Add or Sync Capacitor Android project
+      - name: Install Android Build Tools & Platform
         run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
+          sdkmanager --licenses || true
+          sdkmanager "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+
+      - name: Cache Godot 4.3 Binary & Export Templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          key: godot-${{ env.GODOT_VERSION }}-templates-v1
+
+      - name: Install Godot 4.3 & Export Templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          curl -fsSL "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/templates_extract
+          mv /tmp/templates_extract/templates/* ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_extract
+
+      - name: Add Godot to PATH
+        run: |
+          ln -sf /tmp/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /tmp/godot-bin/godot4
+          echo "/tmp/godot-bin" >> "$GITHUB_PATH"
+
+      - name: Import Project & Run Automated Tests
+        run: |
+          godot4 --headless --path godot --import --quit
+          godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
+
+      - name: Generate Android Debug Keystore & Configure Godot Export Settings
+        run: |
+          mkdir -p ~/.android ~/.config/godot build
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey \
+              -keypass android -keystore ~/.android/debug.keystore \
+              -storepass android -dname "CN=Android Debug,O=Android,C=US" \
+              -validity 9999 -deststoretype pkcs12
           fi
-          npx cap sync android
+          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          [gd_resource type="EditorSettings" format=3]
 
-      - name: Grant execute permission for Gradlew
-        working-directory: ./android
-        run: chmod +x gradlew
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
 
-      - name: Build Android Debug APK
-        working-directory: ./android
-        run: ./gradlew assembleDebug
+      - name: Export Native Godot 4 Android APK
+        run: |
+          godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
+          ls -lh build/PrismGrid-3D-Android-Debug.apk
 
-      - name: Build Android Release Bundle (AAB)
-        working-directory: ./android
-        continue-on-error: true
-        run: ./gradlew bundleRelease
-
-      - name: Upload Android Debug APK Artifact (Ready to Install on Phone)
+      - name: Upload Godot 4 Android APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: PrismGrid-3D-Android-Debug-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Upload Android Release AAB Artifact (Play Store Bundle)
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: PrismGrid-3D-Android-Release-AAB
-          path: android/app/build/outputs/bundle/release/*.aab
-          if-no-files-found: ignore
-
-  build-ios:
-    name: Build iOS App Archive (Unsigned IPA)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps
-
-      - name: Build web bundle (dist/)
-        run: npm run build
-
-      - name: Add or Sync Capacitor iOS project
-        run: |
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          fi
-          npx cap sync ios
-
-      - name: Resolve Swift Package Manager Dependencies & Build Unsigned iOS IPA
-        working-directory: ./ios/App
-        run: |
-          xcodebuild -project App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            -resolvePackageDependencies
-          xcodebuild -project App.xcodeproj \
-            -scheme App \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            build
-          mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -r PrismGrid-3D-iOS-Unsigned.ipa Payload
-
-      - name: Upload iOS Unsigned IPA Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: PrismGrid-3D-iOS-Unsigned-IPA
-          path: ios/App/PrismGrid-3D-iOS-Unsigned.ipa
+          path: build/PrismGrid-3D-Android-Debug.apk

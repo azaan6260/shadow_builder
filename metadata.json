@@ -1,6 +1,0 @@
-{
-  "name": "PrismGrid 3D — Right to Light Puzzle",
-  "description": "An interactive 3D architectural shadow puzzle game built with React Three Fiber. Trace sunlight corridors, prevent angry neighbors from yelling on shaded balconies, and engineer sky-bridges with hollow sun-through blank blocks.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

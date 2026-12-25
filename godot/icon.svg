@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="52" fill="#090d16"/>
+  <defs>
+    <linearGradient id="sun" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="prism" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <!-- Sun rays -->
+  <polygon points="188,28 228,68 128,168 88,128" fill="url(#sun)" opacity="0.22"/>
+  <circle cx="190" cy="64" r="24" fill="url(#sun)"/>
+  <!-- Isometric prism cube -->
+  <polygon points="128,74 190,108 128,142 66,108" fill="#7dd3fc"/>
+  <polygon points="66,108 128,142 128,204 66,170" fill="url(#prism)"/>
+  <polygon points="190,108 128,142 128,204 190,170" fill="#0369a1"/>
+  <!-- Hollow beam window highlight -->
+  <polygon points="90,129 114,142 114,174 90,161" fill="#fef08a" opacity="0.92"/>
+  <!-- Outline -->
+  <polygon points="128,74 190,108 190,170 128,204 66,170 66,108" fill="none" stroke="#e0f2fe" stroke-width="5" stroke-linejoin="round"/>
+</svg>

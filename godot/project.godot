@@ -7,8 +7,9 @@ config_version=5
 [application]
 
 config/name="PrismGrid 3D"
-config/description="Right to Light 3D architectural shadow puzzle game with yelling balcony residents and hollow sun-through blank blocks."
+config/description="Right to Light 3D architectural shadow puzzle game with yelling balcony residents, hollow blank blocks, bridge plates, and solar mirrors."
 run/main_scene="res://scenes/Main.tscn"
+config/icon="res://icon.svg"
 config/features=PackedStringArray("4.3", "Mobile")
 
 [autoload]
