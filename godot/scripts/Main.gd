@@ -20,6 +20,14 @@ func _ready() -> void:
 	add_child(hud)
 
 	world_builder.hover_shadow_feedback.connect(hud.set_hover_feedback)
+	get_tree().set_auto_accept_quit(false)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if hud and hud.handle_back_pressed():
+			return
+		get_tree().quit()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -59,5 +67,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			SoundManager.toggle_mute()
 			hud.refresh()
 		KEY_ESCAPE:
-			hud.close_modals()
+			hud.handle_back_pressed()
 			GameState.clear_hint()

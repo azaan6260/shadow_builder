@@ -25,6 +25,8 @@ var daily_progress: Dictionary = {
 var unlocked_achievements: Array[String] = []
 var selected_theme: String = "cyan"
 var crane_speed_mode: String = "brisk"
+var haptics_enabled: bool = true
+var tutorial_completed: bool = false
 var audio_mix: Dictionary = {
 	"ambient_enabled": true,
 	"crane_sfx_enabled": true,
@@ -52,6 +54,8 @@ func load_all() -> void:
 		unlocked_achievements.append(str(id))
 	selected_theme = str(parsed.get("selected_theme", "cyan"))
 	crane_speed_mode = str(parsed.get("crane_speed_mode", "brisk"))
+	haptics_enabled = bool(parsed.get("haptics_enabled", true))
+	tutorial_completed = bool(parsed.get("tutorial_completed", false))
 	var am: Dictionary = parsed.get("audio_mix", {})
 	if am.size() > 0:
 		audio_mix = {
@@ -68,6 +72,8 @@ func save_all() -> void:
 		"unlocked_achievements": unlocked_achievements,
 		"selected_theme": selected_theme,
 		"crane_speed_mode": crane_speed_mode,
+		"haptics_enabled": haptics_enabled,
+		"tutorial_completed": tutorial_completed,
 		"audio_mix": audio_mix,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -251,6 +257,41 @@ func toggle_audio_channel(channel: String) -> void:
 	if audio_mix.has(channel):
 		audio_mix[channel] = not bool(audio_mix[channel])
 		save_all()
+		if channel == "ambient_enabled":
+			SoundManager.sync_ambient()
+
+
+func toggle_haptics() -> void:
+	haptics_enabled = not haptics_enabled
+	save_all()
+	if haptics_enabled:
+		trigger_haptic(24)
+
+
+func trigger_haptic(duration_ms: int = 20) -> void:
+	if not haptics_enabled:
+		return
+	if OS.has_feature("mobile"):
+		Input.vibrate_handheld(duration_ms)
+
+
+func mark_tutorial_completed() -> void:
+	if not tutorial_completed:
+		tutorial_completed = true
+		save_all()
+
+
+func reset_tutorial() -> void:
+	tutorial_completed = false
+	save_all()
+
+
+func get_first_incomplete_level_id() -> String:
+	for lvl in LevelRepository.levels:
+		var lid := str(lvl["id"])
+		if not level_progress.has(lid):
+			return lid
+	return str(LevelRepository.levels[0]["id"]) if LevelRepository.levels.size() > 0 else ""
 
 
 func build_share_scorecard_text(ctx: Dictionary) -> String:

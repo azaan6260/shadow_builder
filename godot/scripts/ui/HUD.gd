@@ -10,6 +10,9 @@ extends CanvasLayer
 
 var camera_rig: CameraRig
 
+var _top_bar: PanelContainer
+var _strip: PanelContainer
+var _move_bg: PanelContainer
 var _title_btn: Button
 var _telemetry_lbl: Label
 var _hint_btn: Button
@@ -17,20 +20,35 @@ var _undo_btn: Button
 var _menu_btn: Button
 var _banner_panel: PanelContainer
 var _banner_lbl: Label
+var _tutorial_panel: PanelContainer
+var _tutorial_lbl: Label
+var _home_overlay: Control
+var _home_rank_lbl: Label
+var _home_play_btn: Button
 var _modal_layer: Control
 var _rot_joy: RotateJoystick
 var _hover_feedback: Dictionary = {}
 var _toast_msg: String = ""
 var _toast_timer: float = 0.0
+var _is_home_open: bool = true
+var _exit_confirm_open: bool = false
 
 
 func _ready() -> void:
 	_build_hud()
+	_build_home_overlay()
+	_modal_layer = Control.new()
+	_modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_modal_layer)
+	_apply_safe_area_insets()
+	get_viewport().size_changed.connect(_apply_safe_area_insets)
 	GameState.state_changed.connect(refresh)
 	GameState.level_loaded.connect(func(_lvl): close_modals(); refresh())
-	GameState.level_cleared.connect(_show_level_complete_modal)
+	GameState.level_cleared.connect(_on_level_cleared_ui)
 	GameState.out_of_moves_triggered.connect(_show_out_of_moves_modal)
 	GameState.invalid_action.connect(_on_invalid_action)
+	_show_home_screen()
 	refresh()
 
 
@@ -85,16 +103,16 @@ func _build_hud() -> void:
 	add_child(root)
 
 	# Row 1: Bold, zero-overlap top header bar (84px tall — big readable phone targets!)
-	var top_bar := PanelContainer.new()
-	top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_bar.offset_bottom = 84
-	top_bar.add_theme_stylebox_override("panel", _make_style(Color(0.035, 0.05, 0.086, 0.96), Color("#1e293b"), 0, 2, 12, 10))
-	root.add_child(top_bar)
+	_top_bar = PanelContainer.new()
+	_top_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_top_bar.offset_bottom = 84
+	_top_bar.add_theme_stylebox_override("panel", _make_style(Color(0.035, 0.05, 0.086, 0.96), Color("#1e293b"), 0, 2, 12, 10))
+	root.add_child(_top_bar)
 
 	var hbox := HBoxContainer.new()
 	hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_theme_constant_override("separation", 8)
-	top_bar.add_child(hbox)
+	_top_bar.add_child(hbox)
 
 	# Left cluster: Level selector with big prev/next
 	var prev_b := _mk_btn("‹", func(): GameState.prev_level(), Color("#1e293b"), Color("#475569"), Color.WHITE, 28)
@@ -133,13 +151,13 @@ func _build_hud() -> void:
 	hbox.add_child(_menu_btn)
 
 	# Row 2: High-contrast telemetry strip directly below header (44px tall)
-	var strip := PanelContainer.new()
-	strip.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	strip.offset_top = 84
-	strip.offset_bottom = 128
-	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	strip.add_theme_stylebox_override("panel", _make_style(Color(0.035, 0.05, 0.086, 0.88), Color("#1e293b"), 0, 1, 12, 5))
-	root.add_child(strip)
+	_strip = PanelContainer.new()
+	_strip.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_strip.offset_top = 84
+	_strip.offset_bottom = 128
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.add_theme_stylebox_override("panel", _make_style(Color(0.035, 0.05, 0.086, 0.88), Color("#1e293b"), 0, 1, 12, 5))
+	root.add_child(_strip)
 
 	_telemetry_lbl = Label.new()
 	_telemetry_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -148,7 +166,7 @@ func _build_hud() -> void:
 	_telemetry_lbl.clip_text = true
 	_telemetry_lbl.add_theme_font_size_override("font_size", 18)
 	_telemetry_lbl.add_theme_color_override("font_color", Color("#e2e8f0"))
-	strip.add_child(_telemetry_lbl)
+	_strip.add_child(_telemetry_lbl)
 
 	# Row 3: Full-width horizontal feedback / yell alert / hint / invalid-action banner
 	_banner_panel = PanelContainer.new()
@@ -168,21 +186,46 @@ func _build_hud() -> void:
 	_banner_lbl.add_theme_font_size_override("font_size", 20)
 	_banner_panel.add_child(_banner_lbl)
 
+	# Row 4: Compact Interactive Level 01 Guided Tutorial card (dismissible via Skip or beating L01)
+	_tutorial_panel = PanelContainer.new()
+	_tutorial_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_tutorial_panel.offset_left = 20
+	_tutorial_panel.offset_right = -20
+	_tutorial_panel.offset_top = -346
+	_tutorial_panel.offset_bottom = -258
+	_tutorial_panel.visible = false
+	_tutorial_panel.add_theme_stylebox_override("panel", _make_style(Color(0.03, 0.16, 0.24, 0.94), Color("#38bdf8"), 16, 2, 16, 10))
+	root.add_child(_tutorial_panel)
+
+	var tut_row := HBoxContainer.new()
+	tut_row.add_theme_constant_override("separation", 10)
+	_tutorial_panel.add_child(tut_row)
+	_tutorial_lbl = Label.new()
+	_tutorial_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tutorial_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tutorial_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tutorial_lbl.add_theme_font_size_override("font_size", 19)
+	_tutorial_lbl.add_theme_color_override("font_color", Color("#e0f2fe"))
+	tut_row.add_child(_tutorial_lbl)
+	var skip_btn := _mk_btn("Skip", func(): ProgressStore.mark_tutorial_completed(); _update_tutorial_card(), Color("#1e293b"), Color("#475569"), Color("#bae6fd"), 17)
+	skip_btn.custom_minimum_size = Vector2(72, 48)
+	tut_row.add_child(skip_btn)
+
 	# Bottom-Left Large Circular-Style Move D-Pad (216×216)
-	var move_bg := PanelContainer.new()
-	move_bg.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	move_bg.offset_left = 22
-	move_bg.offset_top = -242
-	move_bg.offset_right = 238
-	move_bg.offset_bottom = -26
-	move_bg.add_theme_stylebox_override("panel", _make_style(Color(0.035, 0.055, 0.10, 0.86), Color("#34d399"), 108, 3, 14, 14))
-	root.add_child(move_bg)
+	_move_bg = PanelContainer.new()
+	_move_bg.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_move_bg.offset_left = 22
+	_move_bg.offset_top = -242
+	_move_bg.offset_right = 238
+	_move_bg.offset_bottom = -26
+	_move_bg.add_theme_stylebox_override("panel", _make_style(Color(0.035, 0.055, 0.10, 0.86), Color("#34d399"), 108, 3, 14, 14))
+	root.add_child(_move_bg)
 
 	var move_box := GridContainer.new()
 	move_box.columns = 3
 	move_box.add_theme_constant_override("h_separation", 6)
 	move_box.add_theme_constant_override("v_separation", 6)
-	move_bg.add_child(move_box)
+	_move_bg.add_child(move_box)
 
 	var pad_btn := func(txt: String, cb: Callable, bg: Color, bd: Color, fg: Color, fsz: int) -> Button:
 		var b := _mk_btn(txt, cb, bg, bd, fg, fsz)
@@ -211,11 +254,6 @@ func _build_hud() -> void:
 	_rot_joy.offset_bottom = -30
 	_rot_joy.rotate_axis_requested.connect(func(axis: String): GameState.rotate_selected_piece(axis))
 	root.add_child(_rot_joy)
-
-	_modal_layer = Control.new()
-	_modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(_modal_layer)
 
 
 func set_hover_feedback(fb: Dictionary) -> void:
@@ -267,9 +305,188 @@ func refresh() -> void:
 		_rot_joy.is_bridge_selected = (not sel.is_empty()) and PuzzleRules.is_bridge_plate(str(sel.get("shape", "")))
 
 	_update_banner()
+	_update_tutorial_card()
+	if _home_rank_lbl:
+		var rk := ProgressStore.get_architect_rank()
+		_home_rank_lbl.text = "%s  ·  %d★  ·  Streak %dd" % [
+			rk["title"], ProgressStore.get_total_earned_stars(), int(ProgressStore.daily_progress.get("current_streak", 0))
+		]
+
+
+func _apply_safe_area_insets() -> void:
+	if _top_bar == null:
+		return
+	var top_in := 0.0
+	var bot_in := 0.0
+	if OS.has_feature("mobile"):
+		var win_sz := Vector2(DisplayServer.window_get_size())
+		var vp_sz := get_viewport().get_visible_rect().size
+		var safe := DisplayServer.get_display_safe_area()
+		if win_sz.y > 100.0 and vp_sz.y > 100.0 and safe.size.y > 0:
+			var sy := vp_sz.y / win_sz.y
+			top_in = clampf(float(safe.position.y) * sy, 0.0, 110.0)
+			bot_in = clampf(maxf(0.0, win_sz.y - float(safe.end.y)) * sy, 0.0, 96.0)
+	_top_bar.offset_top = top_in
+	_top_bar.offset_bottom = top_in + 84.0
+	_strip.offset_top = top_in + 84.0
+	_strip.offset_bottom = top_in + 128.0
+	_banner_panel.offset_top = top_in + 136.0
+	_move_bg.offset_top = -242.0 - bot_in
+	_move_bg.offset_bottom = -26.0 - bot_in
+	_rot_joy.offset_top = -238.0 - bot_in
+	_rot_joy.offset_bottom = -30.0 - bot_in
+	_tutorial_panel.offset_top = -346.0 - bot_in
+	_tutorial_panel.offset_bottom = -258.0 - bot_in
+
+
+func _build_home_overlay() -> void:
+	_home_overlay = Control.new()
+	_home_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_home_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_home_overlay)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.02, 0.05, 0.11, 0.52)
+	_home_overlay.add_child(bg)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_home_overlay.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(560, 0)
+	card.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.07, 0.13, 0.90), Color("#38bdf8"), 28, 3, 34, 34))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 18)
+	card.add_child(vb)
+
+	var title := Label.new()
+	title.text = "PRISMGRID 3D"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 44)
+	title.add_theme_color_override("font_color", Color("#f8fafc"))
+	vb.add_child(title)
+
+	var sub := Label.new()
+	sub.text = "Right-to-Light Architectural Puzzle"
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 21)
+	sub.add_theme_color_override("font_color", Color("#7dd3fc"))
+	vb.add_child(sub)
+
+	_home_rank_lbl = Label.new()
+	_home_rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_home_rank_lbl.add_theme_font_size_override("font_size", 19)
+	_home_rank_lbl.add_theme_color_override("font_color", Color("#fde68a"))
+	vb.add_child(_home_rank_lbl)
+
+	_home_play_btn = _mk_btn("PLAY", func():
+		var next_id := ProgressStore.get_first_incomplete_level_id()
+		if next_id != "" and next_id != GameState.active_level_id:
+			GameState.load_level_by_id(next_id)
+		_hide_home_screen()
+	, Color("#0284c7"), Color("#7dd3fc"), Color.WHITE, 28)
+	_home_play_btn.custom_minimum_size = Vector2(0, 76)
+	vb.add_child(_home_play_btn)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	vb.add_child(row)
+	var b_lvl := _mk_btn("LEVELS", func(): _hide_home_screen(); _open_level_drawer("campaign"), Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
+	var b_day := _mk_btn("DAILY", func(): _hide_home_screen(); GameState.load_daily_challenge(LevelRepository.get_today_date_key()), Color("#78350f"), Color("#fbbf24"), Color("#fef3c7"), 22)
+	var b_set := _mk_btn("SETTINGS", func(): _open_settings_modal(), Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
+	for b in [b_lvl, b_day, b_set]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 66)
+		row.add_child(b)
+
+	var ver := Label.new()
+	ver.text = "v1.0.0  ·  100% Offline  ·  20 Precision Levels"
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver.add_theme_font_size_override("font_size", 16)
+	ver.add_theme_color_override("font_color", Color("#94a3b8"))
+	vb.add_child(ver)
+
+
+func _show_home_screen() -> void:
+	_is_home_open = true
+	if _home_overlay:
+		_home_overlay.visible = true
+	if _home_play_btn:
+		_home_play_btn.text = "PLAY" if ProgressStore.level_progress.is_empty() else "CONTINUE"
+	_update_tutorial_card()
+	_update_banner()
+
+
+func _hide_home_screen() -> void:
+	_is_home_open = false
+	if _home_overlay:
+		_home_overlay.visible = false
+	_update_tutorial_card()
+	_update_banner()
+
+
+func _update_tutorial_card() -> void:
+	if _tutorial_panel == null:
+		return
+	var show_tut := (
+		not _is_home_open
+		and not ProgressStore.tutorial_completed
+		and GameState.active_level_id == "lvl-01"
+		and not GameState.has_won
+	)
+	_tutorial_panel.visible = show_tut
+	if not show_tut:
+		return
+	if GameState.selected_piece_id == "" and GameState.moves_count == 0:
+		_tutorial_lbl.text = "1/3  Tap a glowing block — the crane will lift it up!"
+	elif GameState.selected_piece_id != "" and GameState.moves_count == 0:
+		_tutorial_lbl.text = "2/3  Tap a sunlit pad to drop it, or drag the right joystick to rotate!"
+	else:
+		_tutorial_lbl.text = "3/3  Stop yelling balconies! Blank frames let sun pass straight through."
+
+
+func _on_level_cleared_ui(summary: Dictionary) -> void:
+	if GameState.active_level_id == "lvl-01":
+		ProgressStore.mark_tutorial_completed()
+	_update_tutorial_card()
+	_show_level_complete_modal(summary)
+
+
+func handle_back_pressed() -> bool:
+	if _modal_layer.get_child_count() > 0:
+		_exit_confirm_open = false
+		close_modals()
+		return true
+	if GameState.selected_piece_id != "" and not _is_home_open:
+		GameState.select_piece("")
+		return true
+	if not _is_home_open:
+		_show_home_screen()
+		return true
+	if not _exit_confirm_open:
+		_exit_confirm_open = true
+		var vb := _create_modal_card("Exit PrismGrid 3D?", Color("#64748b"), 520)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		vb.add_child(row)
+		var b_stay := _mk_btn("Stay", func(): _exit_confirm_open = false; close_modals(), Color("#0284c7"), Color("#7dd3fc"), Color.WHITE, 22)
+		var b_quit := _mk_btn("Exit", func(): get_tree().quit(), Color("#7f1d1d"), Color("#ef4444"), Color.WHITE, 22)
+		b_stay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b_quit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b_stay)
+		row.add_child(b_quit)
+		return true
+	return false
 
 
 func _update_banner() -> void:
+	if _is_home_open:
+		_banner_panel.visible = false
+		return
 	if _toast_msg != "":
 		_show_banner(_toast_msg, Color("#450a0a"), Color("#f59e0b"), Color("#fef3c7"))
 	elif not GameState.active_hint.is_empty():
@@ -294,6 +511,7 @@ func _show_banner(text: String, bg: Color, border: Color, fg: Color) -> void:
 
 
 func close_modals() -> void:
+	_exit_confirm_open = false
 	for c in _modal_layer.get_children():
 		c.queue_free()
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -341,19 +559,99 @@ func _open_tools_menu() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	vb.add_child(grid)
 
+	var b_home := _mk_btn("Home", func(): close_modals(); _show_home_screen(), Color("#0c4a6e"), Color("#38bdf8"), Color.WHITE, 22)
+	var b_settings := _mk_btn("Settings & Audio", _open_settings_modal, Color("#064e3b"), Color("#10b981"), Color.WHITE, 22)
 	var b_blank := _mk_btn("Blank (B): %d" % int(ws.get("blank_blocks_in_staging", 0)), func(): GameState.select_next_tool_by_shape("pipe-frame"); close_modals(), Color("#1e293b"), Color("#fbbf24"), Color("#fde68a"), 22)
 	var b_bridge := _mk_btn("Bridge: %d" % int(ws.get("bridge_plates_in_staging", 0)), func(): GameState.select_next_tool_by_shape("bridge-plate"); close_modals(), Color("#1e293b"), Color("#f97316"), Color("#fed7aa"), 22)
 	var b_mirror := _mk_btn("Mirror: %d" % int(ws.get("mirrors_in_staging", 0)), func(): GameState.select_next_tool_by_shape("mirror-block"); close_modals(), Color("#1e293b"), Color("#facc15"), Color("#fef08a"), 22)
 	var b_rays := _mk_btn("Rays (V): %s" % ("ON" if GameState.show_sun_rays else "OFF"), func(): GameState.toggle_sun_rays(); _open_tools_menu(), Color("#78350f") if GameState.show_sun_rays else Color("#1e293b"), Color("#fbbf24"), Color.WHITE, 22)
 	var b_cam := _mk_btn("Camera (G)", func(): if camera_rig: camera_rig.cycle_preset(); close_modals(), Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
-	var b_audio := _mk_btn("Audio (M): %s" % ("OFF" if SoundManager.is_muted else "ON"), func(): SoundManager.toggle_mute(); refresh(); _open_tools_menu(), Color("#064e3b") if not SoundManager.is_muted else Color("#1e293b"), Color("#10b981"), Color.WHITE, 22)
+	var b_audio := _mk_btn("Mute (M): %s" % ("ON" if SoundManager.is_muted else "OFF"), func(): SoundManager.toggle_mute(); refresh(); _open_tools_menu(), Color("#7f1d1d") if SoundManager.is_muted else Color("#1e293b"), Color("#10b981"), Color.WHITE, 22)
 	var b_levels := _mk_btn("Levels / Daily", func(): _open_level_drawer("campaign"), Color("#0c4a6e"), Color("#38bdf8"), Color.WHITE, 22)
 	var b_rules := _mk_btn("Field Manual (?)", _show_field_manual, Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
 
-	for btn in [b_blank, b_bridge, b_mirror, b_rays, b_cam, b_audio, b_levels, b_rules]:
+	for btn in [b_home, b_settings, b_blank, b_bridge, b_mirror, b_rays, b_cam, b_audio, b_levels, b_rules]:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 68)
+		btn.custom_minimum_size = Vector2(0, 64)
 		grid.add_child(btn)
+
+
+func _open_settings_modal() -> void:
+	var vb := _create_modal_card("Settings & Audio", Color("#10b981"), 600)
+	var sfx_on := bool(ProgressStore.audio_mix.get("crane_sfx_enabled", true))
+	var voice_on := bool(ProgressStore.audio_mix.get("voice_enabled", true))
+	var amb_on := bool(ProgressStore.audio_mix.get("ambient_enabled", true))
+	var hap_on := ProgressStore.haptics_enabled
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	vb.add_child(grid)
+
+	var b_sfx := _mk_btn(
+		"Crane & UI SFX: %s" % ("ON" if sfx_on else "OFF"),
+		func(): ProgressStore.toggle_audio_channel("crane_sfx_enabled"); _open_settings_modal(),
+		Color("#064e3b") if sfx_on else Color("#1e293b"), Color("#10b981") if sfx_on else Color("#475569"), Color.WHITE, 20
+	)
+	var b_voice := _mk_btn(
+		"Balcony Voices: %s" % ("ON" if voice_on else "OFF"),
+		func(): ProgressStore.toggle_audio_channel("voice_enabled"); _open_settings_modal(),
+		Color("#064e3b") if voice_on else Color("#1e293b"), Color("#10b981") if voice_on else Color("#475569"), Color.WHITE, 20
+	)
+	var b_amb := _mk_btn(
+		"City Ambience: %s" % ("ON" if amb_on else "OFF"),
+		func(): ProgressStore.toggle_audio_channel("ambient_enabled"); _open_settings_modal(),
+		Color("#064e3b") if amb_on else Color("#1e293b"), Color("#10b981") if amb_on else Color("#475569"), Color.WHITE, 20
+	)
+	var b_hap := _mk_btn(
+		"Haptics: %s" % ("ON" if hap_on else "OFF"),
+		func(): ProgressStore.toggle_haptics(); _open_settings_modal(),
+		Color("#064e3b") if hap_on else Color("#1e293b"), Color("#10b981") if hap_on else Color("#475569"), Color.WHITE, 20
+	)
+	for btn in [b_sfx, b_voice, b_amb, b_hap]:
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 64)
+		grid.add_child(btn)
+
+	var spd_lbl := Label.new()
+	spd_lbl.text = "Crane Speed"
+	spd_lbl.add_theme_font_size_override("font_size", 20)
+	spd_lbl.add_theme_color_override("font_color", Color("#cbd5e1"))
+	vb.add_child(spd_lbl)
+
+	var spd_row := HBoxContainer.new()
+	spd_row.add_theme_constant_override("separation", 10)
+	vb.add_child(spd_row)
+	for m in ["cinematic", "brisk", "express"]:
+		var mode_name: String = str(m)
+		var active: bool = ProgressStore.crane_speed_mode == mode_name
+		var sb := _mk_btn(
+			mode_name.capitalize(),
+			func(): ProgressStore.set_crane_speed(mode_name); _open_settings_modal(),
+			Color("#78350f") if active else Color("#1e293b"),
+			Color("#fbbf24") if active else Color("#475569"),
+			Color.WHITE, 20
+		)
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.custom_minimum_size = Vector2(0, 58)
+		spd_row.add_child(sb)
+
+	var b_tut := _mk_btn(
+		"Reset Level 01 Tutorial",
+		func(): ProgressStore.reset_tutorial(); refresh(); _open_settings_modal(),
+		Color("#0c4a6e"), Color("#38bdf8"), Color("#bae6fd"), 20
+	)
+	b_tut.custom_minimum_size = Vector2(0, 58)
+	vb.add_child(b_tut)
+
+	var priv := Label.new()
+	priv.text = "100% offline — no ads, no tracking, progress saved locally."
+	priv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	priv.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	priv.add_theme_font_size_override("font_size", 16)
+	priv.add_theme_color_override("font_color", Color("#94a3b8"))
+	vb.add_child(priv)
 
 
 func _open_level_drawer(tab: String) -> void:
