@@ -27,10 +27,10 @@ var daily_progress: Dictionary = {
 var unlocked_achievements: Array[String] = []
 var selected_theme: String = "cyan"
 var crane_speed_mode: String = "brisk"
-var haptics_enabled: bool = true
+var haptics_enabled: bool = false
 var tutorial_completed: bool = false
 var audio_mix: Dictionary = {
-	"ambient_enabled": true,
+	"ambient_enabled": false,
 	"crane_sfx_enabled": true,
 	"voice_enabled": true,
 }
@@ -60,13 +60,13 @@ func load_all() -> void:
 			unlocked_achievements.append(str(id))
 	selected_theme = str(parsed.get("selected_theme", "cyan"))
 	crane_speed_mode = str(parsed.get("crane_speed_mode", "brisk"))
-	haptics_enabled = bool(parsed.get("haptics_enabled", true))
+	haptics_enabled = bool(parsed.get("haptics_enabled", false))
 	tutorial_completed = bool(parsed.get("tutorial_completed", false))
 	var am: Variant = parsed.get("audio_mix", {})
 	if typeof(am) == TYPE_DICTIONARY and (am as Dictionary).size() > 0:
 		var amd := am as Dictionary
 		audio_mix = {
-			"ambient_enabled": bool(amd.get("ambient_enabled", true)),
+			"ambient_enabled": bool(amd.get("ambient_enabled", false)),
 			"crane_sfx_enabled": bool(amd.get("crane_sfx_enabled", true)),
 			"voice_enabled": bool(amd.get("voice_enabled", true)),
 		}

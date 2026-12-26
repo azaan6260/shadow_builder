@@ -79,12 +79,12 @@ func _build_ambient_loop() -> AudioStreamWAV:
 	var wav := _make_wav(s)
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
-	wav.loop_end = n
+	wav.loop_end = n - 1
 	return wav
 
 
 func sync_ambient() -> void:
-	var want := _ambient_allowed and (not is_muted) and bool(ProgressStore.audio_mix.get("ambient_enabled", true))
+	var want := _ambient_allowed and (not is_muted) and bool(ProgressStore.audio_mix.get("ambient_enabled", false))
 	if want:
 		_ensure_ambient_player()
 		if _ambient_player and not _ambient_player.playing:
@@ -129,7 +129,7 @@ func _build_crane_motor_loop() -> AudioStreamWAV:
 	var wav := _make_wav(s)
 	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	wav.loop_begin = 0
-	wav.loop_end = n
+	wav.loop_end = n - 1
 	return wav
 
 

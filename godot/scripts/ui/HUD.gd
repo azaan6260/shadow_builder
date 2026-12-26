@@ -573,7 +573,7 @@ func _open_settings_modal() -> void:
 	var vb := _create_modal_card("Settings & Audio", Color("#10b981"), 600)
 	var sfx_on := bool(ProgressStore.audio_mix.get("crane_sfx_enabled", true))
 	var voice_on := bool(ProgressStore.audio_mix.get("voice_enabled", true))
-	var amb_on := bool(ProgressStore.audio_mix.get("ambient_enabled", true))
+	var amb_on := bool(ProgressStore.audio_mix.get("ambient_enabled", false))
 	var hap_on := ProgressStore.haptics_enabled
 
 	var grid := GridContainer.new()
