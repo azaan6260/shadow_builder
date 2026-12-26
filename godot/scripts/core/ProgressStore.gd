@@ -47,23 +47,28 @@ func load_all() -> void:
 	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
-	level_progress = parsed.get("level_progress", {})
-	var dp: Dictionary = parsed.get("daily_progress", {})
-	if dp.size() > 0:
+	var lp: Variant = parsed.get("level_progress", {})
+	if typeof(lp) == TYPE_DICTIONARY:
+		level_progress = lp
+	var dp: Variant = parsed.get("daily_progress", {})
+	if typeof(dp) == TYPE_DICTIONARY and (dp as Dictionary).size() > 0:
 		daily_progress = dp
 	unlocked_achievements.clear()
-	for id in parsed.get("unlocked_achievements", []):
-		unlocked_achievements.append(str(id))
+	var ua: Variant = parsed.get("unlocked_achievements", [])
+	if typeof(ua) == TYPE_ARRAY:
+		for id in ua:
+			unlocked_achievements.append(str(id))
 	selected_theme = str(parsed.get("selected_theme", "cyan"))
 	crane_speed_mode = str(parsed.get("crane_speed_mode", "brisk"))
 	haptics_enabled = bool(parsed.get("haptics_enabled", true))
 	tutorial_completed = bool(parsed.get("tutorial_completed", false))
-	var am: Dictionary = parsed.get("audio_mix", {})
-	if am.size() > 0:
+	var am: Variant = parsed.get("audio_mix", {})
+	if typeof(am) == TYPE_DICTIONARY and (am as Dictionary).size() > 0:
+		var amd := am as Dictionary
 		audio_mix = {
-			"ambient_enabled": bool(am.get("ambient_enabled", true)),
-			"crane_sfx_enabled": bool(am.get("crane_sfx_enabled", true)),
-			"voice_enabled": bool(am.get("voice_enabled", true)),
+			"ambient_enabled": bool(amd.get("ambient_enabled", true)),
+			"crane_sfx_enabled": bool(amd.get("crane_sfx_enabled", true)),
+			"voice_enabled": bool(amd.get("voice_enabled", true)),
 		}
 
 

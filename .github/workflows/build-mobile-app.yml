@@ -120,18 +120,32 @@ jobs:
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
-      - name: Export Native Godot 4.7 Android APK (Direct Test Build)
+      - name: Install Godot 4.7.2 Android Gradle Build Template
+        run: |
+          rm -rf godot/android
+          mkdir -p godot/android/build
+          unzip -q "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d godot/android/build
+          echo -n "${GODOT_TEMPLATE_DIR}" > godot/android/.build_version
+          chmod +x godot/android/build/gradlew 2>/dev/null || true
+
+      - name: Export Native Godot 4.7 Android APK (Gradle Debug Build)
         run: |
           godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
           ls -lh build/PrismGrid-3D-Android-Debug.apk
 
-      - name: Verify APK Target API 36 & 16 KB Page Alignment
+      - name: Verify APK Manifest, Target API 36, Permissions & 16 KB Alignment
         run: |
           AAPT2="${ANDROID_BUILD_TOOLS_DIR}/aapt2"
           if [ -x "$AAPT2" ]; then
-            echo "--- APK Manifest Versions ---"
-            "$AAPT2" dump badging build/PrismGrid-3D-Android-Debug.apk | grep -E "package:|sdkVersion:|targetSdkVersion:"
-            "$AAPT2" dump badging build/PrismGrid-3D-Android-Debug.apk | grep -q "targetSdkVersion:'36'"
+            echo "--- APK Manifest Versions & Permissions ---"
+            BADGING="$("$AAPT2" dump badging build/PrismGrid-3D-Android-Debug.apk)"
+            echo "$BADGING" | grep -E "package:|sdkVersion:|targetSdkVersion:|uses-permission:|launchable-activity:"
+            echo "$BADGING" | grep -q "targetSdkVersion:'36'"
+            echo "$BADGING" | grep -q "android.permission.VIBRATE"
+            echo "--- Checking Unique Provider Authorities ---"
+            XML="$("$AAPT2" dump xmltree --file AndroidManifest.xml build/PrismGrid-3D-Android-Debug.apk)"
+            echo "$XML" | grep -E "FileProvider|InitializationProvider|authorities"
+            echo "$XML" | grep -q "com.prismgrid.app.androidx-startup"
           fi
           echo "--- Checking arm64-v8a ELF LOAD Alignment (>= 16 KB) ---"
           rm -rf /tmp/apk_check && mkdir -p /tmp/apk_check
@@ -157,14 +171,6 @@ jobs:
           fi
           echo "Verified $CHECKED arm64-v8a native library(ies) for 16 KB page alignment."
           rm -rf /tmp/apk_check
-
-      - name: Install Godot 4.7.2 Android Gradle Build Template
-        run: |
-          rm -rf godot/android
-          mkdir -p godot/android/build
-          unzip -q "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d godot/android/build
-          echo -n "${GODOT_TEMPLATE_DIR}" > godot/android/.build_version
-          chmod +x godot/android/build/gradlew 2>/dev/null || true
 
       - name: Build Play Store AAB (Signed Release or Dry-Run Verification)
         env:

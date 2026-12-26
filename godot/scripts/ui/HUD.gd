@@ -41,7 +41,7 @@ func _ready() -> void:
 	_modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_modal_layer)
-	_apply_safe_area_insets()
+	call_deferred("_apply_safe_area_insets")
 	get_viewport().size_changed.connect(_apply_safe_area_insets)
 	GameState.state_changed.connect(refresh)
 	GameState.level_loaded.connect(func(_lvl): close_modals(); refresh())
@@ -314,13 +314,14 @@ func refresh() -> void:
 
 
 func _apply_safe_area_insets() -> void:
-	if _top_bar == null:
+	if _top_bar == null or not is_inside_tree():
 		return
 	var top_in := 0.0
 	var bot_in := 0.0
-	if OS.has_feature("mobile"):
+	if OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
 		var win_sz := Vector2(DisplayServer.window_get_size())
-		var vp_sz := get_viewport().get_visible_rect().size
+		var vp := get_viewport()
+		var vp_sz := vp.get_visible_rect().size if vp else Vector2.ZERO
 		var safe := DisplayServer.get_display_safe_area()
 		if win_sz.y > 100.0 and vp_sz.y > 100.0 and safe.size.y > 0:
 			var sy := vp_sz.y / win_sz.y

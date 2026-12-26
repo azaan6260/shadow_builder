@@ -34,7 +34,7 @@ func _ready() -> void:
 	_ambient_player.stream = _ambient_wav
 	_ambient_player.volume_db = -21.0
 	add_child(_ambient_player)
-	sync_ambient()
+	call_deferred("sync_ambient")
 
 
 func _build_ambient_loop() -> AudioStreamWAV:
