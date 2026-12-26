@@ -40,7 +40,7 @@ PrismGrid 3D is a crisp, tactile 3D architectural puzzle game inspired by real "
 Block a resident's sunlight and they'll immediately yell from their balcony!
 
 KEY FEATURES
-• 20 Precision-Crafted Levels — Ultra-tight footprints where every block, angle, and elevation matters.
+• 40 Precision-Crafted Levels — Ultra-tight footprints where every block, angle, and elevation matters, from starter Ray Shafts to Double-Deck Dual Skybridge finales.
 • Hollow Blank Blocks — Open steel frames that let 100% of sunlight pass straight through to create Light Tunnels.
 • Elevated Two-Tower Skybridges — Span open garden gaps with ultra-thin flat steel decks and stack upper stories right on top.
 • Heliostat Solar Mirrors — Rotate rooftop mirrors to bounce golden sunbeams and rescue shaded balconies.

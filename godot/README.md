@@ -7,7 +7,7 @@ This folder contains the native **Godot 4.7+ (GDScript)** implementation of **Pr
 - `project.godot` — Godot 4.7+ configuration (Portrait mode, `gl_compatibility` GLES3 renderer, 2048px directional shadow map, autoloads)
 - `export_presets.cfg` — Dual Android presets: **Android** (direct debug APK) and **Android Play Store** (Gradle AAB, API 24 min / API 36 target)
 - `assets/icons/` — Supersampled adaptive Android launcher icons (`icon_main_192.png`, `icon_fg_432.png`, `icon_bg_432.png`) and `512×512` `playstore_icon_512.png`
-- `data/levels.json` — 20 precision-verified `v6` campaign levels (`<= 5` concrete pads per level, `maxD = 0`), constants, sun presets, themes, camera presets, and achievements
+- `data/levels.json` — 40 precision-verified `v7` campaign levels (`<= 5` concrete pads per level, `maxD = 0`), constants, sun presets, themes, camera presets, and achievements
 - `scenes/Main.tscn` — Root scene mounting `scripts/Main.gd`
 - `scripts/core/`
   - `PuzzleRules.gd` — Pure deterministic rules (3-axis orthogonal rotation, gravity, strict no-ghost placement, ultra-thin flush `bridge-plate` seating & two-tower gap spanning, `mirror-block` beam rescues, AABB slab ray-casting, blank-block Light Tunnels, win check)
@@ -58,10 +58,11 @@ Every push to `main` runs Godot 4.7.2 tests, exports the direct debug APK to the
 - **V:** Toggle volumetric sun rays · **G:** Cycle camera presets · **H:** Auto-execute Hint move via Tower Crane
 - **Z:** Undo · **R:** Reset · **M:** Mute audio
 
-## Level Progression (Verified `v6` Precision Puzzles)
+## Level Progression (Verified `v7` Precision Puzzles)
 
-All 20 campaign levels in `data/levels.json` (`version: 6`) are mathematically verified by `tests/test_puzzle_rules.gd`:
+All 40 campaign levels in `data/levels.json` (`version: 7`) are mathematically verified by `tests/test_puzzle_rules.gd`:
 - **Strict zero collateral shade (`maxD = 0`)** and **ultra-tight footprints (`2–5` concrete pads)** — zero spare dump pads, every single piece required (`all_blocks_placed == true`).
 - **Ray-critical Blank Blocks (`pipe-frame`):** every Blank Block sits directly on a sunny or Gold VIP balcony's light ray — swapping any Blank Block for a solid cube immediately fails the level.
 - **Two-tower elevated Skybridges (`3×1×1` from Level 04):** must rest on **two separate block towers** (cantilevers rejected!) spanning an open air gap underneath, carrying stacked blocks directly on top above the gap.
 - **Rescue-critical Mirrors (`mirror-block` from Level 08):** every Mirror must actively rescue a physically shaded balcony; removing or mis-aiming any Mirror breaks the win.
+- **Master & Grandmaster Expansion (Levels 21–40):** cross-sun Morning/Afternoon angles, **Double-Deck Dual Skybridges** (L26–L30 & L36–L40 — two stacked open-gap `3×1×1` bridges!), dual ray-critical Blank Blocks, dual rescue-critical Mirrors, locked piers, and `7F` skyscraper caps.

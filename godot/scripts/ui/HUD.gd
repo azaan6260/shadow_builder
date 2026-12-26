@@ -404,7 +404,7 @@ func _build_home_overlay() -> void:
 		row.add_child(b)
 
 	var ver := Label.new()
-	ver.text = "v1.0.0  ·  100% Offline  ·  20 Precision Levels"
+	ver.text = "v1.0.0  ·  100% Offline  ·  40 Precision Levels"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ver.add_theme_font_size_override("font_size", 16)
 	ver.add_theme_color_override("font_color", Color("#94a3b8"))

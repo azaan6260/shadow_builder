@@ -19,7 +19,7 @@ func _init() -> void:
 	var repo = repo_script.new()
 	repo.ensure_loaded()
 
-	_assert_true(repo.levels.size() == 20, "Expected 20 verbatim levels, got %d" % repo.levels.size())
+	_assert_true(repo.levels.size() == 40, "Expected 40 verbatim levels, got %d" % repo.levels.size())
 	_assert_true(repo.sun_presets.has("morning") and repo.sun_presets.has("noon") and repo.sun_presets.has("afternoon"), "Sun presets present")
 	_assert_true(repo.achievements.size() >= 11, "Expected >=11 achievements including light-tunnel-master")
 
@@ -226,14 +226,20 @@ func _init() -> void:
 		if lvl_idx >= 7:
 			_assert_true(target_status["mirrors_placed"] >= 1, "Level %s target places >=1 Mirror Block" % num)
 			_assert_true(target_status["mirror_beam_links"].size() >= 1, "Level %s target has >=1 active Mirror beam link" % num)
+		if (lvl_idx >= 25 and lvl_idx <= 29) or lvl_idx >= 35:
+			var elev_bridges := 0
+			for p in target_pieces:
+				if PuzzleRules.is_bridge_plate(str(p["shape"])) and p["position"].y >= 1:
+					elev_bridges += 1
+			_assert_true(elev_bridges >= 2, "Level %s features Double-Deck Dual Skybridges (>=2 elevated bridges)" % num)
 
 	# 5. Daily Challenge deterministic check
 	var d1 = repo.get_daily_challenge_level("2026-12-24")
 	var d2 = repo.get_daily_challenge_level("2026-12-24")
 	_assert_true(d1["id"] == d2["id"] and d1["sun_preset"] == d2["sun_preset"] and d1["vip_balconies"] == d2["vip_balconies"], "Daily challenge deterministic")
 
-	# 6. HintSolver returns valid auto-executable moves across districts (Levels 01, 04, 07, 10, 15, 20)
-	for li in [0, 3, 6, 9, 14, 19]:
+	# 6. HintSolver returns valid auto-executable moves across districts (Levels 01, 04, 07, 10, 15, 20, 26, 33, 40)
+	for li in [0, 3, 6, 9, 14, 19, 25, 32, 39]:
 		var lv: Dictionary = repo.levels[li]
 		var al := {}
 		for fc in lv["allowed_floor_cells"]:

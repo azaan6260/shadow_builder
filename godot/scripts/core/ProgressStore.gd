@@ -12,6 +12,8 @@ const ARCHITECT_RANKS := [
 	{"min_stars": 24, "title": "Urban Planner"},
 	{"min_stars": 40, "title": "Lead Architect"},
 	{"min_stars": 54, "title": "Skyline Grandmaster"},
+	{"min_stars": 75, "title": "Master Urbanist"},
+	{"min_stars": 100, "title": "Solar Sovereign"},
 ]
 
 var level_progress: Dictionary = {}

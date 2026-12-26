@@ -141,7 +141,7 @@ func get_daily_challenge_level(date_key: String = "") -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash("prismgrid-daily-" + dk)
 
-	var base_idx := clampi(3 + rng.randi_range(0, 15), 0, maxi(0, levels.size() - 1))
+	var base_idx := clampi(3 + rng.randi_range(0, 32), 0, maxi(0, levels.size() - 1))
 	var base: Dictionary = levels[base_idx].duplicate(true)
 	var sun_pool := ["morning", "afternoon", "morning", "afternoon", "noon"]
 	var sun_preset: String = sun_pool[rng.randi_range(0, sun_pool.size() - 1)]
