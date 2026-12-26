@@ -1,4 +1,4 @@
-name: Build PrismGrid 3D (Godot 4.7 Android APK & AAB)
+name: Build PrismGrid 3D (Godot 4.6 Android APK & AAB)
 
 on:
   push:
@@ -11,8 +11,8 @@ permissions:
   contents: write
 
 env:
-  GODOT_VERSION: 4.7.2
-  GODOT_TEMPLATE_DIR: 4.7.2.stable
+  GODOT_VERSION: 4.6.3
+  GODOT_TEMPLATE_DIR: 4.6.3.stable
 
 jobs:
   test-and-build-android:
@@ -50,7 +50,7 @@ jobs:
           "$SDKMGR" "platform-tools" "platforms;android-36" "$BUILD_TOOLS_PKG"
           echo "ANDROID_BUILD_TOOLS_DIR=$SDK_PATH/build-tools/${BUILD_TOOLS_PKG#build-tools;}" >> "$GITHUB_ENV"
 
-      - name: Cache Godot 4.7.2 Binary & Export Templates
+      - name: Cache Godot 4.6.3 Binary & Export Templates
         id: cache-godot
         uses: actions/cache@v4
         with:
@@ -69,7 +69,7 @@ jobs:
           restore-keys: |
             gradle-godot-${{ env.GODOT_VERSION }}-
 
-      - name: Install Godot 4.7.2 & Export Templates
+      - name: Install Godot 4.6.3 & Export Templates
         if: steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
@@ -96,7 +96,7 @@ jobs:
           sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" godot/export_presets.cfg
           echo "Using Play Store versionCode=${GITHUB_RUN_NUMBER}"
 
-      - name: Configure Android Keystores & Godot 4.7 Editor Settings
+      - name: Configure Android Keystores & Godot 4.6 Editor Settings
         run: |
           mkdir -p ~/.android ~/.config/godot build
           if [ ! -f ~/.android/debug.keystore ]; then
@@ -105,7 +105,7 @@ jobs:
               -storepass android -dname "CN=Android Debug,O=Android,C=US" \
               -validity 9999 -deststoretype pkcs12
           fi
-          cat <<EOF > ~/.config/godot/editor_settings-4.7.tres
+          cat <<EOF > ~/.config/godot/editor_settings-4.6.tres
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -115,12 +115,12 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          cp ~/.config/godot/editor_settings-4.7.tres ~/.config/godot/editor_settings-4.tres
+          cp ~/.config/godot/editor_settings-4.6.tres ~/.config/godot/editor_settings-4.tres
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${HOME}/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
-      - name: Install Godot 4.7.2 Android Gradle Build Template
+      - name: Install Godot 4.6.3 Android Gradle Build Template
         run: |
           rm -rf godot/android
           mkdir -p godot/android/build
@@ -129,7 +129,7 @@ jobs:
           touch godot/android/.gdignore
           chmod +x godot/android/build/gradlew 2>/dev/null || true
 
-      - name: Export Native Godot 4.7 Android APK (Gradle Debug Build)
+      - name: Export Native Godot 4.6 Android APK (Gradle Debug Build)
         run: |
           godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
           ls -lh build/PrismGrid-3D-Android-Debug.apk

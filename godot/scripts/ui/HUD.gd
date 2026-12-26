@@ -316,17 +316,8 @@ func refresh() -> void:
 func _apply_safe_area_insets() -> void:
 	if _top_bar == null or not is_inside_tree():
 		return
-	var top_in := 0.0
-	var bot_in := 0.0
-	if OS.has_feature("mobile") and DisplayServer.get_name() != "headless":
-		var win_sz := Vector2(DisplayServer.window_get_size())
-		var vp := get_viewport()
-		var vp_sz := vp.get_visible_rect().size if vp else Vector2.ZERO
-		var safe := DisplayServer.get_display_safe_area()
-		if win_sz.y > 100.0 and vp_sz.y > 100.0 and safe.size.y > 0:
-			var sy := vp_sz.y / win_sz.y
-			top_in = clampf(float(safe.position.y) * sy, 0.0, 110.0)
-			bot_in = clampf(maxf(0.0, win_sz.y - float(safe.end.y)) * sy, 0.0, 96.0)
+	var top_in := 44.0 if OS.has_feature("mobile") else 0.0
+	var bot_in := 22.0 if OS.has_feature("mobile") else 0.0
 	_top_bar.offset_top = top_in
 	_top_bar.offset_bottom = top_in + 84.0
 	_strip.offset_top = top_in + 84.0
@@ -428,6 +419,7 @@ func _hide_home_screen() -> void:
 		_home_overlay.visible = false
 	_update_tutorial_card()
 	_update_banner()
+	SoundManager.enable_ambient_after_gesture()
 
 
 func _update_tutorial_card() -> void:

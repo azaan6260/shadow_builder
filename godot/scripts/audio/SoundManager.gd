@@ -16,6 +16,7 @@ var _motor_player: AudioStreamPlayer
 var _motor_wav: AudioStreamWAV
 var _ambient_player: AudioStreamPlayer
 var _ambient_wav: AudioStreamWAV
+var _ambient_allowed: bool = false
 
 
 func _ready() -> void:
@@ -29,12 +30,20 @@ func _ready() -> void:
 	_motor_player.volume_db = -14.0
 	add_child(_motor_player)
 
+
+func enable_ambient_after_gesture() -> void:
+	_ambient_allowed = true
+	sync_ambient()
+
+
+func _ensure_ambient_player() -> void:
+	if _ambient_player != null:
+		return
 	_ambient_wav = _build_ambient_loop()
 	_ambient_player = AudioStreamPlayer.new()
 	_ambient_player.stream = _ambient_wav
 	_ambient_player.volume_db = -21.0
 	add_child(_ambient_player)
-	call_deferred("sync_ambient")
 
 
 func _build_ambient_loop() -> AudioStreamWAV:
@@ -75,12 +84,12 @@ func _build_ambient_loop() -> AudioStreamWAV:
 
 
 func sync_ambient() -> void:
-	if _ambient_player == null:
-		return
-	var want := (not is_muted) and bool(ProgressStore.audio_mix.get("ambient_enabled", true))
-	if want and not _ambient_player.playing:
-		_ambient_player.play()
-	elif not want and _ambient_player.playing:
+	var want := _ambient_allowed and (not is_muted) and bool(ProgressStore.audio_mix.get("ambient_enabled", true))
+	if want:
+		_ensure_ambient_player()
+		if _ambient_player and not _ambient_player.playing:
+			_ambient_player.play()
+	elif _ambient_player and _ambient_player.playing:
 		_ambient_player.stop()
 
 
