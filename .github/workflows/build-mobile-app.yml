@@ -96,14 +96,23 @@ jobs:
           sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" godot/export_presets.cfg
           echo "Using Play Store versionCode=${GITHUB_RUN_NUMBER}"
 
+      - name: Cache Android Debug Keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
       - name: Configure Android Keystores & Godot 4.6 Editor Settings
         run: |
           mkdir -p ~/.android ~/.config/godot build
           if [ ! -f ~/.android/debug.keystore ]; then
+            echo "Generating stable CI debug keystore (will be cached for future updates)."
             keytool -keyalg RSA -genkeypair -alias androiddebugkey \
               -keypass android -keystore ~/.android/debug.keystore \
               -storepass android -dname "CN=Android Debug,O=Android,C=US" \
               -validity 9999 -deststoretype pkcs12
+          else
+            echo "Reusing cached CI debug keystore so updates keep the same signature."
           fi
           cat <<EOF > ~/.config/godot/editor_settings-4.6.tres
           [gd_resource type="EditorSettings" format=3]
@@ -131,22 +140,57 @@ jobs:
 
       - name: Export Native Godot 4.6 Android APK (Gradle Debug Build)
         run: |
-          godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
+          godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug-raw.apk
+          ZIPALIGN="${ANDROID_BUILD_TOOLS_DIR}/zipalign"
+          APKSIGNER="${ANDROID_BUILD_TOOLS_DIR}/apksigner"
+          "$ZIPALIGN" -f -P 16 4 build/PrismGrid-3D-Android-Debug-raw.apk build/PrismGrid-3D-Android-Debug-aligned.apk
+          "$APKSIGNER" sign \
+            --ks "${HOME}/.android/debug.keystore" \
+            --ks-key-alias androiddebugkey \
+            --ks-pass pass:android \
+            --key-pass pass:android \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out build/PrismGrid-3D-Android-Debug.apk \
+            build/PrismGrid-3D-Android-Debug-aligned.apk
+          rm -f build/PrismGrid-3D-Android-Debug-raw.apk build/PrismGrid-3D-Android-Debug-aligned.apk build/PrismGrid-3D-Android-Debug.apk.idsig
+          APK_BYTES="$(stat -c%s build/PrismGrid-3D-Android-Debug.apk)"
+          APK_MB="$(awk -v b="$APK_BYTES" 'BEGIN { printf "%.1f", b / 1048576 }')"
+          echo "APK_BYTES=$APK_BYTES" >> "$GITHUB_ENV"
+          echo "APK_MB=$APK_MB" >> "$GITHUB_ENV"
           ls -lh build/PrismGrid-3D-Android-Debug.apk
+          echo "Final Debug APK size: ${APK_MB} MB (${APK_BYTES} bytes)"
 
-      - name: Verify APK Manifest, Target API 36, Permissions & 16 KB Alignment
+      - name: Verify APK Integrity, Signature (v2/v3), Manifest, API 36 & 16 KB Alignment
         run: |
+          echo "--- Checking ZIP Integrity ---"
+          unzip -t build/PrismGrid-3D-Android-Debug.apk | tail -n 5
+          ZIPALIGN="${ANDROID_BUILD_TOOLS_DIR}/zipalign"
+          APKSIGNER="${ANDROID_BUILD_TOOLS_DIR}/apksigner"
           AAPT2="${ANDROID_BUILD_TOOLS_DIR}/aapt2"
+          echo "--- Checking 16 KB zipalign ---"
+          "$ZIPALIGN" -c -P 16 4 build/PrismGrid-3D-Android-Debug.apk
+          echo "--- Checking APK Signatures (v2 & v3) ---"
+          SIG_OUT="$("$APKSIGNER" verify --verbose --print-certs build/PrismGrid-3D-Android-Debug.apk)"
+          echo "$SIG_OUT" | head -n 14
+          echo "$SIG_OUT" | grep -q "Verified using v2 scheme (APK Signature Scheme v2): true"
+          echo "$SIG_OUT" | grep -q "Verified using v3 scheme (APK Signature Scheme v3): true"
           if [ -x "$AAPT2" ]; then
             echo "--- APK Manifest Versions & Permissions ---"
             BADGING="$("$AAPT2" dump badging build/PrismGrid-3D-Android-Debug.apk)"
-            echo "$BADGING" | grep -E "package:|sdkVersion:|targetSdkVersion:|uses-permission:|launchable-activity:"
+            echo "$BADGING" | grep -E "package:|sdkVersion:|targetSdkVersion:|uses-permission:|native-code:|launchable-activity:"
             echo "$BADGING" | grep -q "targetSdkVersion:'36'"
             echo "$BADGING" | grep -q "android.permission.VIBRATE"
-            echo "--- Checking Unique Provider Authorities ---"
+            echo "--- Checking Unique Provider Authorities & Intent Categories ---"
             XML="$("$AAPT2" dump xmltree --file AndroidManifest.xml build/PrismGrid-3D-Android-Debug.apk)"
-            echo "$XML" | grep -E "FileProvider|InitializationProvider|authorities"
+            echo "$XML" | grep -E "FileProvider|InitializationProvider|authorities|category\."
             echo "$XML" | grep -q "com.prismgrid.app.androidx-startup"
+            echo "$XML" | grep -q "android.intent.category.LAUNCHER"
+            if echo "$XML" | grep -q "android.intent.category.HOME"; then
+              echo "ERROR: Unexpected android.intent.category.HOME found in AndroidManifest.xml!"
+              exit 1
+            fi
           fi
           echo "--- Checking arm64-v8a ELF LOAD Alignment (>= 16 KB) ---"
           rm -rf /tmp/apk_check && mkdir -p /tmp/apk_check
@@ -259,8 +303,8 @@ jobs:
           gh release upload "$TAG" build/PrismGrid-3D-Android-Debug.apk --clobber
           if [ "$HAS_SIGNED_AAB" = "true" ] && [ -f build/PrismGrid-3D-PlayStore.aab ]; then
             gh release upload "$TAG" build/PrismGrid-3D-PlayStore.aab --clobber
-            NOTES="Godot ${GODOT_VERSION} · API 36 · 16 KB aligned · versionCode \`${GITHUB_RUN_NUMBER}\` (commit \`${GITHUB_SHA::7}\`). Download **PrismGrid-3D-Android-Debug.apk** for direct phone install or **PrismGrid-3D-PlayStore.aab** for Play Console upload."
+            NOTES="Godot ${GODOT_VERSION} · arm64-v8a Debug APK (${APK_MB} MB / ${APK_BYTES} bytes) · v2+v3 signed · API 36 · 16 KB aligned · versionCode \`${GITHUB_RUN_NUMBER}\` (commit \`${GITHUB_SHA::7}\`). Download **PrismGrid-3D-Android-Debug.apk** for direct phone install or **PrismGrid-3D-PlayStore.aab** for Play Console upload."
           else
-            NOTES="Godot ${GODOT_VERSION} · API 36 · 16 KB aligned · versionCode \`${GITHUB_RUN_NUMBER}\` (commit \`${GITHUB_SHA::7}\`). Download **PrismGrid-3D-Android-Debug.apk** and install directly (no zip extraction required). Add Play Store signing secrets to also publish a signed **.aab**."
+            NOTES="Godot ${GODOT_VERSION} · arm64-v8a Debug APK (${APK_MB} MB / ${APK_BYTES} bytes) · v2+v3 signed · API 36 · 16 KB aligned · versionCode \`${GITHUB_RUN_NUMBER}\` (commit \`${GITHUB_SHA::7}\`). Download **PrismGrid-3D-Android-Debug.apk** and install directly (no zip extraction required). Add Play Store signing secrets to also publish a signed **.aab**."
           fi
           gh release edit "$TAG" --notes "$NOTES"
