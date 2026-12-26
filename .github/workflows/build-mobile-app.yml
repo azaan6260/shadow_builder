@@ -126,6 +126,7 @@ jobs:
           mkdir -p godot/android/build
           unzip -q "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d godot/android/build
           echo -n "${GODOT_TEMPLATE_DIR}" > godot/android/.build_version
+          touch godot/android/.gdignore
           chmod +x godot/android/build/gradlew 2>/dev/null || true
 
       - name: Export Native Godot 4.7 Android APK (Gradle Debug Build)
