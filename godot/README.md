@@ -1,10 +1,11 @@
 # PrismGrid 3D — Godot 4 Native Port
 
-This folder contains the native **Godot 4.3+ (GDScript)** implementation of **PrismGrid 3D**, built with the `gl_compatibility` (GLES3) renderer in portrait orientation (`720×1280` base) with adaptive PNG launcher icons and Android safe-area handling.
+This folder contains the native **Godot 4.7+ (GDScript)** implementation of **PrismGrid 3D**, built with the `gl_compatibility` (GLES3) renderer in portrait orientation (`720×1280` base), adaptive PNG launcher icons, Android API 36 targeting, and 16 KB page-size alignment.
 
 ## Project Structure
 
-- `project.godot` — Godot 4.3+ configuration (Portrait mode, `gl_compatibility` GLES3 renderer, 2048px directional shadow map, autoloads)
+- `project.godot` — Godot 4.7+ configuration (Portrait mode, `gl_compatibility` GLES3 renderer, 2048px directional shadow map, autoloads)
+- `export_presets.cfg` — Dual Android presets: **Android** (direct debug APK) and **Android Play Store** (Gradle AAB, API 24 min / API 36 target)
 - `assets/icons/` — Supersampled adaptive Android launcher icons (`icon_main_192.png`, `icon_fg_432.png`, `icon_bg_432.png`) and `512×512` `playstore_icon_512.png`
 - `data/levels.json` — 20 precision-verified `v6` campaign levels (`<= 5` concrete pads per level, `maxD = 0`), constants, sun presets, themes, camera presets, and achievements
 - `scenes/Main.tscn` — Root scene mounting `scripts/Main.gd`
@@ -30,13 +31,22 @@ This folder contains the native **Godot 4.3+ (GDScript)** implementation of **Pr
 
 ## Running & Debugging
 
-1. Open **Godot 4.3+** and import `godot/project.godot`.
+1. Open **Godot 4.7.2+** and import `godot/project.godot`.
 2. Press **F5** to run (or export directly to Android/iOS via **Project → Export**).
 3. Run headless verification tests from CLI:
 
 ```bash
 godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
 ```
+
+## Google Play Signed AAB (GitHub Actions Secrets)
+
+Every push to `main` runs Godot 4.7.2 tests, exports the direct debug APK to the rolling `latest` Release, verifies **API 36** and **16 KB ELF page alignment**, and builds the **Android Play Store** `.aab`. To emit a **release-signed `.aab`** ready for Play Console, add these 4 repository secrets (**Settings → Secrets and variables → Actions**):
+
+- `ANDROID_KEYSTORE_BASE64` — base64-encoded private `.keystore`/`.jks` upload key (never commit the keystore!)
+- `ANDROID_KEYSTORE_PASSWORD` — keystore password
+- `ANDROID_KEY_ALIAS` — upload key alias
+- `ANDROID_KEY_PASSWORD` — key password (match keystore password for PKCS12)
 
 ## Controls
 

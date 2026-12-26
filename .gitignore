@@ -1,9 +1,12 @@
 build/
 dist/
 .godot/
+godot/android/
 *.apk
 *.aab
 *.ipa
+*.keystore
+*.jks
 *.log
 .DS_Store
 .env*

@@ -1,4 +1,4 @@
-name: Build PrismGrid 3D (Godot 4 Android APK)
+name: Build PrismGrid 3D (Godot 4.7 Android APK & AAB)
 
 on:
   push:
@@ -11,12 +11,12 @@ permissions:
   contents: write
 
 env:
-  GODOT_VERSION: 4.3
-  GODOT_TEMPLATE_DIR: 4.3.stable
+  GODOT_VERSION: 4.7.2
+  GODOT_TEMPLATE_DIR: 4.7.2.stable
 
 jobs:
   test-and-build-android:
-    name: Test & Build Godot 4 Android APK
+    name: Test, Build APK & AAB (API 36 / 16 KB)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -28,7 +28,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Configure Preinstalled Android SDK & Build Tools
+      - name: Configure Android SDK (API 36 & Build Tools)
         run: |
           SDK_PATH="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "ANDROID_HOME=$SDK_PATH" >> "$GITHUB_ENV"
@@ -39,9 +39,18 @@ jobs:
             exit 1
           fi
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" "platform-tools" "build-tools;34.0.0" "platforms;android-34"
+          BUILD_TOOLS_PKG="build-tools;36.1.0"
+          if ! "$SDKMGR" --list 2>/dev/null | grep -q "build-tools;36.1.0"; then
+            BUILD_TOOLS_PKG="$("$SDKMGR" --list 2>/dev/null | grep -oE 'build-tools;36\.[0-9]+\.[0-9]+' | sort -V | tail -n 1)"
+            if [ -z "$BUILD_TOOLS_PKG" ]; then
+              BUILD_TOOLS_PKG="build-tools;35.0.1"
+            fi
+          fi
+          echo "Installing platform-tools, platforms;android-36, $BUILD_TOOLS_PKG"
+          "$SDKMGR" "platform-tools" "platforms;android-36" "$BUILD_TOOLS_PKG"
+          echo "ANDROID_BUILD_TOOLS_DIR=$SDK_PATH/build-tools/${BUILD_TOOLS_PKG#build-tools;}" >> "$GITHUB_ENV"
 
-      - name: Cache Godot 4.3 Binary & Export Templates
+      - name: Cache Godot 4.7.2 Binary & Export Templates
         id: cache-godot
         uses: actions/cache@v4
         with:
@@ -50,7 +59,17 @@ jobs:
             ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
           key: godot-${{ env.GODOT_VERSION }}-templates-v1
 
-      - name: Install Godot 4.3 & Export Templates
+      - name: Cache Gradle Dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-godot-${{ env.GODOT_VERSION }}-${{ hashFiles('godot/export_presets.cfg') }}
+          restore-keys: |
+            gradle-godot-${{ env.GODOT_VERSION }}-
+
+      - name: Install Godot 4.7.2 & Export Templates
         if: steps.cache-godot.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
@@ -72,7 +91,12 @@ jobs:
           godot4 --headless --path godot --import --quit
           godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
 
-      - name: Generate Android Debug Keystore & Configure Godot Export Settings
+      - name: Bump Version Code for CI Build
+        run: |
+          sed -i "s/^version\/code=.*/version\/code=${GITHUB_RUN_NUMBER}/" godot/export_presets.cfg
+          echo "Using Play Store versionCode=${GITHUB_RUN_NUMBER}"
+
+      - name: Configure Android Keystores & Godot 4.7 Editor Settings
         run: |
           mkdir -p ~/.android ~/.config/godot build
           if [ ! -f ~/.android/debug.keystore ]; then
@@ -81,7 +105,7 @@ jobs:
               -storepass android -dname "CN=Android Debug,O=Android,C=US" \
               -validity 9999 -deststoretype pkcs12
           fi
-          cat <<EOF > ~/.config/godot/editor_settings-4.3.tres
+          cat <<EOF > ~/.config/godot/editor_settings-4.7.tres
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -91,24 +115,133 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          cp ~/.config/godot/editor_settings-4.3.tres ~/.config/godot/editor_settings-4.tres
+          cp ~/.config/godot/editor_settings-4.7.tres ~/.config/godot/editor_settings-4.tres
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=${HOME}/.android/debug.keystore" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
           echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
 
-      - name: Export Native Godot 4 Android APK
+      - name: Export Native Godot 4.7 Android APK (Direct Test Build)
         run: |
           godot4 --headless --path godot --export-debug "Android" ../build/PrismGrid-3D-Android-Debug.apk
           ls -lh build/PrismGrid-3D-Android-Debug.apk
 
-      - name: Upload Godot 4 Android APK Artifact (Uncompressed Wrapper)
+      - name: Verify APK Target API 36 & 16 KB Page Alignment
+        run: |
+          AAPT2="${ANDROID_BUILD_TOOLS_DIR}/aapt2"
+          if [ -x "$AAPT2" ]; then
+            echo "--- APK Manifest Versions ---"
+            "$AAPT2" dump badging build/PrismGrid-3D-Android-Debug.apk | grep -E "package:|sdkVersion:|targetSdkVersion:"
+            "$AAPT2" dump badging build/PrismGrid-3D-Android-Debug.apk | grep -q "targetSdkVersion:'36'"
+          fi
+          echo "--- Checking arm64-v8a ELF LOAD Alignment (>= 16 KB) ---"
+          rm -rf /tmp/apk_check && mkdir -p /tmp/apk_check
+          unzip -q build/PrismGrid-3D-Android-Debug.apk "lib/arm64-v8a/*.so" -d /tmp/apk_check
+          CHECKED=0
+          for so in /tmp/apk_check/lib/arm64-v8a/*.so; do
+            echo "Checking $(basename "$so")"
+            ALIGNS="$(readelf -lW "$so" | awk '$1=="LOAD" {print $NF}')"
+            while read -r a; do
+              [ -z "$a" ] && continue
+              echo "  LOAD align: $a"
+              DEC=$((a))
+              if [ "$DEC" -lt 16384 ]; then
+                echo "ERROR: $so LOAD segment align $a is less than 16 KB (16384)!"
+                exit 1
+              fi
+            done <<< "$ALIGNS"
+            CHECKED=$((CHECKED + 1))
+          done
+          if [ "$CHECKED" -eq 0 ]; then
+            echo "ERROR: No arm64-v8a .so libraries found in APK!"
+            exit 1
+          fi
+          echo "Verified $CHECKED arm64-v8a native library(ies) for 16 KB page alignment."
+          rm -rf /tmp/apk_check
+
+      - name: Install Godot 4.7.2 Android Gradle Build Template
+        run: |
+          rm -rf godot/android
+          mkdir -p godot/android/build
+          unzip -q "${HOME}/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}/android_source.zip" -d godot/android/build
+          echo -n "${GODOT_TEMPLATE_DIR}" > godot/android/.build_version
+          chmod +x godot/android/build/gradlew 2>/dev/null || true
+
+      - name: Build Play Store AAB (Signed Release or Dry-Run Verification)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Release signing secrets detected — exporting signed Google Play AAB."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release.keystore
+            trap 'rm -f /tmp/release.keystore' EXIT
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="/tmp/release.keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$ANDROID_KEY_ALIAS"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$ANDROID_KEY_PASSWORD"
+            godot4 --headless --path godot --export-release "Android Play Store" ../build/PrismGrid-3D-PlayStore.aab
+            rm -f /tmp/release.keystore
+            echo "HAS_SIGNED_AAB=true" >> "$GITHUB_ENV"
+            AAB_FILE="build/PrismGrid-3D-PlayStore.aab"
+          else
+            echo "::notice::Release signing secrets not set yet — building dry-run AAB with CI debug key to verify Gradle/API 36/16 KB compliance."
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${HOME}/.android/debug.keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="androiddebugkey"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="android"
+            godot4 --headless --path godot --export-release "Android Play Store" ../build/PrismGrid-3D-PlayStore-DryRun.aab
+            echo "HAS_SIGNED_AAB=false" >> "$GITHUB_ENV"
+            AAB_FILE="build/PrismGrid-3D-PlayStore-DryRun.aab"
+          fi
+          ls -lh "$AAB_FILE"
+          rm -rf /tmp/aab_check && mkdir -p /tmp/aab_check
+          unzip -q "$AAB_FILE" "base/lib/arm64-v8a/*.so" -d /tmp/aab_check
+          CHECKED=0
+          for so in /tmp/aab_check/base/lib/arm64-v8a/*.so; do
+            echo "Checking AAB $(basename "$so")"
+            ALIGNS="$(readelf -lW "$so" | awk '$1=="LOAD" {print $NF}')"
+            while read -r a; do
+              [ -z "$a" ] && continue
+              echo "  LOAD align: $a"
+              DEC=$((a))
+              if [ "$DEC" -lt 16384 ]; then
+                echo "ERROR: AAB $so LOAD segment align $a < 16 KB!"
+                exit 1
+              fi
+            done <<< "$ALIGNS"
+            CHECKED=$((CHECKED + 1))
+          done
+          if [ "$CHECKED" -eq 0 ]; then
+            echo "ERROR: No arm64-v8a .so libraries found in AAB!"
+            exit 1
+          fi
+          echo "Verified $CHECKED AAB arm64-v8a native library(ies) for 16 KB page alignment."
+          rm -rf /tmp/aab_check
+
+      - name: Upload Direct Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: PrismGrid-3D-Android-Debug-APK
           path: build/PrismGrid-3D-Android-Debug.apk
           compression-level: 0
 
-      - name: Publish Direct APK to Latest GitHub Release (No Zip Required)
+      - name: Upload Signed Play Store AAB Artifact
+        if: env.HAS_SIGNED_AAB == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrismGrid-3D-PlayStore-AAB
+          path: build/PrismGrid-3D-PlayStore.aab
+          compression-level: 0
+
+      - name: Upload Dry-Run AAB Artifact (Before Release Keystore Setup)
+        if: env.HAS_SIGNED_AAB != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrismGrid-3D-PlayStore-AAB-DryRun
+          path: build/PrismGrid-3D-PlayStore-DryRun.aab
+          compression-level: 0
+
+      - name: Publish Direct APK (and Signed AAB if Configured) to Latest Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -117,4 +250,10 @@ jobs:
             gh release create "$TAG" --title "PrismGrid 3D — Latest Android Build" --notes "Direct Android APK install (no unzipping required)." --prerelease
           fi
           gh release upload "$TAG" build/PrismGrid-3D-Android-Debug.apk --clobber
-          gh release edit "$TAG" --notes "Direct Android APK from commit \`${GITHUB_SHA::7}\` — download **PrismGrid-3D-Android-Debug.apk** and install directly (no zip extraction required)."
+          if [ "$HAS_SIGNED_AAB" = "true" ] && [ -f build/PrismGrid-3D-PlayStore.aab ]; then
+            gh release upload "$TAG" build/PrismGrid-3D-PlayStore.aab --clobber
+            NOTES="Godot ${GODOT_VERSION} · API 36 · 16 KB aligned · versionCode \`${GITHUB_RUN_NUMBER}\` (commit \`${GITHUB_SHA::7}\`). Download **PrismGrid-3D-Android-Debug.apk** for direct phone install or **PrismGrid-3D-PlayStore.aab** for Play Console upload."
+          else
+            NOTES="Godot ${GODOT_VERSION} · API 36 · 16 KB aligned · versionCode \`${GITHUB_RUN_NUMBER}\` (commit \`${GITHUB_SHA::7}\`). Download **PrismGrid-3D-Android-Debug.apk** and install directly (no zip extraction required). Add Play Store signing secrets to also publish a signed **.aab**."
+          fi
+          gh release edit "$TAG" --notes "$NOTES"
