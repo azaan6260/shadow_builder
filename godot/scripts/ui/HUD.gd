@@ -675,6 +675,15 @@ func _open_tools_menu() -> void:
 		btn.custom_minimum_size = Vector2(0, 64)
 		grid.add_child(btn)
 
+	var b_restart := _mk_btn(
+		"Restart Level",
+		func(): GameState.reset_level(); close_modals(),
+		Color("#7c2d12"), Color("#f97316"), Color("#ffedd5"), 22
+	)
+	b_restart.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b_restart.custom_minimum_size = Vector2(0, 62)
+	vb.add_child(b_restart)
+
 
 func _open_settings_modal() -> void:
 	var vb := _create_modal_card("Settings & Audio", Color("#10b981"), 600)
