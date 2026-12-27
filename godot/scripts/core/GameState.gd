@@ -375,8 +375,6 @@ func move_selected_with_gravity(
 
 	SoundManager.play_toggle(final_pos.z <= PuzzleRules.GRID_Z_MAX)
 	_recompute_status(false)
-	selection_changed.emit("")
-	hint_changed.emit({})
 	crane_transfer_requested.emit({
 		"seq": _crane_seq,
 		"piece_id": moved_id,
@@ -387,6 +385,8 @@ func move_selected_with_gravity(
 		"to_visual_center": to_vis,
 		"visual_half_h": vis_half_h,
 	})
+	selection_changed.emit("")
+	hint_changed.emit({})
 	state_changed.emit()
 	return true
 
@@ -543,8 +543,6 @@ func request_blueprint_hint() -> Dictionary:
 
 	SoundManager.play_toggle(final_pos.z <= PuzzleRules.GRID_Z_MAX)
 	_recompute_status(false)
-	selection_changed.emit("")
-	hint_changed.emit(active_hint)
 	crane_transfer_requested.emit({
 		"seq": _crane_seq,
 		"piece_id": pid,
@@ -555,6 +553,8 @@ func request_blueprint_hint() -> Dictionary:
 		"to_visual_center": to_vis,
 		"visual_half_h": vis_half_h,
 	})
+	selection_changed.emit("")
+	hint_changed.emit(active_hint)
 	state_changed.emit()
 	return applied_hint
 

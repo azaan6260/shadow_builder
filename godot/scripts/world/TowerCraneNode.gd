@@ -167,11 +167,12 @@ var _held_piece_node: Node3D = null
 var _held_half_h: float = 0.28
 var _held_base_center: Vector3 = Vector3.ZERO
 var _is_bobbing_hold: bool = false
+var _is_latched: bool = false
 var _bob_time: float = 0.0
 
 
 func _process(delta: float) -> void:
-	if _is_bobbing_hold and _held_piece_node and is_instance_valid(_held_piece_node):
+	if _is_bobbing_hold and _is_latched and _held_piece_node and is_instance_valid(_held_piece_node):
 		_bob_time += delta
 		var target_c := Vector3(
 			_held_base_center.x,
@@ -188,6 +189,8 @@ func is_holding(piece_id: String) -> bool:
 
 
 func get_held_world_center() -> Vector3:
+	if not _is_latched:
+		return _held_base_center
 	return Vector3(_hook_pos.x, _hook_pos.y - _held_half_h - 0.12, _hook_pos.z)
 
 
@@ -202,6 +205,7 @@ func cancel_hold_immediate() -> void:
 	if _active_tween and _active_tween.is_valid():
 		_active_tween.kill()
 	_is_bobbing_hold = false
+	_is_latched = false
 	_held_piece_id = ""
 	_held_piece_node = null
 	SoundManager.stop_crane_motor()
@@ -215,6 +219,7 @@ func pick_up_and_hold(piece_id: String, piece_node: Node3D, base_center: Vector3
 		_held_piece_node.position = _held_base_center
 
 	_is_bobbing_hold = false
+	_is_latched = false
 	_held_piece_id = piece_id
 	_held_piece_node = piece_node
 	_held_base_center = base_center
@@ -232,6 +237,7 @@ func pick_up_and_hold(piece_id: String, piece_node: Node3D, base_center: Vector3
 	_active_tween.tween_callback(func(): SoundManager.set_crane_motor_pitch(0.84))
 	_active_tween.tween_method(_apply_hook_transform, Vector3(base_center.x, maxf(CRANE_REST_Y, hold_hook.y + 0.4), base_center.z), latch_hook, 0.14 * s)
 	_active_tween.tween_callback(func():
+		_is_latched = true
 		SoundManager.play_crane_latch()
 		SoundManager.set_crane_motor_pitch(1.28)
 	)
@@ -249,14 +255,21 @@ func pick_up_and_hold(piece_id: String, piece_node: Node3D, base_center: Vector3
 func release_held(speed_mode: String) -> void:
 	if _held_piece_id == "":
 		return
+	var was_latched := _is_latched
 	if _active_tween and _active_tween.is_valid():
 		_active_tween.kill()
 	_is_bobbing_hold = false
+	_is_latched = false
 	var rel_node := _held_piece_node
 	var rel_base := _held_base_center
 	var rel_hh := _held_half_h
 	_held_piece_id = ""
 	_held_piece_node = null
+	if not was_latched:
+		if rel_node and is_instance_valid(rel_node):
+			rel_node.position = rel_base
+		SoundManager.stop_crane_motor()
+		return
 
 	var s := 0.42 if speed_mode == "express" else 0.65 if speed_mode == "brisk" else 1.0
 	var start_hook := _hook_pos
@@ -289,10 +302,15 @@ func hover_above(world_center: Vector3) -> void:
 
 
 func run_transfer(piece_node: Node3D, op: Dictionary, speed_mode: String) -> void:
-	var already_held := (_held_piece_id != "" and _held_piece_id == str(op["piece_id"]))
+	var target_pid := str(op["piece_id"])
+	var already_held := (_held_piece_id != "" and _held_piece_id == target_pid and _is_latched)
 	if _active_tween and _active_tween.is_valid():
 		_active_tween.kill()
+	# If transferring a different block (e.g., auto-Hint), settle the old suspended block cleanly first
+	if not already_held and _held_piece_node and is_instance_valid(_held_piece_node):
+		_held_piece_node.position = _held_base_center
 	_is_bobbing_hold = false
+	_is_latched = false
 	_held_piece_id = ""
 	_held_piece_node = null
 
@@ -311,12 +329,14 @@ func run_transfer(piece_node: Node3D, op: Dictionary, speed_mode: String) -> voi
 	if already_held:
 		# Already suspended on the hook — hoist straight up from midair and slew directly to target!
 		var cur_hook := Vector3(start_center.x, start_center.y + half_h + 0.12, start_center.z)
+		var top_hook_y := maxf(cur_hook.y, lift_y + half_h + 0.12)
+		var top_from_hook := Vector3(cur_hook.x, top_hook_y, cur_hook.z)
 		_active_tween.tween_callback(func(): SoundManager.start_crane_motor(1.26))
 		_active_tween.tween_method(func(v: Vector3):
 			_apply_hook_transform(v)
 			if is_instance_valid(piece_node):
 				piece_node.position = Vector3(v.x, v.y - half_h - 0.12, v.z)
-		, cur_hook, Vector3(from_c.x, lift_y + half_h + 0.12, from_c.z), 0.18 * s)
+		, cur_hook, top_from_hook, 0.16 * s)
 	else:
 		# Full pickup sequence (e.g., auto-executed Hint or D-pad jump)
 		_active_tween.tween_callback(func(): SoundManager.start_crane_motor(0.94))
