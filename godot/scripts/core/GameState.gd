@@ -246,9 +246,26 @@ func rotate_selected_piece(axis: String) -> bool:
 		invalid_action.emit("Bridge Plate rotates flat only (use Rot Y).")
 		return false
 
-	var rot_res := PuzzleRules.rotate_piece_by_axis(target["dims"], target["rotation"], axis)
-	var next_dims: Vector3i = rot_res["dims"]
-	var next_rot: Vector3 = rot_res["rotation"]
+	# Mirror Blocks swivel horizontally on their gimbal pedestal — Y rotates aim (Left / Center / Right)
+	if PuzzleRules.is_mirror_block(str(target.get("shape", ""))) and axis != "y":
+		SoundManager.play_warning()
+		invalid_action.emit("Mirror swivels horizontally — use Rot Y to aim beam.")
+		return false
+
+	var next_dims: Vector3i = target["dims"]
+	var next_rot: Vector3 = target["rotation"]
+	if PuzzleRules.is_mirror_block(str(target.get("shape", ""))):
+		var cur_dx := PuzzleRules.get_mirror_beam_dx(target["rotation"])
+		if cur_dx == -1:
+			next_rot = Vector3(0.0, 0.0, 0.0) # Straight (0)
+		elif cur_dx == 0:
+			next_rot = Vector3(0.0, -PI * 0.5, 0.0) # Right (+1)
+		else:
+			next_rot = Vector3(0.0, PI * 0.5, 0.0) # Left (-1)
+	else:
+		var rot_res := PuzzleRules.rotate_piece_by_axis(target["dims"], target["rotation"], axis)
+		next_dims = rot_res["dims"]
+		next_rot = rot_res["rotation"]
 	var orig_pos: Vector3i = target["position"]
 	var was_staging := orig_pos.z >= PuzzleRules.STAGING_Z_MIN
 

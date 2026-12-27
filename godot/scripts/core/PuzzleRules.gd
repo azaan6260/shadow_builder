@@ -50,6 +50,27 @@ static func get_mirror_beam_dx(rot: Vector3) -> int:
 	return 0
 
 
+## Exact Law-of-Reflection mirror surface normal: bisects incoming sun direction (toward sun)
+## and outgoing target direction (toward balcony), ensuring angle of incidence == angle of reflection.
+static func compute_mirror_normal(sun_pos: Vector3, from_world: Vector3, to_world: Vector3) -> Vector3:
+	var to_sun := sun_pos.normalized()
+	var to_tgt := (to_world - from_world)
+	if to_tgt.length_squared() < 1e-6:
+		return to_sun
+	var r_dir := to_tgt.normalized()
+	var half_v := to_sun + r_dir
+	if half_v.length_squared() < 1e-5:
+		return Vector3.UP
+	return half_v.normalized()
+
+
+## Exact Law-of-Reflection outgoing ray given sun position and mirror surface normal.
+static func compute_reflected_ray(sun_pos: Vector3, mirror_normal: Vector3) -> Vector3:
+	var incident := -sun_pos.normalized()
+	var n := mirror_normal.normalized()
+	return (incident - 2.0 * incident.dot(n) * n).normalized()
+
+
 static func get_balcony_offset(wx: int, wy: int) -> Vector3:
 	var s1: float = sin(float(wx) * 12.9898 + float(wy) * 78.233) * 43758.5453
 	var fx: float = s1 - floorf(s1)

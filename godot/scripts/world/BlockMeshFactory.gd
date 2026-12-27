@@ -253,83 +253,132 @@ static func _build_bridge_plate(parent: Node3D, base_dims: Vector3i, is_selected
 
 
 static func _build_mirror_block(parent: Node3D, is_selected: bool) -> void:
-	# Heliostat solar mirror: dark metal tripod base + angled chrome/gold reflective panel + directional arrow.
-	# Casts NO shadow and bounces a golden beam north (-Z) shifted by dx (-1, 0, +1) from Y rotation!
-	var base_mat := StandardMaterial3D.new()
-	base_mat.albedo_color = Color("#334155")
-	base_mat.metallic = 0.72
-	base_mat.roughness = 0.36
+	# Precision dual-axis gimbal heliostat solar mirror:
+	# - Steel base collar + U-yoke arms (rotates horizontally with Rot Y)
+	# - Named 'MirrorDish' child whose local +Y normal is dynamically aligned by WorldBuilder
+	#   to the EXACT Law-of-Reflection half-vector N = normalize(to_sun + to_target)!
+	# - Crisp golden directional arrow shows the outgoing horizontal aim column (Left / Center / Right).
+	var steel_mat := StandardMaterial3D.new()
+	steel_mat.albedo_color = Color("#334155")
+	steel_mat.metallic = 0.78
+	steel_mat.roughness = 0.30
 
+	var brass_mat := StandardMaterial3D.new()
+	brass_mat.albedo_color = Color("#00c8ff") if is_selected else Color("#d9a441")
+	brass_mat.metallic = 0.55 if is_selected else 0.88
+	brass_mat.roughness = 0.24
+	if is_selected:
+		brass_mat.emission_enabled = true
+		brass_mat.emission = Color("#00b4ff")
+		brass_mat.emission_energy_multiplier = 0.65
+
+	# Weighted circular tripod plinth & turntable collar
 	var base := MeshInstance3D.new()
 	var bm := CylinderMesh.new()
 	bm.top_radius = 0.24
-	bm.bottom_radius = 0.34
-	bm.height = 0.18
-	bm.radial_segments = 12
+	bm.bottom_radius = 0.35
+	bm.height = 0.14
+	bm.radial_segments = 16
 	base.mesh = bm
-	base.position = Vector3(0.0, -0.39, 0.0)
-	base.material_override = base_mat
+	base.position = Vector3(0.0, -0.42, 0.0)
+	base.material_override = steel_mat
 	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(base)
 
 	var post := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 0.07
-	pm.bottom_radius = 0.09
-	pm.height = 0.36
-	pm.radial_segments = 10
+	pm.top_radius = 0.055
+	pm.bottom_radius = 0.075
+	pm.height = 0.32
+	pm.radial_segments = 12
 	post.mesh = pm
-	post.position = Vector3(0.0, -0.14, 0.0)
-	post.material_override = base_mat
+	post.position = Vector3(0.0, -0.22, 0.0)
+	post.material_override = steel_mat
 	post.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(post)
 
-	# Frame backing tilted gently toward north (-Z)
-	var frame := MeshInstance3D.new()
-	var fm := BoxMesh.new()
-	fm.size = Vector3(0.76, 0.56, 0.06)
-	frame.mesh = fm
-	frame.position = Vector3(0.0, 0.08, 0.0)
-	frame.rotation = Vector3(-0.34, 0.0, 0.0)
-	var f_mat := StandardMaterial3D.new()
-	f_mat.albedo_color = Color("#00c8ff") if is_selected else Color("#d97706")
-	f_mat.metallic = 0.45 if is_selected else 0.85
-	f_mat.roughness = 0.25
-	if is_selected:
-		f_mat.emission_enabled = true
-		f_mat.emission = Color("#00b4ff")
-		f_mat.emission_energy_multiplier = 0.65
-	frame.material_override = f_mat
-	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(frame)
+	# U-shaped gimbal yoke cradling the tilting MirrorDish
+	var yoke_bar := MeshInstance3D.new()
+	var ybm := BoxMesh.new()
+	ybm.size = Vector3(0.68, 0.055, 0.09)
+	yoke_bar.mesh = ybm
+	yoke_bar.position = Vector3(0.0, -0.07, 0.0)
+	yoke_bar.material_override = steel_mat
+	yoke_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(yoke_bar)
 
-	# Bright chrome/gold mirror surface facing -Z (north toward balconies)
+	for sx in [-1.0, 1.0]:
+		var arm := MeshInstance3D.new()
+		var am := BoxMesh.new()
+		am.size = Vector3(0.055, 0.28, 0.08)
+		arm.mesh = am
+		arm.position = Vector3(sx * 0.32, 0.05, 0.0)
+		arm.material_override = steel_mat
+		arm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(arm)
+
+	# Tilting MirrorDish pivot — local +Y is the true polished reflective surface normal!
+	# WorldBuilder updates MirrorDish.basis every frame/rebuild to match N = normalize(to_sun + to_balcony).
+	var dish := Node3D.new()
+	dish.name = "MirrorDish"
+	dish.position = Vector3(0.0, 0.14, 0.0)
+	# Default camera-readable tilt facing sunward & slightly north until WorldBuilder binds exact N
+	dish.basis = Basis(Quaternion(Vector3.UP, Vector3(0.0, 0.85, 0.52).normalized()))
+	parent.add_child(dish)
+
+	var bezel := MeshInstance3D.new()
+	var bzm := CylinderMesh.new()
+	bzm.top_radius = 0.34
+	bzm.bottom_radius = 0.35
+	bzm.height = 0.055
+	bzm.radial_segments = 20
+	bezel.mesh = bzm
+	bezel.material_override = brass_mat
+	bezel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dish.add_child(bezel)
+
+	# Polished silver-gold reflective mirror face (top/+Y of dish, bright & unmistakable from camera!)
 	var glass := MeshInstance3D.new()
-	var gm := BoxMesh.new()
-	gm.size = Vector3(0.66, 0.46, 0.03)
+	var gm := CylinderMesh.new()
+	gm.top_radius = 0.295
+	gm.bottom_radius = 0.295
+	gm.height = 0.022
+	gm.radial_segments = 20
 	glass.mesh = gm
-	glass.position = Vector3(0.0, 0.09, -0.035)
-	glass.rotation = Vector3(-0.34, 0.0, 0.0)
+	glass.position = Vector3(0.0, 0.022, 0.0)
 	var g_mat := StandardMaterial3D.new()
-	g_mat.albedo_color = Color("#fef9c3")
+	g_mat.albedo_color = Color("#f8fafc")
 	g_mat.metallic = 0.96
-	g_mat.roughness = 0.06
+	g_mat.roughness = 0.05
 	g_mat.emission_enabled = true
 	g_mat.emission = Color("#fde047")
-	g_mat.emission_energy_multiplier = 0.85 if is_selected else 0.55
+	g_mat.emission_energy_multiplier = 0.62 if is_selected else 0.38
 	glass.material_override = g_mat
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(glass)
+	dish.add_child(glass)
 
-	# Forward beam pointer cone showing where Rot Y aims the bounced ray (-Z in local space)
+	# Tiny crisp brass center optical bullseye cap on underside / structural back rib
+	var hub := MeshInstance3D.new()
+	var hm := CylinderMesh.new()
+	hm.top_radius = 0.09
+	hm.bottom_radius = 0.11
+	hm.height = 0.045
+	hm.radial_segments = 12
+	hub.mesh = hm
+	hub.position = Vector3(0.0, -0.036, 0.0)
+	hub.material_override = steel_mat
+	hub.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dish.add_child(hub)
+
+	# Crisp golden directional aim pointer cone on base pointing toward reflected target (-Z local)
 	var arrow := MeshInstance3D.new()
-	var am := CylinderMesh.new()
-	am.top_radius = 0.0
-	am.bottom_radius = 0.095
-	am.height = 0.22
-	am.radial_segments = 8
-	arrow.mesh = am
-	arrow.position = Vector3(0.0, 0.08, -0.34)
+	var arw := CylinderMesh.new()
+	arw.top_radius = 0.0
+	arw.bottom_radius = 0.085
+	arw.height = 0.22
+	arw.radial_segments = 8
+	arrow.mesh = arw
+	arrow.position = Vector3(0.0, -0.26, -0.34)
 	arrow.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
 	var a_mat := StandardMaterial3D.new()
 	a_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -22,6 +22,7 @@ var _banner_panel: PanelContainer
 var _banner_lbl: Label
 var _tutorial_panel: PanelContainer
 var _tutorial_lbl: Label
+var _cleared_bar: PanelContainer
 var _home_overlay: Control
 var _home_rank_lbl: Label
 var _home_play_btn: Button
@@ -259,6 +260,36 @@ func _build_hud() -> void:
 	skip_btn.custom_minimum_size = Vector2(72, 48)
 	tut_row.add_child(skip_btn)
 
+	# Row 4b: Persistent floating bar when a level is cleared & modal was closed (Inspect)
+	_cleared_bar = PanelContainer.new()
+	_cleared_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_cleared_bar.offset_left = 20
+	_cleared_bar.offset_right = -20
+	_cleared_bar.offset_top = -346
+	_cleared_bar.offset_bottom = -260
+	_cleared_bar.visible = false
+	_cleared_bar.add_theme_stylebox_override("panel", _make_style(Color(0.02, 0.24, 0.17, 0.96), Color("#10b981"), 18, 2, 16, 10))
+	root.add_child(_cleared_bar)
+
+	var clr_row := HBoxContainer.new()
+	clr_row.add_theme_constant_override("separation", 10)
+	_cleared_bar.add_child(clr_row)
+	var clr_lbl := Label.new()
+	clr_lbl.text = "Cleared!"
+	clr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clr_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	clr_lbl.add_theme_font_size_override("font_size", 22)
+	if _font_bold:
+		clr_lbl.add_theme_font_override("font", _font_bold)
+	clr_lbl.add_theme_color_override("font_color", Color("#a7f3d0"))
+	clr_row.add_child(clr_lbl)
+	var b_lvls := _mk_btn("Levels", func(): _open_level_drawer("campaign"), Color("#0f172a"), Color("#38bdf8"), Color("#bae6fd"), 20)
+	b_lvls.custom_minimum_size = Vector2(118, 52)
+	clr_row.add_child(b_lvls)
+	var b_nxt := _mk_btn("Next Level ›", func(): GameState.next_level(); close_modals(), Color("#10b981"), Color("#6ee7b7"), Color("#090d16"), 20)
+	b_nxt.custom_minimum_size = Vector2(168, 52)
+	clr_row.add_child(b_nxt)
+
 	# Bottom-Left Large Circular-Style Move D-Pad (216×216)
 	_move_bg = PanelContainer.new()
 	_move_bg.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -349,11 +380,14 @@ func refresh() -> void:
 
 	if _rot_joy:
 		var sel := GameState.get_piece(GameState.selected_piece_id)
+		var sel_shape := str(sel.get("shape", "")) if not sel.is_empty() else ""
 		_rot_joy.has_selection = not sel.is_empty()
-		_rot_joy.is_bridge_selected = (not sel.is_empty()) and PuzzleRules.is_bridge_plate(str(sel.get("shape", "")))
+		_rot_joy.is_bridge_selected = (not sel.is_empty()) and (PuzzleRules.is_bridge_plate(sel_shape) or PuzzleRules.is_mirror_block(sel_shape))
 
 	_update_banner()
 	_update_tutorial_card()
+	if _cleared_bar:
+		_cleared_bar.visible = GameState.has_won and not _is_home_open and _modal_layer.get_child_count() == 0
 	if _home_rank_lbl:
 		var rk := ProgressStore.get_architect_rank()
 		_home_rank_lbl.text = "%s  ·  %d★  ·  Streak %dd" % [
@@ -364,9 +398,27 @@ func refresh() -> void:
 func _apply_safe_area_insets() -> void:
 	if _top_bar == null or not is_inside_tree():
 		return
-	var top_in := 44.0 if OS.has_feature("mobile") else 0.0
-	var bot_in := 22.0 if OS.has_feature("mobile") else 0.0
-	_top_bar.offset_top = top_in
+	var top_in := 0.0
+	var bot_in := 0.0
+	if OS.has_feature("mobile"):
+		top_in = 48.0
+		bot_in = 22.0
+		var win_sz := DisplayServer.window_get_size()
+		var vp_sz := get_viewport().get_visible_rect().size
+		if win_sz.y > 0 and vp_sz.y > 0.0:
+			var safe := DisplayServer.get_display_safe_area()
+			var scale_y := vp_sz.y / float(win_sz.y)
+			var safe_top := float(safe.position.y) * scale_y
+			var safe_bot := maxf(0.0, float(win_sz.y - (safe.position.y + safe.size.y)) * scale_y)
+			top_in = maxf(44.0, safe_top)
+			bot_in = maxf(18.0, safe_bot)
+
+	# Fill ALL the way to y=0 behind the status bar / camera cutout with the same dark bar color!
+	var top_style := _make_style(Color(0.035, 0.05, 0.086, 0.98), Color("#1e293b"), 0, 2, 12, 10)
+	top_style.content_margin_top = top_in + 10.0
+	top_style.content_margin_bottom = 10.0
+	_top_bar.add_theme_stylebox_override("panel", top_style)
+	_top_bar.offset_top = 0.0
 	_top_bar.offset_bottom = top_in + 84.0
 	_strip.offset_top = top_in + 84.0
 	_strip.offset_bottom = top_in + 128.0
@@ -377,6 +429,9 @@ func _apply_safe_area_insets() -> void:
 	_rot_joy.offset_bottom = -30.0 - bot_in
 	_tutorial_panel.offset_top = -346.0 - bot_in
 	_tutorial_panel.offset_bottom = -258.0 - bot_in
+	if _cleared_bar:
+		_cleared_bar.offset_top = -346.0 - bot_in
+		_cleared_bar.offset_bottom = -260.0 - bot_in
 
 
 func _build_home_overlay() -> void:
@@ -496,6 +551,8 @@ func _show_home_screen() -> void:
 		camera_rig.set_home_orbit(true)
 	_update_tutorial_card()
 	_update_banner()
+	if _cleared_bar:
+		_cleared_bar.visible = false
 
 
 func _hide_home_screen() -> void:
@@ -605,10 +662,14 @@ func close_modals() -> void:
 	for c in _modal_layer.get_children():
 		c.queue_free()
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _cleared_bar:
+		_cleared_bar.visible = GameState.has_won and not _is_home_open
 
 
-func _create_modal_card(title: String, border := Color("#475569"), max_w := 640) -> VBoxContainer:
+func _create_modal_card(title: String, border := Color("#475569"), max_w := 640, on_close: Callable = Callable()) -> VBoxContainer:
 	close_modals()
+	if _cleared_bar:
+		_cleared_bar.visible = false
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dimmer := ColorRect.new()
 	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -646,7 +707,8 @@ func _create_modal_card(title: String, border := Color("#475569"), max_w := 640)
 		t_lbl.add_theme_font_override("font", _font_bold)
 	t_lbl.add_theme_color_override("font_color", Color.WHITE)
 	hdr.add_child(t_lbl)
-	hdr.add_child(_mk_btn("Close", close_modals, Color("#1e293b"), Color("#475569"), Color.WHITE, 20))
+	var close_cb: Callable = on_close if on_close.is_valid() else close_modals
+	hdr.add_child(_mk_btn("Close", close_cb, Color("#1e293b"), Color("#475569"), Color.WHITE, 20))
 	return vb
 
 
@@ -902,7 +964,7 @@ func _show_out_of_moves_modal() -> void:
 
 func _show_level_complete_modal(summary: Dictionary) -> void:
 	var stars := int(summary.get("stars", 1))
-	var vb := _create_modal_card("Level Cleared!", Color("#10b981"), 600)
+	var vb := _create_modal_card("Level Cleared!", Color("#10b981"), 600, func(): _open_level_drawer("campaign"))
 
 	# Big animated star-by-star celebration row
 	var star_row := HBoxContainer.new()

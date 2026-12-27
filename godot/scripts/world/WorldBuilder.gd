@@ -83,12 +83,12 @@ func _setup_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.85
-	env.ambient_light_energy = 0.44
+	env.ambient_light_energy = 0.36
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Keep fog OFF so orthographic camera angles never wash colors out to grey!
 	env.fog_enabled = false
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.88
+	env.tonemap_exposure = 0.72
 	_env_node.environment = env
 	add_child(_env_node)
 
@@ -97,7 +97,7 @@ func _setup_environment() -> void:
 	_sun_light.directional_shadow_max_distance = 24.0
 	_sun_light.shadow_bias = 0.008
 	_sun_light.shadow_normal_bias = 0.35
-	_sun_light.light_energy = 1.20
+	_sun_light.light_energy = 1.0
 	add_child(_sun_light)
 
 	# Gentle sky-blue bounce fill from back-left so shaded faces stay rich & readable, never muddy grey
@@ -472,12 +472,12 @@ func _build_hero_towers_3d(spacing: float, floor_y: float) -> void:
 	var tower_specs := [
 		{
 			"x": -2.06 * spacing, "w": 3.16 * spacing, "h": 7.96, "cols": 3, "side": -1,
-			"wall": Color("#dfd4c4"), "is_brick": false, "trim": Color("#efe8dc"),
+			"wall": Color("#c4b59e"), "is_brick": false, "trim": Color("#d9d0c1"),
 			"awning": Color("#2a5473"), "seed": 101
 		},
 		{
 			"x": 1.64 * spacing, "w": 4.18 * spacing, "h": 7.96, "cols": 4, "side": 1,
-			"wall": Color("#b86b52"), "is_brick": true, "trim": Color("#ebe3d5"),
+			"wall": Color("#b86b52"), "is_brick": true, "trim": Color("#d9cfc0"),
 			"awning": Color("#3b4a5e"), "seed": 203
 		},
 	]
@@ -1102,11 +1102,44 @@ func _add_beam_cylinder(parent: Node3D, start_pt: Vector3, end_pt: Vector3, radi
 	parent.add_child(mi)
 
 
+func _add_glint_disc(parent: Node3D, world_pos: Vector3, normal: Vector3, radius: float, col: Color, alpha: float) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = radius
+	cm.bottom_radius = radius
+	cm.height = 0.014
+	cm.radial_segments = 16
+	mi.mesh = cm
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(col.r, col.g, col.b, alpha)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var quat := Quaternion(Vector3.UP, normal.normalized())
+	mi.transform = Transform3D(Basis(quat), world_pos)
+	parent.add_child(mi)
+
+
+func _align_mirror_dish(piece_node: Node3D, dish_pos: Vector3, target_pos: Vector3) -> Vector3:
+	var n_world := PuzzleRules.compute_mirror_normal(GameState.sun_position, dish_pos, target_pos)
+	if piece_node:
+		var dish := piece_node.find_child("MirrorDish", true, false) as Node3D
+		if dish:
+			# Preserve dish scale while aligning local +Y strictly with the exact Law-of-Reflection half-vector
+			var s := dish.scale
+			dish.global_basis = Basis(Quaternion(Vector3.UP, n_world)).scaled(s)
+	return n_world
+
+
 func _rebuild_mirror_beams() -> void:
 	_clear_children(_mirror_beams_root)
 	var links: Array = GameState.win_status.get("mirror_beam_links", [])
 	var sun_dir := GameState.sun_position.normalized()
 	var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
+	var linked_ids := {}
+
 	for link in links:
 		var from_gp: Vector3i = link["from"]
 		var to_wc: Vector2i = link["to"]
@@ -1114,23 +1147,58 @@ func _rebuild_mirror_beams() -> void:
 		var key := "%d-%d" % [to_wc.x, to_wc.y]
 		if not _balcony_nodes.has(key):
 			continue
-		var mirror_center := PuzzleRules.get_piece_world_center(from_gp, Vector3i(1, 1, 1))
+		var mirror_piece := {}
 		for p in GameState.pieces:
 			if PuzzleRules.is_mirror_block(str(p.get("shape", ""))) and p["position"] == from_gp:
-				mirror_center = vis_centers.get(p["id"], mirror_center)
+				mirror_piece = p
 				break
-		mirror_center += Vector3(0.0, 0.06, 0.0)
+		var mirror_center := PuzzleRules.get_piece_world_center(from_gp, Vector3i(1, 1, 1))
+		var m_node: Node3D = null
+		if not mirror_piece.is_empty():
+			var mpid := str(mirror_piece["id"])
+			linked_ids[mpid] = true
+			mirror_center = vis_centers.get(mpid, mirror_center)
+			m_node = _piece_nodes.get(mpid, null)
+		var dish_pos := mirror_center + Vector3(0.0, 0.08, 0.0)
 		var target_pos: Vector3 = (_balcony_nodes[key] as Node3D).position + Vector3(0.0, 0.08, 0.08)
-		# Incoming faint sunbeam into mirror + bright bounced beam to balcony
-		_add_beam_cylinder(_mirror_beams_root, mirror_center + sun_dir * 3.8, mirror_center, 0.032, Color("#fef08a"), 0.22)
+		var n_world := _align_mirror_dish(m_node, dish_pos, target_pos)
+		var out_dir := PuzzleRules.compute_reflected_ray(GameState.sun_position, n_world)
+		var beam_len := (target_pos - dish_pos).length()
+		var beam_end := dish_pos + out_dir * beam_len
+
+		# Incoming sunlight ray into mirror face + specular reflection glint + exact Law-of-Reflection bounced beam
+		_add_beam_cylinder(_mirror_beams_root, dish_pos + sun_dir * 3.2, dish_pos, 0.028, Color("#fef08a"), 0.24)
+		_add_glint_disc(_mirror_beams_root, dish_pos + n_world * 0.022, n_world, 0.14, Color("#fef9c3"), 0.78)
 		_add_beam_cylinder(
 			_mirror_beams_root,
-			mirror_center,
-			target_pos,
-			0.055 if rescued else 0.034,
+			dish_pos,
+			beam_end,
+			0.056 if rescued else 0.036,
 			Color("#facc15") if rescued else Color("#fde68a"),
-			0.62 if rescued else 0.28
+			0.72 if rescued else 0.36
 		)
+		_add_glint_disc(_mirror_beams_root, beam_end, Vector3(0.0, 0.0, 1.0), 0.20 if rescued else 0.12, Color("#fde047"), 0.58 if rescued else 0.30)
+
+	# Also orient unlinked mirrors (e.g., sitting in staging or not yet hitting a balcony) so their reflective face
+	# visibly obeys the sun angle + current Rot Y aim direction!
+	var sp := PuzzleRules.BLOCK_SPACING
+	for p in GameState.pieces:
+		if not PuzzleRules.is_mirror_block(str(p.get("shape", ""))):
+			continue
+		var pid := str(p["id"])
+		if linked_ids.has(pid):
+			continue
+		var dx := PuzzleRules.get_mirror_beam_dx(p.get("rotation", Vector3.ZERO))
+		var mc: Vector3 = vis_centers.get(pid, PuzzleRules.get_piece_world_center(p["position"], Vector3i(1, 1, 1)))
+		var dish_pos := mc + Vector3(0.0, 0.08, 0.0)
+		var virtual_target := dish_pos + Vector3(float(dx) * sp, 0.08, -2.0 * sp)
+		var n_world := _align_mirror_dish(_piece_nodes.get(pid, null), dish_pos, virtual_target)
+		# Show live aiming ray when selected so player sees Law-of-Reflection bounce immediately while rotating!
+		if pid == GameState.selected_piece_id:
+			var out_dir := PuzzleRules.compute_reflected_ray(GameState.sun_position, n_world)
+			_add_beam_cylinder(_mirror_beams_root, dish_pos + sun_dir * 2.4, dish_pos, 0.022, Color("#fef08a"), 0.22)
+			_add_glint_disc(_mirror_beams_root, dish_pos + n_world * 0.022, n_world, 0.11, Color("#fef9c3"), 0.65)
+			_add_beam_cylinder(_mirror_beams_root, dish_pos, dish_pos + out_dir * (1.8 * sp), 0.026, Color("#fde047"), 0.42)
 
 
 func _add_flat_pad_outline(parent: Node3D, gp: Vector3i, dims: Vector3i, edge_col: Color, surf_y_override: float = -9999.0) -> void:
@@ -1187,7 +1255,7 @@ func _update_preview() -> void:
 		elif is_bridge:
 			hover_shadow_feedback.emit({"kind": "blank", "message": "Bridge Plate: Anchor on a pad to span garden gaps & support blocks on top."})
 		elif is_mirror:
-			hover_shadow_feedback.emit({"kind": "blank", "message": "Mirror Block: Press Rot Y to bounce a golden beam onto a shaded balcony!"})
+			hover_shadow_feedback.emit({"kind": "blank", "message": "Mirror Block: Press Rot Y to aim Left / Straight / Right."})
 		else:
 			hover_shadow_feedback.emit({})
 		return
@@ -1243,12 +1311,38 @@ func _update_preview() -> void:
 
 	if is_mirror:
 		_add_flat_pad_outline(_preview_root, gp, piece["dims"], Color("#fde047"), p_surf_y)
-		var mc := p_vis_center
+		var dish_pos := p_vis_center + Vector3(0.0, 0.08, 0.0)
 		var dx := PuzzleRules.get_mirror_beam_dx(piece.get("rotation", Vector3.ZERO))
 		var target_x := clampi(gp.x + dx, PuzzleRules.GRID_MIN, PuzzleRules.GRID_MAX)
-		var end_pt := Vector3(float(target_x) * PuzzleRules.BLOCK_SPACING, mc.y + 0.18, WALL_Z + 0.2)
-		_add_beam_cylinder(_preview_root, mc, end_pt, 0.036, Color("#fde047"), 0.55)
-		hover_shadow_feedback.emit({"kind": "blank", "message": "Mirror aimed at column %+d — press Rot Y to re-aim." % target_x})
+		var aim_label := "LEFT" if dx < 0 else ("RIGHT" if dx > 0 else "STRAIGHT")
+		var sun_dir := GameState.sun_position.normalized()
+		# Check which balcony this mirror placement physically reflects sunlight onto
+		var sim_status := PuzzleRules.check_win_condition(preview_pieces, GameState.window_coordinates, GameState.allowed_floor_set, {
+			"max_height": GameState.max_height,
+			"max_allowed_shaded": GameState.max_allowed_shaded,
+			"vip_balconies": GameState.vip_balconies,
+			"shade_seeker_balconies": GameState.shade_seeker_balconies,
+			"sun_position": GameState.sun_position,
+		})
+		var hit_pos := Vector3(float(target_x) * PuzzleRules.BLOCK_SPACING, dish_pos.y + 0.14, WALL_Z + 0.25)
+		var rescues_balcony := false
+		for link in sim_status.get("mirror_beam_links", []):
+			if link["from"] == gp:
+				var tk := "%d-%d" % [link["to"].x, link["to"].y]
+				if _balcony_nodes.has(tk):
+					hit_pos = (_balcony_nodes[tk] as Node3D).position + Vector3(0.0, 0.08, 0.08)
+					rescues_balcony = bool(link.get("rescued", false))
+					_balcony_nodes[tk].set_preview_hit("cool")
+				break
+		var n_world := PuzzleRules.compute_mirror_normal(GameState.sun_position, dish_pos, hit_pos)
+		var out_dir := PuzzleRules.compute_reflected_ray(GameState.sun_position, n_world)
+		var end_pt := dish_pos + out_dir * (hit_pos - dish_pos).length()
+		_add_beam_cylinder(_preview_root, dish_pos + sun_dir * 2.8, dish_pos, 0.026, Color("#fef08a"), 0.28)
+		_add_glint_disc(_preview_root, dish_pos + n_world * 0.022, n_world, 0.13, Color("#fef9c3"), 0.78)
+		_add_beam_cylinder(_preview_root, dish_pos, end_pt, 0.048 if rescues_balcony else 0.032, Color("#facc15") if rescues_balcony else Color("#fde047"), 0.68 if rescues_balcony else 0.44)
+		_add_glint_disc(_preview_root, end_pt, Vector3(0.0, 0.0, 1.0), 0.18 if rescues_balcony else 0.11, Color("#fde047"), 0.60 if rescues_balcony else 0.32)
+		var msg := ("Mirror (%s): rescues shaded balcony!" if rescues_balcony else "Mirror aimed %s (Rot Y to re-aim).") % aim_label
+		hover_shadow_feedback.emit({"kind": "cool" if rescues_balcony else "blank", "message": msg})
 		return
 
 	# Solid block: crisp flat pad outline + exact angled ground/wall shadow projection!
