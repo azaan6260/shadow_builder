@@ -6,11 +6,16 @@ config_version=5
 
 [application]
 
-config/name="PrismGrid 3D"
+config/name="Solar Block"
 config/description="Right to Light 3D architectural shadow puzzle game with yelling balcony residents, hollow blank blocks, bridge plates, and solar mirrors."
 run/main_scene="res://scenes/Main.tscn"
-config/icon="res://icon.svg"
+config/icon="res://assets/icons/playstore_icon_512.png"
 config/features=PackedStringArray("4.6", "GL Compatibility")
+boot_splash/show_image=true
+boot_splash/image="res://assets/splash/solar_block_splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
+boot_splash/bg_color=Color(0.07059, 0.09804, 0.15686, 1)
 
 [autoload]
 

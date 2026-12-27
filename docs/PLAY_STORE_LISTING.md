@@ -1,4 +1,4 @@
-# Google Play Store Listing Kit — PrismGrid 3D
+# Google Play Store Listing Kit — Solar Block
 
 Copy-paste guide for publishing **`com.prismgrid.app`** on Google Play Console.
 
@@ -25,7 +25,7 @@ Copy-paste guide for publishing **`com.prismgrid.app`** on Google Play Console.
 ## 2. Store Listing Copy
 
 - **App Name** *(12 / 30 chars)*:
-  `PrismGrid 3D`
+  `Solar Block`
 - **Short Description** *(76 / 80 chars)*:
   `Stack 3D towers without blocking balcony sunlight! Offline shadow puzzle.`
 - **Category:** Games → **Puzzle**
@@ -35,7 +35,7 @@ Copy-paste guide for publishing **`com.prismgrid.app`** on Google Play Console.
 ```text
 Build upward. Keep the sunlight flowing. Don't let the neighbors yell!
 
-PrismGrid 3D is a crisp, tactile 3D architectural puzzle game inspired by real "Right to Light" building rules. Lift modular blocks with a hammerhead tower crane, rotate them freely in 3D, and stack every piece onto tight urban plots — without casting shadows onto sunny balconies.
+Solar Block is a crisp, tactile 3D architectural puzzle game inspired by real "Right to Light" building rules. Lift modular blocks with a hammerhead tower crane, rotate them freely in 3D, and stack every piece onto tight urban plots — without casting shadows onto sunny balconies.
 
 Block a resident's sunlight and they'll immediately yell from their balcony!
 
@@ -62,7 +62,7 @@ CONTROLS
 
 Capture straight from the latest Android APK on your phone (Android `Power + Volume Down`), then upload `4–6` clean portrait images:
 
-1. **Title / Home Screen** — Live sunlit 3D city behind the `PRISMGRID 3D` card.
+1. **Title / Home Screen** — Live sunlit 3D city behind the `SOLAR BLOCK` card.
 2. **Crane Hoisting a Block** — Select a block so it turns bright cyan and lifts cleanly beneath the tower crane.
 3. **Yelling Balcony Moment** — Show a shaded balcony resident yelling with the clear horizontal warning banner and visible shadow trail.
 4. **Two-Tower Skybridge Puzzle** — Level 04–07 showing a sleek thin Bridge Plate connecting two towers with blocks stacked above the open gap.

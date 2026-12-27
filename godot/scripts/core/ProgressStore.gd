@@ -310,7 +310,7 @@ func build_share_scorecard_text(ctx: Dictionary) -> String:
 	var star_bar := "★".repeat(stars) + "☆".repeat(3 - stars)
 	var rank_title := str(get_architect_rank()["title"])
 	return "\n".join([
-		"PrismGrid 3D — %s" % str(ctx.get("level_title", "")),
+		"Solar Block — %s" % str(ctx.get("level_title", "")),
 		"Rating: %s | Moves: %d/%d Par" % [star_bar, int(ctx.get("moves_count", 0)), int(ctx.get("par_moves", 0))],
 		"Site: %dF Cap | %s | %d/%d Balconies Happy" % [
 			int(ctx.get("max_height", 5)),

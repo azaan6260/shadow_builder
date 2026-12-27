@@ -468,7 +468,7 @@ func _build_home_overlay() -> void:
 	_home_overlay.add_child(hdr)
 
 	var title := Label.new()
-	title.text = "PRISMGRID 3D"
+	title.text = "SOLAR BLOCK"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 54)
 	if _font_display:
@@ -610,7 +610,7 @@ func handle_back_pressed() -> bool:
 		return true
 	if not _exit_confirm_open:
 		_exit_confirm_open = true
-		var vb := _create_modal_card("Exit PrismGrid 3D?", Color("#64748b"), 520)
+		var vb := _create_modal_card("Exit Solar Block?", Color("#64748b"), 520)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 12)
 		vb.add_child(row)

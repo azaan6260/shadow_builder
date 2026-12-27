@@ -1,4 +1,4 @@
-name: Build PrismGrid 3D (Godot 4.6 Android APK & AAB)
+name: Build Solar Block (Godot 4.6 Android APK & AAB)
 
 on:
   push:
@@ -298,7 +298,7 @@ jobs:
         run: |
           TAG="latest"
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "PrismGrid 3D — Latest Android Build" --notes "Direct Android APK install (no unzipping required)." --prerelease
+            gh release create "$TAG" --title "Solar Block — Latest Android Build" --notes "Direct Android APK install (no unzipping required)." --prerelease
           fi
           gh release upload "$TAG" build/PrismGrid-3D-Android-Debug.apk --clobber
           if [ "$HAS_SIGNED_AAB" = "true" ] && [ -f build/PrismGrid-3D-PlayStore.aab ]; then
