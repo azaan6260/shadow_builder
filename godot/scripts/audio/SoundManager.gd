@@ -211,7 +211,7 @@ func _sfx_on() -> bool:
 
 
 func play_hover() -> void:
-	ProgressStore.trigger_haptic(10)
+	ProgressStore.trigger_haptic(16)
 	if not _sfx_on():
 		return
 	var n := int(SAMPLE_RATE * 0.045)
@@ -226,7 +226,7 @@ func play_hover() -> void:
 
 
 func play_warning() -> void:
-	ProgressStore.trigger_haptic(35)
+	ProgressStore.trigger_haptic(40)
 	if not _sfx_on():
 		return
 	var n := int(SAMPLE_RATE * 0.16)
@@ -241,7 +241,7 @@ func play_warning() -> void:
 
 
 func play_toggle(in_central: bool) -> void:
-	ProgressStore.trigger_haptic(14)
+	ProgressStore.trigger_haptic(20)
 	if not _sfx_on():
 		return
 	var n := int(SAMPLE_RATE * 0.12)
@@ -258,7 +258,7 @@ func play_toggle(in_central: bool) -> void:
 
 
 func play_crane_latch() -> void:
-	ProgressStore.trigger_haptic(22)
+	ProgressStore.trigger_haptic(26)
 	if not _sfx_on():
 		return
 	var n := int(SAMPLE_RATE * 0.1)
@@ -273,7 +273,7 @@ func play_crane_latch() -> void:
 
 
 func play_crane_drop_thud() -> void:
-	ProgressStore.trigger_haptic(45)
+	ProgressStore.trigger_haptic(50)
 	if not _sfx_on():
 		return
 	var n := int(SAMPLE_RATE * 0.26)
@@ -294,7 +294,7 @@ func play_crane_drop_thud() -> void:
 
 
 func play_puzzle_solved() -> void:
-	ProgressStore.trigger_haptic(70)
+	ProgressStore.trigger_haptic(80)
 	var notes := [523.25, 659.25, 783.99, 1046.5, 1318.5]
 	var total := int(SAMPLE_RATE * 0.9)
 	var s := PackedFloat32Array()

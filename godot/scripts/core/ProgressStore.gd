@@ -27,13 +27,14 @@ var daily_progress: Dictionary = {
 var unlocked_achievements: Array[String] = []
 var selected_theme: String = "cyan"
 var crane_speed_mode: String = "brisk"
-var haptics_enabled: bool = false
+var haptics_enabled: bool = true
 var tutorial_completed: bool = false
 var audio_mix: Dictionary = {
 	"ambient_enabled": false,
 	"crane_sfx_enabled": true,
 	"voice_enabled": true,
 }
+var _last_haptic_ms: int = -1000
 
 
 func _ready() -> void:
@@ -60,7 +61,7 @@ func load_all() -> void:
 			unlocked_achievements.append(str(id))
 	selected_theme = str(parsed.get("selected_theme", "cyan"))
 	crane_speed_mode = str(parsed.get("crane_speed_mode", "brisk"))
-	haptics_enabled = bool(parsed.get("haptics_enabled", false))
+	haptics_enabled = bool(parsed.get("haptics_enabled", true))
 	tutorial_completed = bool(parsed.get("tutorial_completed", false))
 	var am: Variant = parsed.get("audio_mix", {})
 	if typeof(am) == TYPE_DICTIONARY and (am as Dictionary).size() > 0:
@@ -279,7 +280,11 @@ func trigger_haptic(duration_ms: int = 20) -> void:
 	if not haptics_enabled:
 		return
 	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(duration_ms)
+		var now_ms := Time.get_ticks_msec()
+		if now_ms - _last_haptic_ms < 55:
+			return
+		_last_haptic_ms = now_ms
+		Input.vibrate_handheld(clampi(duration_ms, 16, 85))
 
 
 func mark_tutorial_completed() -> void:

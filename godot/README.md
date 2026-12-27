@@ -1,11 +1,11 @@
 # PrismGrid 3D — Godot 4 Native Port
 
-This folder contains the native **Godot 4.7+ (GDScript)** implementation of **PrismGrid 3D**, built with the `gl_compatibility` (GLES3) renderer in portrait orientation (`720×1280` base), adaptive PNG launcher icons, Android API 36 targeting, and 16 KB page-size alignment.
+This folder contains the native **Godot 4.6.3 (GDScript)** implementation of **PrismGrid 3D**, built with the `gl_compatibility` (GLES3) renderer in portrait orientation (`720×1280` base), adaptive PNG launcher icons, Android API 36 targeting, and 16 KB page-size alignment.
 
 ## Project Structure
 
-- `project.godot` — Godot 4.7+ configuration (Portrait mode, `gl_compatibility` GLES3 renderer, 2048px directional shadow map, autoloads)
-- `export_presets.cfg` — Dual Android presets: **Android** (direct debug APK) and **Android Play Store** (Gradle AAB, API 24 min / API 36 target)
+- `project.godot` — Godot 4.6.3 configuration (Portrait mode, `gl_compatibility` GLES3 renderer, 2048px directional shadow map, autoloads)
+- `export_presets.cfg` — Dual Android presets: **Android** (direct `arm64-v8a` debug APK, v2+v3 signed) and **Android Play Store** (dual-ABI Gradle AAB, API 24 min / API 36 target)
 - `assets/icons/` — Supersampled adaptive Android launcher icons (`icon_main_192.png`, `icon_fg_432.png`, `icon_bg_432.png`) and `512×512` `playstore_icon_512.png`
 - `data/levels.json` — 40 precision-verified `v7` campaign levels (`<= 5` concrete pads per level, `maxD = 0`), constants, sun presets, themes, camera presets, and achievements
 - `scenes/Main.tscn` — Root scene mounting `scripts/Main.gd`
@@ -15,7 +15,7 @@ This folder contains the native **Godot 4.7+ (GDScript)** implementation of **Pr
   - `ProgressStore.gd` — Autoload persisting progress, streaks, rank, theme, crane speed, audio mix, haptics, and tutorial state to `user://prismgrid_save.json`
   - `HintSolver.gd` — Real-time 3D Blueprint Hint solver (Gold VIP fix, Ditch permit, Shade-Seeker cooling, Mirror Block aim, flat Y-only Bridge Plate deck anchors, blank-block hints)
   - `GameState.gd` — Autoload managing state, undo snapshots (with `moves_count` persisted to prevent Reset+Undo exploit), auto-executed crane hints, auto-deselect on placement, Y-only Bridge Plate lock, and yelling balcony events
-- `scripts/audio/SoundManager.gd` — Procedural PCM audio (calm Fmaj9 ambient city pad + breeze loop, non-musical electric winch motor whine, latch/thud, UI chimes, multi-formant yelling balcony voices) paired with toggleable mobile haptics
+- `scripts/audio/SoundManager.gd` — Procedural PCM audio (optional Fmaj9 ambient city pad + breeze loop [off by default], non-musical electric winch motor whine, latch/thud, UI chimes, multi-formant yelling balcony voices) paired with rate-limited mobile haptics (on by default)
 - `scripts/world/`
   - `ProceduralTextures.gd` — Runtime RGBA8 procedural textures (reflective window-grid building facades, weathered asphalt, travertine pavers, lush grass)
   - `CityEnvironment.gd` — Unobstructed realistic urban scene (NO front `+Z` buildings; stepped skyline behind/flanks, multi-branch layered trees, cypresses, flower beds, benches, tiered fountain, detailed vehicles with sloped glass & alloy wheels, multi-puff sunlit clouds, articulated soaring birds)
@@ -31,7 +31,7 @@ This folder contains the native **Godot 4.7+ (GDScript)** implementation of **Pr
 
 ## Running & Debugging
 
-1. Open **Godot 4.7.2+** and import `godot/project.godot`.
+1. Open **Godot 4.6.3** and import `godot/project.godot`.
 2. Press **F5** to run (or export directly to Android/iOS via **Project → Export**).
 3. Run headless verification tests from CLI:
 
@@ -41,7 +41,7 @@ godot4 --headless --path godot --script res://tests/test_puzzle_rules.gd
 
 ## Google Play Signed AAB (GitHub Actions Secrets)
 
-Every push to `main` runs Godot 4.7.2 tests, exports the direct debug APK to the rolling `latest` Release, verifies **API 36** and **16 KB ELF page alignment**, and builds the **Android Play Store** `.aab`. To emit a **release-signed `.aab`** ready for Play Console, add these 4 repository secrets (**Settings → Secrets and variables → Actions**):
+Every push to `main` runs Godot 4.6.3 tests, exports the direct debug APK to the rolling `latest` Release, verifies **API 36** and **16 KB ELF page alignment**, and builds the **Android Play Store** `.aab`. To emit a **release-signed `.aab`** ready for Play Console, add these 4 repository secrets (**Settings → Secrets and variables → Actions**):
 
 - `ANDROID_KEYSTORE_BASE64` — base64-encoded private `.keystore`/`.jks` upload key (never commit the keystore!)
 - `ANDROID_KEYSTORE_PASSWORD` — keystore password
