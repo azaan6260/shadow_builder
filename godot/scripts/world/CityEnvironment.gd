@@ -309,46 +309,57 @@ func _build_building(bx: float, bz: float, w: float, h: float, d: float, wall_he
 
 	var facade := StandardMaterial3D.new()
 	facade.albedo_texture = ProceduralTextures.get_facade_texture(Color(wall_hex), Color(glass_hex), cols, rows, seed_val)
-	facade.roughness = 0.56
-	facade.metallic = 0.14
+	facade.roughness = 0.64
+	facade.metallic = 0.08
 
-	var trim := _mat("#dfd8cb", 0.78)
-	var roof_mat := _mat("#64748b", 0.82, 0.12)
-	var steel := _mat("#475569", 0.45, 0.65)
-	var lobby_awning := _mat(glass_hex, 0.35, 0.25)
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_texture = ProceduralTextures.get_ground_floor_texture(Color(wall_hex).darkened(0.08), Color(glass_hex), maxi(3, cols - 1), seed_val)
+	ground_mat.roughness = 0.58
+	ground_mat.metallic = 0.12
 
-	# Ground-floor base plinth + retail awning
-	_box(g, Vector3(w + 0.12, 1.0, d + 0.12), Vector3(0.0, 0.5, 0.0), trim)
-	_box(g, Vector3(w * 0.88, 0.10, 0.45), Vector3(0.0, 1.02, d * 0.5 + 0.24), lobby_awning, Vector3(0.18, 0.0, 0.0))
+	var trim := _mat("#e6ded1", 0.80)
+	var roof_deck := _mat("#525d6b", 0.90, 0.05)
+	var steel := _mat("#3c4654", 0.44, 0.62)
+	var awning_mat := _mat(glass_hex, 0.38, 0.20)
+	var hvac_mat := _mat("#b6c0cb", 0.65, 0.28)
 
-	# Main architectural tower shaft
+	# Ground-floor dressed-stone lobby & storefronts + entrance canopy
+	_box(g, Vector3(w + 0.10, 1.08, d + 0.10), Vector3(0.0, 0.54, 0.0), ground_mat)
+	_box(g, Vector3(w + 0.20, 0.11, d + 0.20), Vector3(0.0, 1.09, 0.0), trim)
+	_box(g, Vector3(w * 0.44, 0.08, 0.48), Vector3(0.0, 0.98, d * 0.5 + 0.24), awning_mat, Vector3(0.14, 0.0, 0.0))
+
+	# Main architectural tower shaft + horizontal mid-belt course
 	var main_h := h * 0.78
-	_box(g, Vector3(w, main_h, d), Vector3(0.0, 0.95 + main_h * 0.5, 0.0), facade)
-	_box(g, Vector3(w + 0.16, 0.18, d + 0.16), Vector3(0.0, 0.95 + main_h, 0.0), trim)
+	_box(g, Vector3(w, main_h, d), Vector3(0.0, 1.08 + main_h * 0.5, 0.0), facade)
+	_box(g, Vector3(w + 0.12, 0.10, d + 0.12), Vector3(0.0, 1.08 + main_h * 0.5, 0.0), trim)
+	_box(g, Vector3(w + 0.20, 0.18, d + 0.20), Vector3(0.0, 1.08 + main_h, 0.0), trim)
 
-	# Stepped penthouse setback tier
-	var top_w := w * 0.74
-	var top_d := d * 0.74
-	var top_h := h * 0.24
-	var top_base := 0.95 + main_h
+	# Stepped penthouse setback tier + recessed roof deck coping
+	var top_w := w * 0.76
+	var top_d := d * 0.76
+	var top_h := h * 0.22
+	var top_base := 1.08 + main_h
 	_box(g, Vector3(top_w, top_h, top_d), Vector3(0.0, top_base + top_h * 0.5, 0.0), facade)
-	_box(g, Vector3(top_w + 0.14, 0.16, top_d + 0.14), Vector3(0.0, top_base + top_h + 0.06, 0.0), trim)
+	_box(g, Vector3(top_w + 0.16, 0.16, top_d + 0.16), Vector3(0.0, top_base + top_h + 0.05, 0.0), trim)
+	_box(g, Vector3(top_w - 0.14, 0.08, top_d - 0.14), Vector3(0.0, top_base + top_h + 0.11, 0.0), roof_deck)
 
-	# Rooftop mechanical penthouse, water tower, and spire antenna
+	# Rooftop elevator penthouse, AC condensers, water tower / antenna
 	var ry := top_base + top_h + 0.14
-	_box(g, Vector3(top_w * 0.42, 0.48, top_d * 0.42), Vector3(-top_w * 0.18, ry + 0.24, 0.0), roof_mat)
+	_box(g, Vector3(top_w * 0.38, 0.52, top_d * 0.38), Vector3(-top_w * 0.18, ry + 0.26, -0.08), trim)
+	_box(g, Vector3(top_w * 0.41, 0.08, top_d * 0.41), Vector3(-top_w * 0.18, ry + 0.54, -0.08), roof_deck)
+	_box(g, Vector3(0.42, 0.26, 0.30), Vector3(top_w * 0.18, ry + 0.13, top_d * 0.18), hvac_mat)
 	if seed_val % 2 == 0:
-		_cyl(g, 0.34, 0.34, 0.52, 10, Vector3(top_w * 0.22, ry + 0.48, 0.0), _mat("#92400e", 0.85))
-		_cyl(g, 0.02, 0.38, 0.28, 10, Vector3(top_w * 0.22, ry + 0.86, 0.0), steel)
+		_cyl(g, 0.32, 0.32, 0.48, 12, Vector3(top_w * 0.22, ry + 0.46, -0.06), _mat("#8f5b3c", 0.84))
+		_cyl(g, 0.02, 0.36, 0.26, 12, Vector3(top_w * 0.22, ry + 0.82, -0.06), steel)
 	else:
-		_cyl(g, 0.025, 0.045, 1.9, 6, Vector3(top_w * 0.20, ry + 0.95, 0.0), steel)
+		_cyl(g, 0.022, 0.042, 1.85, 6, Vector3(top_w * 0.20, ry + 0.92, -0.06), steel)
 		var red_beacon := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.07
-		sm.height = 0.14
+		sm.radius = 0.065
+		sm.height = 0.13
 		red_beacon.mesh = sm
-		red_beacon.position = Vector3(top_w * 0.20, ry + 1.92, 0.0)
-		red_beacon.material_override = _mat("#ef4444", 0.2, 0.0, "#ef4444", 1.8)
+		red_beacon.position = Vector3(top_w * 0.20, ry + 1.87, -0.06)
+		red_beacon.material_override = _mat("#ef4444", 0.2, 0.0, "#ef4444", 1.6)
 		red_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.add_child(red_beacon)
 
@@ -356,19 +367,19 @@ func _build_building(bx: float, bz: float, w: float, h: float, d: float, wall_he
 func _build_skyline_buildings() -> void:
 	# Strictly placed behind (-Z North) and far flanks (-X West / +X East) — NEVER in front (+Z South)!
 	var specs := [
-		# Back North skyline framing behind the residential towers
-		{"x": -12.6, "z": -9.8, "w": 3.8, "h": 9.8, "d": 3.2, "wall": "#d6c3ac", "glass": "#3875a3", "c": 4, "r": 7, "s": 1},
-		{"x": -7.6, "z": -10.8, "w": 4.2, "h": 12.2, "d": 3.4, "wall": "#c48469", "glass": "#2e6485", "c": 5, "r": 9, "s": 2},
-		{"x": -2.4, "z": -11.4, "w": 4.4, "h": 13.8, "d": 3.4, "wall": "#e2ddd5", "glass": "#2d6f96", "c": 5, "r": 10, "s": 3},
-		{"x": 3.2, "z": -11.0, "w": 4.0, "h": 12.8, "d": 3.2, "wall": "#c8b8a4", "glass": "#356c8d", "c": 4, "r": 9, "s": 4},
-		{"x": 8.4, "z": -10.2, "w": 3.9, "h": 10.6, "d": 3.2, "wall": "#a8b9c2", "glass": "#256384", "c": 5, "r": 8, "s": 5},
-		{"x": 13.4, "z": -8.8, "w": 3.6, "h": 9.2, "d": 3.0, "wall": "#d4b094", "glass": "#347299", "c": 4, "r": 7, "s": 6},
+		# Back North skyline framing behind the residential towers (realistic sunlit limestone, sandstone, terracotta & slate)
+		{"x": -12.6, "z": -9.8, "w": 3.8, "h": 9.8, "d": 3.2, "wall": "#dfd3c2", "glass": "#3e6d8f", "c": 4, "r": 7, "s": 1},
+		{"x": -7.6, "z": -10.8, "w": 4.2, "h": 12.2, "d": 3.4, "wall": "#c48c73", "glass": "#355f7d", "c": 5, "r": 9, "s": 2},
+		{"x": -2.4, "z": -11.4, "w": 4.4, "h": 13.8, "d": 3.4, "wall": "#e5dfd5", "glass": "#356c8f", "c": 5, "r": 10, "s": 3},
+		{"x": 3.2, "z": -11.0, "w": 4.0, "h": 12.8, "d": 3.2, "wall": "#d4c3af", "glass": "#3b6b88", "c": 4, "r": 9, "s": 4},
+		{"x": 8.4, "z": -10.2, "w": 3.9, "h": 10.6, "d": 3.2, "wall": "#b4c0c7", "glass": "#2f5f7d", "c": 5, "r": 8, "s": 5},
+		{"x": 13.4, "z": -8.8, "w": 3.6, "h": 9.2, "d": 3.0, "wall": "#d6b79c", "glass": "#3b6c8f", "c": 4, "r": 7, "s": 6},
 		# Far West flank (behind the West Botanical Park)
-		{"x": -16.8, "z": -3.2, "w": 3.4, "h": 8.6, "d": 3.8, "wall": "#dfd4c3", "glass": "#3b7699", "c": 4, "r": 7, "s": 7},
-		{"x": -16.8, "z": 2.4, "w": 3.4, "h": 6.8, "d": 3.6, "wall": "#c68b72", "glass": "#2c6180", "c": 4, "r": 6, "s": 8},
+		{"x": -16.8, "z": -3.2, "w": 3.4, "h": 8.6, "d": 3.8, "wall": "#e1d7c8", "glass": "#3e6f8f", "c": 4, "r": 7, "s": 7},
+		{"x": -16.8, "z": 2.4, "w": 3.4, "h": 6.8, "d": 3.6, "wall": "#c7947d", "glass": "#345e78", "c": 4, "r": 6, "s": 8},
 		# Far East flank (behind the East Civic Plaza)
-		{"x": 16.8, "z": -2.8, "w": 3.4, "h": 9.2, "d": 3.8, "wall": "#bcc7cf", "glass": "#286588", "c": 4, "r": 8, "s": 9},
-		{"x": 16.8, "z": 2.8, "w": 3.4, "h": 7.0, "d": 3.6, "wall": "#dac7ae", "glass": "#3a789e", "c": 4, "r": 6, "s": 10},
+		{"x": 16.8, "z": -2.8, "w": 3.4, "h": 9.2, "d": 3.8, "wall": "#c2cbd1", "glass": "#316280", "c": 4, "r": 8, "s": 9},
+		{"x": 16.8, "z": 2.8, "w": 3.4, "h": 7.0, "d": 3.6, "wall": "#ddccb5", "glass": "#3f7090", "c": 4, "r": 6, "s": 10},
 	]
 	for sp in specs:
 		_build_building(sp["x"], sp["z"], sp["w"], sp["h"], sp["d"], sp["wall"], sp["glass"], sp["c"], sp["r"], sp["s"])

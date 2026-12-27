@@ -17,6 +17,7 @@ var _motor_wav: AudioStreamWAV
 
 
 func _ready() -> void:
+	is_muted = ProgressStore.is_muted
 	for i in range(6):
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -107,6 +108,8 @@ func stop_crane_motor() -> void:
 
 func toggle_mute() -> bool:
 	is_muted = not is_muted
+	ProgressStore.is_muted = is_muted
+	ProgressStore.save_all()
 	if is_muted:
 		stop_crane_motor()
 	return is_muted

@@ -54,29 +54,141 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 	var is_vip := role == "vip"
 	var is_seeker := role == "shade-seeker"
 
-	# 1. Doorway glass on facade wall
-	var door := MeshInstance3D.new()
-	var d_mesh := BoxMesh.new()
-	d_mesh.size = Vector3(_slab_width * 0.78, 0.56, 0.03)
-	door.mesh = d_mesh
-	var d_mat := StandardMaterial3D.new()
+	# 1. Realistic recessed double-panel sliding patio door with charcoal frame, sill, lintel & sconces
+	var door_z := wall_world_z - world_z + 0.015
+	var door_w := _slab_width * 0.78
+	var door_h := 0.56
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.albedo_color = Color("#262d36")
+	frame_mat.roughness = 0.42
+	frame_mat.metallic = 0.55
+
+	var stone_mat := StandardMaterial3D.new()
+	stone_mat.albedo_color = Color("#e2d9cb")
+	stone_mat.roughness = 0.80
+
+	var glass_door_mat := StandardMaterial3D.new()
 	if is_angry:
-		d_mat.albedo_color = Color("#ea580c") if is_seeker else Color("#450a0a")
-		d_mat.emission = Color("#f97316") if is_seeker else Color("#991b1b")
+		glass_door_mat.albedo_color = Color("#7c2d12") if is_seeker else Color("#451212")
+		glass_door_mat.emission = Color("#ea580c") if is_seeker else Color("#b91c1c")
+		glass_door_mat.emission_enabled = true
+		glass_door_mat.emission_energy_multiplier = 0.42
 	elif is_seeker:
-		d_mat.albedo_color = Color("#0e7490")
-		d_mat.emission = Color("#22d3ee")
+		glass_door_mat.albedo_color = Color("#1e4f63")
+		glass_door_mat.emission = Color("#22d3ee")
+		glass_door_mat.emission_enabled = true
+		glass_door_mat.emission_energy_multiplier = 0.24
 	elif is_vip:
-		d_mat.albedo_color = Color("#fde047")
-		d_mat.emission = Color("#f59e0b")
+		glass_door_mat.albedo_color = Color("#3a4c5e")
+		glass_door_mat.emission = Color("#f5c156")
+		glass_door_mat.emission_enabled = true
+		glass_door_mat.emission_energy_multiplier = 0.28
 	else:
-		d_mat.albedo_color = Color("#fef08a")
-		d_mat.emission = Color("#fde047")
-	d_mat.emission_enabled = true
-	d_mat.emission_energy_multiplier = 0.55 if is_angry else 0.8
-	door.material_override = d_mat
-	door.position = Vector3(0.0, 0.04, wall_world_z - world_z + 0.02)
-	add_child(door)
+		glass_door_mat.albedo_color = Color("#31495e")
+		glass_door_mat.emission = Color("#f3d28e")
+		glass_door_mat.emission_enabled = true
+		glass_door_mat.emission_energy_multiplier = 0.16
+	glass_door_mat.roughness = 0.12
+	glass_door_mat.metallic = 0.48
+
+	# Outer dark anodized frame backing
+	var door_frame := MeshInstance3D.new()
+	var df_m := BoxMesh.new()
+	df_m.size = Vector3(door_w + 0.05, door_h + 0.04, 0.036)
+	door_frame.mesh = df_m
+	door_frame.material_override = frame_mat
+	door_frame.position = Vector3(0.0, 0.03, door_z)
+	add_child(door_frame)
+
+	# Two sliding glass panels separated by center stile
+	var pane_w := (door_w - 0.04) * 0.5
+	for side_x in [-1.0, 1.0]:
+		var pane := MeshInstance3D.new()
+		var p_m := BoxMesh.new()
+		p_m.size = Vector3(pane_w, door_h - 0.08, 0.018)
+		pane.mesh = p_m
+		pane.material_override = glass_door_mat
+		pane.position = Vector3(side_x * (pane_w * 0.5 + 0.012), 0.02, door_z + 0.014)
+		add_child(pane)
+
+		# Subtle interior linen curtain edge strip for lived-in warmth
+		var drape := MeshInstance3D.new()
+		var dr_m := BoxMesh.new()
+		dr_m.size = Vector3(pane_w * 0.22, door_h - 0.10, 0.020)
+		drape.mesh = dr_m
+		var dr_mat := StandardMaterial3D.new()
+		dr_mat.albedo_color = Color("#e8dfd0") if not is_angry else Color("#994a3a")
+		dr_mat.roughness = 0.92
+		drape.material_override = dr_mat
+		drape.position = Vector3(side_x * (door_w * 0.44), 0.02, door_z + 0.015)
+		add_child(drape)
+
+	# Horizontal transom bar & projecting stone lintel + threshold sill
+	var transom := MeshInstance3D.new()
+	var tr_m := BoxMesh.new()
+	tr_m.size = Vector3(door_w + 0.02, 0.026, 0.044)
+	transom.mesh = tr_m
+	transom.material_override = frame_mat
+	transom.position = Vector3(0.0, 0.03 + door_h * 0.30, door_z + 0.010)
+	add_child(transom)
+
+	var lintel := MeshInstance3D.new()
+	var ln_m := BoxMesh.new()
+	ln_m.size = Vector3(door_w + 0.12, 0.048, 0.075)
+	lintel.mesh = ln_m
+	lintel.material_override = stone_mat
+	lintel.position = Vector3(0.0, 0.03 + door_h * 0.5 + 0.028, door_z + 0.022)
+	add_child(lintel)
+
+	var sill := MeshInstance3D.new()
+	var sl_m := BoxMesh.new()
+	sl_m.size = Vector3(door_w + 0.10, 0.036, 0.068)
+	sill.mesh = sl_m
+	sill.material_override = stone_mat
+	sill.position = Vector3(0.0, -0.24, door_z + 0.020)
+	add_child(sill)
+
+	# Subtle crisp status transom glow strip (clear gameplay read without neon-box doors!)
+	var status_strip := MeshInstance3D.new()
+	var ss_m := BoxMesh.new()
+	ss_m.size = Vector3(door_w - 0.04, 0.028, 0.026)
+	status_strip.mesh = ss_m
+	var ss_mat := StandardMaterial3D.new()
+	if is_angry:
+		ss_mat.albedo_color = Color("#f97316") if is_seeker else Color("#ef4444")
+		ss_mat.emission = ss_mat.albedo_color
+		ss_mat.emission_energy_multiplier = 1.6
+	elif is_seeker:
+		ss_mat.albedo_color = Color("#22d3ee")
+		ss_mat.emission = Color("#06b6d4")
+		ss_mat.emission_energy_multiplier = 1.25
+	elif is_vip:
+		ss_mat.albedo_color = Color("#fbbf24")
+		ss_mat.emission = Color("#f59e0b")
+		ss_mat.emission_energy_multiplier = 1.25
+	else:
+		ss_mat.albedo_color = Color("#fde68a")
+		ss_mat.emission = Color("#f59e0b")
+		ss_mat.emission_energy_multiplier = 0.72
+	ss_mat.emission_enabled = true
+	status_strip.material_override = ss_mat
+	status_strip.position = Vector3(0.0, 0.03 + door_h * 0.42, door_z + 0.020)
+	add_child(status_strip)
+
+	# Tiny brass wall sconce lights flanking the patio door
+	var sconce_mat := StandardMaterial3D.new()
+	sconce_mat.albedo_color = Color("#fff3c4")
+	sconce_mat.emission_enabled = true
+	sconce_mat.emission = Color("#fbbf24")
+	sconce_mat.emission_energy_multiplier = 0.9
+	for side_s in [-1.0, 1.0]:
+		var sc := MeshInstance3D.new()
+		var scm := BoxMesh.new()
+		scm.size = Vector3(0.032, 0.068, 0.036)
+		sc.mesh = scm
+		sc.material_override = sconce_mat
+		sc.position = Vector3(side_s * (door_w * 0.5 + 0.085), 0.14, door_z + 0.018)
+		add_child(sc)
 
 	# 2. VIP Crown or Shade-Seeker Diamond Emblem
 	if is_vip or is_seeker:

@@ -32,14 +32,46 @@ var _toast_msg: String = ""
 var _toast_timer: float = 0.0
 var _is_home_open: bool = true
 var _exit_confirm_open: bool = false
+var _last_banner_text: String = ""
+var _font_base: Font
+var _font_med: Font
+var _font_bold: Font
+var _font_display: Font
+var _ui_theme: Theme
+
+
+func _init_fonts_and_theme() -> void:
+	var path := "res://assets/fonts/Outfit-Variable.ttf"
+	if ResourceLoader.exists(path):
+		var raw: FontFile = load(path)
+		if raw:
+			var fm := FontVariation.new()
+			fm.base_font = raw
+			fm.variation_opentype = {2003265652: 500}
+			_font_med = fm
+			var fb := FontVariation.new()
+			fb.base_font = raw
+			fb.variation_opentype = {2003265652: 700}
+			_font_bold = fb
+			var fd := FontVariation.new()
+			fd.base_font = raw
+			fd.variation_opentype = {2003265652: 800}
+			_font_display = fd
+			_font_base = fm
+			_ui_theme = Theme.new()
+			_ui_theme.default_font = _font_med
+			_ui_theme.default_font_size = 20
 
 
 func _ready() -> void:
+	_init_fonts_and_theme()
 	_build_hud()
 	_build_home_overlay()
 	_modal_layer = Control.new()
 	_modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _ui_theme:
+		_modal_layer.theme = _ui_theme
 	add_child(_modal_layer)
 	call_deferred("_apply_safe_area_insets")
 	get_viewport().size_changed.connect(_apply_safe_area_insets)
@@ -66,7 +98,7 @@ func _on_invalid_action(msg: String) -> void:
 	_update_banner()
 
 
-func _make_style(bg: Color, border: Color, radius: int = 12, bw: int = 2, pad_x: int = 14, pad_y: int = 10) -> StyleBoxFlat:
+func _make_style(bg: Color, border: Color, radius: int = 12, bw: int = 2, pad_x: int = 14, pad_y: int = 10, shadow_sz: int = 0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
@@ -76,6 +108,10 @@ func _make_style(bg: Color, border: Color, radius: int = 12, bw: int = 2, pad_x:
 	sb.content_margin_right = pad_x
 	sb.content_margin_top = pad_y
 	sb.content_margin_bottom = pad_y
+	if shadow_sz > 0:
+		sb.shadow_color = Color(0.0, 0.02, 0.06, 0.36)
+		sb.shadow_size = shadow_sz
+		sb.shadow_offset = Vector2(0, maxf(2.0, float(shadow_sz) * 0.35))
 	return sb
 
 
@@ -86,12 +122,26 @@ func _mk_btn(txt: String, on_press: Callable, bg := Color("#1e293b"), border := 
 	b.clip_text = false
 	b.custom_minimum_size = Vector2(56, 56)
 	b.add_theme_color_override("font_color", fg)
+	b.add_theme_color_override("font_hover_color", fg)
+	b.add_theme_color_override("font_pressed_color", fg)
 	b.add_theme_font_size_override("font_size", font_sz)
-	b.add_theme_stylebox_override("normal", _make_style(bg, border, 12, 2, 14, 8))
-	b.add_theme_stylebox_override("hover", _make_style(bg.lightened(0.12), border.lightened(0.2), 12, 2, 14, 8))
-	b.add_theme_stylebox_override("pressed", _make_style(bg.darkened(0.12), border, 12, 2, 14, 8))
-	b.add_theme_stylebox_override("disabled", _make_style(Color("#0f172a"), Color("#1e293b"), 12, 2, 14, 8))
+	if _font_bold:
+		b.add_theme_font_override("font", _font_bold)
+	b.add_theme_stylebox_override("normal", _make_style(bg, border, 14, 2, 14, 8, 4))
+	b.add_theme_stylebox_override("hover", _make_style(bg.lightened(0.12), border.lightened(0.22), 14, 2, 14, 8, 5))
+	b.add_theme_stylebox_override("pressed", _make_style(bg.darkened(0.14), border, 14, 2, 14, 8, 1))
+	b.add_theme_stylebox_override("disabled", _make_style(Color("#0f172a"), Color("#1e293b"), 14, 2, 14, 8, 0))
 	b.add_theme_color_override("font_disabled_color", Color("#475569"))
+	b.button_down.connect(func():
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06)
+	)
+	b.button_up.connect(func():
+		b.pivot_offset = b.size * 0.5
+		var tw := b.create_tween()
+		tw.tween_property(b, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	)
 	b.pressed.connect(on_press)
 	return b
 
@@ -100,6 +150,8 @@ func _build_hud() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _ui_theme:
+		root.theme = _ui_theme
 	add_child(root)
 
 	# Row 1: Bold, zero-overlap top header bar (84px tall — big readable phone targets!)
@@ -280,7 +332,7 @@ func refresh() -> void:
 	if mirrors_l > 0: specials.append("Mir:%d" % mirrors_l)
 	var spec_txt := ("  ·  " + " ".join(specials)) if specials.size() > 0 else ""
 
-	_telemetry_lbl.text = "%d/%d  ·  M %d/%d  ·  %dF  ·  %s  ·  %s%s" % [
+	_telemetry_lbl.text = "%d/%d  ·  Moves %d/%d  ·  %dF  ·  %s  ·  %s%s" % [
 		int(ws.get("placed_pieces_count", 0)),
 		int(ws.get("total_pieces", 0)),
 		GameState.moves_count,
@@ -331,43 +383,75 @@ func _build_home_overlay() -> void:
 	_home_overlay = Control.new()
 	_home_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_home_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	if _ui_theme:
+		_home_overlay.theme = _ui_theme
 	add_child(_home_overlay)
 
-	var bg := ColorRect.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.05, 0.11, 0.52)
-	_home_overlay.add_child(bg)
+	# Light atmospheric scrim so the sunlit 3D buildings & moving city shine right through!
+	var top_scrim := ColorRect.new()
+	top_scrim.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_scrim.offset_bottom = 260
+	top_scrim.color = Color(0.03, 0.08, 0.17, 0.34)
+	top_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(top_scrim)
 
-	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_home_overlay.add_child(cc)
+	var bot_scrim := ColorRect.new()
+	bot_scrim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	bot_scrim.offset_top = -360
+	bot_scrim.color = Color(0.02, 0.06, 0.13, 0.56)
+	bot_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(bot_scrim)
 
-	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(560, 0)
-	card.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.07, 0.13, 0.90), Color("#38bdf8"), 28, 3, 34, 34))
-	cc.add_child(card)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 18)
-	card.add_child(vb)
+	# Floating hero title pinned cleanly in the upper open sky
+	var hdr := VBoxContainer.new()
+	hdr.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hdr.offset_left = 28
+	hdr.offset_right = -28
+	hdr.offset_top = 104 if OS.has_feature("mobile") else 72
+	hdr.add_theme_constant_override("separation", 6)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(hdr)
 
 	var title := Label.new()
 	title.text = "PRISMGRID 3D"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 44)
-	title.add_theme_color_override("font_color", Color("#f8fafc"))
-	vb.add_child(title)
+	title.add_theme_font_size_override("font_size", 54)
+	if _font_display:
+		title.add_theme_font_override("font", _font_display)
+	title.add_theme_color_override("font_color", Color("#ffffff"))
+	title.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.18, 0.65))
+	title.add_theme_constant_override("shadow_offset_y", 4)
+	title.add_theme_constant_override("shadow_outline_size", 8)
+	hdr.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Right-to-Light Architectural Puzzle"
+	sub.text = "RIGHT-TO-LIGHT ARCHITECTURAL PUZZLE"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 21)
-	sub.add_theme_color_override("font_color", Color("#7dd3fc"))
-	vb.add_child(sub)
+	sub.add_theme_font_size_override("font_size", 18)
+	if _font_bold:
+		sub.add_theme_font_override("font", _font_bold)
+	sub.add_theme_color_override("font_color", Color("#bae6fd"))
+	sub.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.18, 0.72))
+	sub.add_theme_constant_override("shadow_offset_y", 2)
+	hdr.add_child(sub)
+
+	# Sleek bottom action dock leaving the entire central 3D skyline unobstructed
+	var dock := PanelContainer.new()
+	dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	dock.offset_left = 26
+	dock.offset_right = -26
+	dock.offset_bottom = -42 if OS.has_feature("mobile") else -32
+	dock.offset_top = dock.offset_bottom - 248
+	dock.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.08, 0.15, 0.88), Color(0.22, 0.74, 0.97, 0.72), 26, 2, 24, 20, 12))
+	_home_overlay.add_child(dock)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 12)
+	dock.add_child(vb)
 
 	_home_rank_lbl = Label.new()
 	_home_rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_home_rank_lbl.add_theme_font_size_override("font_size", 19)
+	_home_rank_lbl.add_theme_font_size_override("font_size", 18)
 	_home_rank_lbl.add_theme_color_override("font_color", Color("#fde68a"))
 	vb.add_child(_home_rank_lbl)
 
@@ -377,24 +461,24 @@ func _build_home_overlay() -> void:
 			GameState.load_level_by_id(next_id)
 		_hide_home_screen()
 	, Color("#0284c7"), Color("#7dd3fc"), Color.WHITE, 28)
-	_home_play_btn.custom_minimum_size = Vector2(0, 76)
+	_home_play_btn.custom_minimum_size = Vector2(0, 74)
 	vb.add_child(_home_play_btn)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 10)
 	vb.add_child(row)
-	var b_lvl := _mk_btn("LEVELS", func(): _hide_home_screen(); _open_level_drawer("campaign"), Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
-	var b_day := _mk_btn("DAILY", func(): _hide_home_screen(); GameState.load_daily_challenge(LevelRepository.get_today_date_key()), Color("#78350f"), Color("#fbbf24"), Color("#fef3c7"), 22)
-	var b_set := _mk_btn("SETTINGS", func(): _open_settings_modal(), Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
+	var b_lvl := _mk_btn("LEVELS", func(): _hide_home_screen(); _open_level_drawer("campaign"), Color("#1e293b"), Color("#475569"), Color.WHITE, 20)
+	var b_day := _mk_btn("DAILY", func(): _hide_home_screen(); GameState.load_daily_challenge(LevelRepository.get_today_date_key()), Color("#78350f"), Color("#fbbf24"), Color("#fef3c7"), 20)
+	var b_set := _mk_btn("SETTINGS", func(): _open_settings_modal(), Color("#1e293b"), Color("#475569"), Color.WHITE, 20)
 	for b in [b_lvl, b_day, b_set]:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 66)
+		b.custom_minimum_size = Vector2(0, 60)
 		row.add_child(b)
 
 	var ver := Label.new()
-	ver.text = "v1.0.0  ·  100% Offline  ·  40 Precision Levels"
+	ver.text = "v1.0.0  ·  40 Handcrafted Levels  ·  100% Offline"
 	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	ver.add_theme_font_size_override("font_size", 16)
+	ver.add_theme_font_size_override("font_size", 15)
 	ver.add_theme_color_override("font_color", Color("#94a3b8"))
 	vb.add_child(ver)
 
@@ -403,16 +487,28 @@ func _show_home_screen() -> void:
 	_is_home_open = true
 	if _home_overlay:
 		_home_overlay.visible = true
+		_home_overlay.modulate.a = 0.0
+		var tw := _home_overlay.create_tween()
+		tw.tween_property(_home_overlay, "modulate:a", 1.0, 0.24)
 	if _home_play_btn:
 		_home_play_btn.text = "PLAY" if ProgressStore.level_progress.is_empty() else "CONTINUE"
+	if camera_rig:
+		camera_rig.set_home_orbit(true)
 	_update_tutorial_card()
 	_update_banner()
 
 
 func _hide_home_screen() -> void:
 	_is_home_open = false
+	if camera_rig:
+		camera_rig.set_home_orbit(false)
 	if _home_overlay:
-		_home_overlay.visible = false
+		var tw := _home_overlay.create_tween()
+		tw.tween_property(_home_overlay, "modulate:a", 0.0, 0.18)
+		tw.tween_callback(func():
+			if not _is_home_open and _home_overlay:
+				_home_overlay.visible = false
+		)
 	_update_tutorial_card()
 	_update_banner()
 
@@ -494,8 +590,14 @@ func _update_banner() -> void:
 func _show_banner(text: String, bg: Color, border: Color, fg: Color) -> void:
 	_banner_lbl.text = text
 	_banner_lbl.add_theme_color_override("font_color", fg)
-	_banner_panel.add_theme_stylebox_override("panel", _make_style(Color(bg.r, bg.g, bg.b, 0.95), border, 14, 2, 18, 10))
+	_banner_panel.add_theme_stylebox_override("panel", _make_style(Color(bg.r, bg.g, bg.b, 0.94), border, 16, 2, 18, 10, 6))
+	var changed := (not _banner_panel.visible) or (text != _last_banner_text)
+	_last_banner_text = text
 	_banner_panel.visible = true
+	if changed:
+		_banner_panel.modulate.a = 0.0
+		var tw := _banner_panel.create_tween()
+		tw.tween_property(_banner_panel, "modulate:a", 1.0, 0.16)
 
 
 func close_modals() -> void:
@@ -510,7 +612,7 @@ func _create_modal_card(title: String, border := Color("#475569"), max_w := 640)
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	var dimmer := ColorRect.new()
 	dimmer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dimmer.color = Color(0, 0, 0, 0.72)
+	dimmer.color = Color(0.01, 0.03, 0.07, 0.72)
 	_modal_layer.add_child(dimmer)
 
 	var cc := CenterContainer.new()
@@ -519,8 +621,16 @@ func _create_modal_card(title: String, border := Color("#475569"), max_w := 640)
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(minf(float(max_w), 660.0), 0)
-	panel.add_theme_stylebox_override("panel", _make_style(Color("#0f172a"), border, 20, 2, 22, 20))
+	panel.add_theme_stylebox_override("panel", _make_style(Color("#0f172a"), border, 22, 2, 24, 22, 16))
 	cc.add_child(panel)
+
+	# Smooth fade + pop-in animation
+	dimmer.modulate.a = 0.0
+	panel.scale = Vector2(0.92, 0.92)
+	panel.pivot_offset = Vector2(minf(float(max_w), 660.0) * 0.5, 180.0)
+	var tw := panel.create_tween().set_parallel(true)
+	tw.tween_property(dimmer, "modulate:a", 1.0, 0.16)
+	tw.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 14)
@@ -531,7 +641,9 @@ func _create_modal_card(title: String, border := Color("#475569"), max_w := 640)
 	var t_lbl := Label.new()
 	t_lbl.text = title
 	t_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t_lbl.add_theme_font_size_override("font_size", 26)
+	t_lbl.add_theme_font_size_override("font_size", 28)
+	if _font_bold:
+		t_lbl.add_theme_font_override("font", _font_bold)
 	t_lbl.add_theme_color_override("font_color", Color.WHITE)
 	hdr.add_child(t_lbl)
 	hdr.add_child(_mk_btn("Close", close_modals, Color("#1e293b"), Color("#475569"), Color.WHITE, 20))
@@ -549,14 +661,14 @@ func _open_tools_menu() -> void:
 
 	var b_home := _mk_btn("Home", func(): close_modals(); _show_home_screen(), Color("#0c4a6e"), Color("#38bdf8"), Color.WHITE, 22)
 	var b_settings := _mk_btn("Settings & Audio", _open_settings_modal, Color("#064e3b"), Color("#10b981"), Color.WHITE, 22)
-	var b_blank := _mk_btn("Blank (B): %d" % int(ws.get("blank_blocks_in_staging", 0)), func(): GameState.select_next_tool_by_shape("pipe-frame"); close_modals(), Color("#1e293b"), Color("#fbbf24"), Color("#fde68a"), 22)
-	var b_bridge := _mk_btn("Bridge: %d" % int(ws.get("bridge_plates_in_staging", 0)), func(): GameState.select_next_tool_by_shape("bridge-plate"); close_modals(), Color("#1e293b"), Color("#f97316"), Color("#fed7aa"), 22)
-	var b_mirror := _mk_btn("Mirror: %d" % int(ws.get("mirrors_in_staging", 0)), func(): GameState.select_next_tool_by_shape("mirror-block"); close_modals(), Color("#1e293b"), Color("#facc15"), Color("#fef08a"), 22)
-	var b_rays := _mk_btn("Rays (V): %s" % ("ON" if GameState.show_sun_rays else "OFF"), func(): GameState.toggle_sun_rays(); _open_tools_menu(), Color("#78350f") if GameState.show_sun_rays else Color("#1e293b"), Color("#fbbf24"), Color.WHITE, 22)
-	var b_cam := _mk_btn("Camera (G)", func(): if camera_rig: camera_rig.cycle_preset(); close_modals(), Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
-	var b_audio := _mk_btn("Mute (M): %s" % ("ON" if SoundManager.is_muted else "OFF"), func(): SoundManager.toggle_mute(); refresh(); _open_tools_menu(), Color("#7f1d1d") if SoundManager.is_muted else Color("#1e293b"), Color("#10b981"), Color.WHITE, 22)
-	var b_levels := _mk_btn("Levels / Daily", func(): _open_level_drawer("campaign"), Color("#0c4a6e"), Color("#38bdf8"), Color.WHITE, 22)
-	var b_rules := _mk_btn("Field Manual (?)", _show_field_manual, Color("#1e293b"), Color("#475569"), Color.WHITE, 22)
+	var b_blank := _mk_btn("Blank Block: %d" % int(ws.get("blank_blocks_in_staging", 0)), func(): GameState.select_next_tool_by_shape("pipe-frame"); close_modals(), Color("#1e293b"), Color("#fbbf24"), Color("#fde68a"), 21)
+	var b_bridge := _mk_btn("Bridge Plate: %d" % int(ws.get("bridge_plates_in_staging", 0)), func(): GameState.select_next_tool_by_shape("bridge-plate"); close_modals(), Color("#1e293b"), Color("#f97316"), Color("#fed7aa"), 21)
+	var b_mirror := _mk_btn("Mirror Block: %d" % int(ws.get("mirrors_in_staging", 0)), func(): GameState.select_next_tool_by_shape("mirror-block"); close_modals(), Color("#1e293b"), Color("#facc15"), Color("#fef08a"), 21)
+	var b_rays := _mk_btn("Sun Rays: %s" % ("ON" if GameState.show_sun_rays else "OFF"), func(): GameState.toggle_sun_rays(); _open_tools_menu(), Color("#78350f") if GameState.show_sun_rays else Color("#1e293b"), Color("#fbbf24"), Color.WHITE, 21)
+	var b_cam := _mk_btn("Camera View", func(): if camera_rig: camera_rig.cycle_preset(); close_modals(), Color("#1e293b"), Color("#475569"), Color.WHITE, 21)
+	var b_audio := _mk_btn("Mute: %s" % ("ON" if SoundManager.is_muted else "OFF"), func(): SoundManager.toggle_mute(); refresh(); _open_tools_menu(), Color("#7f1d1d") if SoundManager.is_muted else Color("#1e293b"), Color("#10b981"), Color.WHITE, 21)
+	var b_levels := _mk_btn("Levels / Daily", func(): _open_level_drawer("campaign"), Color("#0c4a6e"), Color("#38bdf8"), Color.WHITE, 21)
+	var b_rules := _mk_btn("How to Play", _show_field_manual, Color("#1e293b"), Color("#475569"), Color.WHITE, 21)
 
 	for btn in [b_home, b_settings, b_blank, b_bridge, b_mirror, b_rays, b_cam, b_audio, b_levels, b_rules]:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -649,25 +761,49 @@ func _open_level_drawer(tab: String) -> void:
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(0, 480)
 		vb.add_child(scroll)
-		var grid := GridContainer.new()
-		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 10)
-		grid.add_theme_constant_override("v_separation", 10)
-		scroll.add_child(grid)
-		for lvl in LevelRepository.levels:
-			var lid := str(lvl["id"])
-			var rec: Dictionary = ProgressStore.level_progress.get(lid, {})
-			var st := int(rec.get("best_stars", 0))
-			var btn := _mk_btn(
-				"LVL %s\n%s · %dF" % [lvl["number"], "★".repeat(st) + "☆".repeat(3 - st), int(lvl["max_height"])],
-				func(): GameState.load_level_by_id(lid); close_modals(),
-				Color("#0c4a6e") if lid == GameState.active_level_id else Color("#1e293b"),
-				Color("#38bdf8") if lid == GameState.active_level_id else Color("#475569"),
-				Color.WHITE,
-				20
-			)
-			btn.custom_minimum_size = Vector2(188, 76)
-			grid.add_child(btn)
+		var sections_root := VBoxContainer.new()
+		sections_root.add_theme_constant_override("separation", 12)
+		scroll.add_child(sections_root)
+		var next_id := ProgressStore.get_first_incomplete_level_id()
+		var section_defs := [
+			{"label": "FOUNDATIONS · 01–05", "start": 1, "end": 5, "col": "#7dd3fc"},
+			{"label": "LIGHT TUNNELS · 06–10", "start": 6, "end": 10, "col": "#fde68a"},
+			{"label": "BRIDGES & GAPS · 11–15", "start": 11, "end": 15, "col": "#fdba74"},
+			{"label": "SOLAR MIRRORS · 16–25", "start": 16, "end": 25, "col": "#6ee7b7"},
+			{"label": "DOUBLE SKYBRIDGES · 26–40", "start": 26, "end": 40, "col": "#f9a8d4"},
+		]
+		for sec in section_defs:
+			var slbl := Label.new()
+			slbl.text = str(sec["label"])
+			slbl.add_theme_font_size_override("font_size", 15)
+			if _font_bold:
+				slbl.add_theme_font_override("font", _font_bold)
+			slbl.add_theme_color_override("font_color", Color(str(sec["col"])))
+			sections_root.add_child(slbl)
+			var grid := GridContainer.new()
+			grid.columns = 3
+			grid.add_theme_constant_override("h_separation", 10)
+			grid.add_theme_constant_override("v_separation", 10)
+			sections_root.add_child(grid)
+			for idx in range(LevelRepository.levels.size()):
+				var num := idx + 1
+				if num < int(sec["start"]) or num > int(sec["end"]):
+					continue
+				var lvl: Dictionary = LevelRepository.levels[idx]
+				var lid := str(lvl["id"])
+				var rec: Dictionary = ProgressStore.level_progress.get(lid, {})
+				var st := int(rec.get("best_stars", 0))
+				var is_cur := lid == GameState.active_level_id
+				var is_next := (lid == next_id and not is_cur)
+				var bg := Color("#0c4a6e") if is_cur else Color("#143142") if is_next else Color("#064e3b") if st == 3 else Color("#1e293b")
+				var bd := Color("#38bdf8") if is_cur else Color("#fbbf24") if is_next else Color("#10b981") if st == 3 else Color("#475569")
+				var btn := _mk_btn(
+					"LVL %s\n%s · %dF" % [lvl["number"], "★".repeat(st) + "☆".repeat(3 - st), int(lvl["max_height"])],
+					func(): GameState.load_level_by_id(lid); close_modals(),
+					bg, bd, Color.WHITE, 19
+				)
+				btn.custom_minimum_size = Vector2(184, 74)
+				grid.add_child(btn)
 	elif tab == "daily":
 		var dk := LevelRepository.get_today_date_key()
 		var lbl := Label.new()
@@ -713,7 +849,7 @@ func _open_level_drawer(tab: String) -> void:
 		for ach in LevelRepository.achievements:
 			var got := ProgressStore.unlocked_achievements.has(str(ach["id"]))
 			var l := Label.new()
-			l.text = "%s %s — %s" % ["[OK]" if got else "[  ]", ach["title"], ach["description"]]
+			l.text = "%s %s — %s" % ["★" if got else "○", ach["title"], ach["description"]]
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.add_theme_font_size_override("font_size", 19)
 			l.add_theme_color_override("font_color", Color("#fde68a") if got else Color("#94a3b8"))
@@ -721,17 +857,17 @@ func _open_level_drawer(tab: String) -> void:
 
 
 func _show_field_manual() -> void:
-	var vb := _create_modal_card("Field Manual", Color("#38bdf8"), 640)
+	var vb := _create_modal_card("How to Play", Color("#38bdf8"), 640)
 	var body := Label.new()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 20)
 	body.text = "\n\n".join([
-		"• Solid Blocks: Cast shadows. Keep them off sunny/VIP balconies — cool Shade-Seekers!",
-		"• Blank Blocks (B): Hollow steel frames let 100% sunlight pass through (Light Tunnels).",
-		"• Bridge Plates: Ultra-thin flat steel decks spanning garden gaps. Rotate flat with Y only (no Z-flip!).",
-		"• Mirror Blocks: Heliostats that bounce a golden beam north (-Z) to rescue shaded balconies. Drag Rotate Joystick left/right (Y)!",
-		"• Rotate Joystick: Drag or tap left/right for Y, up for X, down for Z.",
-		"• Auto-Hint (H): Moves a recommended block automatically via the Tower Crane.",
+		"• Solid Blocks cast shadows. Keep them off sunny and VIP balconies — cool orange Shade-Seekers instead!",
+		"• Blank Blocks are hollow steel frames that let 100% of sunlight pass straight through (Light Tunnels).",
+		"• Bridge Plates span gaps between pads or towers so you can build on top. Rotate flat with the Y control.",
+		"• Mirror Blocks bounce a golden beam onto shaded balconies. Drag the Rotate Joystick left or right to aim.",
+		"• Rotate Joystick: Drag or tap left/right to turn, up/down to tilt (rotations are completely free!).",
+		"• Hint moves a recommended block automatically via the Tower Crane.",
 	])
 	body.add_theme_color_override("font_color", Color("#e2e8f0"))
 	vb.add_child(body)
@@ -757,19 +893,42 @@ func _show_out_of_moves_modal() -> void:
 
 func _show_level_complete_modal(summary: Dictionary) -> void:
 	var stars := int(summary.get("stars", 1))
-	var vb := _create_modal_card("Cleared! %s" % ("★".repeat(stars) + "☆".repeat(3 - stars)), Color("#10b981"), 600)
+	var vb := _create_modal_card("Level Cleared!", Color("#10b981"), 600)
+
+	# Big animated star-by-star celebration row
+	var star_row := HBoxContainer.new()
+	star_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	star_row.add_theme_constant_override("separation", 18)
+	vb.add_child(star_row)
+	for i in range(3):
+		var earned := i < stars
+		var sl := Label.new()
+		sl.text = "★"
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sl.custom_minimum_size = Vector2(72, 72)
+		sl.pivot_offset = Vector2(36, 36)
+		sl.add_theme_font_size_override("font_size", 62)
+		sl.add_theme_color_override("font_color", Color("#fbbf24") if earned else Color("#334155"))
+		star_row.add_child(sl)
+		if earned:
+			sl.scale = Vector2(0.0, 0.0)
+			var tw := sl.create_tween()
+			tw.tween_interval(0.14 + float(i) * 0.16)
+			tw.tween_property(sl, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 	var lt := int(summary.get("light_tunnel_count", 0))
 	var mr := int(GameState.win_status.get("mirror_rescued_balconies", []).size())
 	var lines := [
 		str(GameState.active_level.get("title", "")),
-		"Moves: %d / %d Par · Cap: %dF" % [int(summary["moves_count"]), int(summary["par_moves"]), GameState.max_height],
+		"Moves: %d / %d Par  ·  Cap: %dF" % [int(summary["moves_count"]), int(summary["par_moves"]), GameState.max_height],
 		"Happy Balconies: %d/%d" % [int(GameState.win_status["happy_balconies_count"]), GameState.window_coordinates.size()],
 	]
 	if lt > 0: lines.append("Light Tunnels: %d" % lt)
 	if mr > 0: lines.append("Mirror Rescues: %d" % mr)
 	var lbl := Label.new()
 	lbl.text = "\n".join(lines)
-	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 21)
 	lbl.add_theme_color_override("font_color", Color("#d1fae5"))
 	vb.add_child(lbl)
 

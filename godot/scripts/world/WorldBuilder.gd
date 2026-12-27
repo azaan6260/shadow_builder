@@ -57,6 +57,7 @@ func _ready() -> void:
 	GameState.state_changed.connect(_on_game_state_changed)
 	GameState.crane_transfer_requested.connect(_on_crane_transfer_requested)
 	GameState.selection_changed.connect(_on_selection_changed)
+	GameState.level_cleared.connect(func(_s): _spawn_confetti_burst())
 
 	rebuild_all()
 
@@ -227,6 +228,7 @@ func _on_crane_transfer_requested(op: Dictionary) -> void:
 func _on_crane_transfer_finished(_piece_id: String, landing_pos: Vector3, radius: float) -> void:
 	_active_transfer_piece_id = ""
 	_spawn_landing_ring(landing_pos, radius)
+	_spawn_landing_dust(landing_pos, radius)
 	_rebuild_pieces()
 	GameState.notify_crane_transfer_complete()
 
@@ -252,9 +254,89 @@ func _spawn_landing_ring(pos: Vector3, radius: float) -> void:
 	tw.chain().tween_callback(mi.queue_free)
 
 
+func _spawn_landing_dust(pos: Vector3, radius: float) -> void:
+	var p := CPUParticles3D.new()
+	p.position = pos + Vector3(0.0, 0.06, 0.0)
+	p.emitting = true
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = 14
+	p.lifetime = 0.55
+	var sm := SphereMesh.new()
+	sm.radius = 0.075
+	sm.height = 0.15
+	sm.radial_segments = 6
+	sm.rings = 4
+	p.mesh = sm
+	var pm := StandardMaterial3D.new()
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.albedo_color = Color(0.92, 0.89, 0.82, 0.58)
+	p.material_override = pm
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = maxf(0.18, radius * 0.48)
+	p.direction = Vector3(0.0, 1.0, 0.0)
+	p.spread = 82.0
+	p.initial_velocity_min = 0.65
+	p.initial_velocity_max = 1.65
+	p.gravity = Vector3(0.0, -0.8, 0.0)
+	p.scale_amount_min = 0.55
+	p.scale_amount_max = 1.45
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(p)
+	get_tree().create_timer(0.95).timeout.connect(func():
+		if is_instance_valid(p):
+			p.queue_free()
+	)
+
+
+func _spawn_confetti_burst() -> void:
+	var cols := [Color("#38bdf8"), Color("#fbbf24"), Color("#34d399"), Color("#f472b6"), Color("#fef08a")]
+	for i in range(cols.size()):
+		var p := CPUParticles3D.new()
+		p.position = Vector3((float(i) - 2.0) * 0.75, PuzzleRules.FLOOR_WORLD_Y + 3.2, -0.6)
+		p.emitting = true
+		p.one_shot = true
+		p.explosiveness = 0.88
+		p.amount = 14
+		p.lifetime = 1.65
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.14, 0.04, 0.10)
+		p.mesh = bm
+		var pm := StandardMaterial3D.new()
+		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pm.albedo_color = cols[i]
+		p.material_override = pm
+		p.direction = Vector3(0.0, 1.0, 0.15)
+		p.spread = 65.0
+		p.initial_velocity_min = 3.2
+		p.initial_velocity_max = 6.0
+		p.gravity = Vector3(0.0, -5.8, 0.0)
+		p.angular_velocity_min = -240.0
+		p.angular_velocity_max = 240.0
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(p)
+		get_tree().create_timer(2.1).timeout.connect(func():
+			if is_instance_valid(p):
+				p.queue_free()
+		)
+
+
 func _clear_children(node: Node) -> void:
 	for c in node.get_children():
 		c.queue_free()
+
+
+func _add_stage_box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_static_stage_root.add_child(mi)
 
 
 func _rebuild_stage() -> void:
@@ -275,47 +357,111 @@ func _rebuild_stage() -> void:
 	ground.position = Vector3(0.0, floor_y - 0.08, 0.0)
 	_static_stage_root.add_child(ground)
 
-	# West & East Neighboring Residential Towers behind balconies (warm architectural sandstone & terracotta)
+	# West & East Hero Residential Apartment Towers behind balconies
 	var tower_specs := [
-		{"x": -2.02 * spacing, "w": 3.24 * spacing, "h": 7.8, "wall": Color("#d8cbb8"), "glass": Color("#46759c"), "seed": 101},
-		{"x": 1.62 * spacing, "w": 4.24 * spacing, "h": 8.4, "wall": Color("#c89f86"), "glass": Color("#3b6d8c"), "seed": 203},
+		{"x": -2.02 * spacing, "w": 3.24 * spacing, "h": 7.8, "wall": Color("#dfd4c4"), "glass": Color("#3f6f92"), "trim": Color("#eee6d8"), "awning": Color("#2a5473"), "seed": 101},
+		{"x": 1.62 * spacing, "w": 4.24 * spacing, "h": 8.4, "wall": Color("#cca48d"), "glass": Color("#366482"), "trim": Color("#e8dfd1"), "awning": Color("#6e4033"), "seed": 203},
 	]
-	var cornice_mat := StandardMaterial3D.new()
-	cornice_mat.albedo_color = Color("#e7dfd3")
-	cornice_mat.roughness = 0.78
+	var roof_deck_mat := StandardMaterial3D.new()
+	roof_deck_mat.albedo_color = Color("#54606e")
+	roof_deck_mat.roughness = 0.90
+	var hvac_mat := StandardMaterial3D.new()
+	hvac_mat.albedo_color = Color("#b3bec9")
+	hvac_mat.roughness = 0.62
+	hvac_mat.metallic = 0.30
+	var tank_wood := StandardMaterial3D.new()
+	tank_wood.albedo_color = Color("#8f5b3c")
+	tank_wood.roughness = 0.85
+	var steel_mat := StandardMaterial3D.new()
+	steel_mat.albedo_color = Color("#3b4654")
+	steel_mat.roughness = 0.42
+	steel_mat.metallic = 0.65
+
 	for td in tower_specs:
-		var tm := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(td["w"], td["h"], 1.65)
-		tm.mesh = bm
+		var tw_w := float(td["w"])
+		var tw_h := float(td["h"])
+		var tw_x := float(td["x"])
+		var tw_d := 1.72
+		var tw_z := WALL_Z - tw_d * 0.5
+		var trim_mat := StandardMaterial3D.new()
+		trim_mat.albedo_color = td["trim"]
+		trim_mat.roughness = 0.78
+		var pilaster_mat := StandardMaterial3D.new()
+		pilaster_mat.albedo_color = (td["wall"] as Color).lightened(0.10)
+		pilaster_mat.roughness = 0.80
+		var awning_mat := StandardMaterial3D.new()
+		awning_mat.albedo_color = td["awning"]
+		awning_mat.roughness = 0.45
+		awning_mat.metallic = 0.18
+
+		# Ground-floor dressed-stone lobby plinth with recessed double entrance doors & awning canopy
+		var lobby_h := 1.18
+		var ground_mat := StandardMaterial3D.new()
+		ground_mat.albedo_texture = ProceduralTextures.get_ground_floor_texture((td["wall"] as Color).darkened(0.08), td["glass"], 3, int(td["seed"]))
+		ground_mat.roughness = 0.58
+		ground_mat.metallic = 0.10
+		_add_stage_box(Vector3(tw_w + 0.08, lobby_h, tw_d + 0.08), Vector3(tw_x, floor_y + lobby_h * 0.5, tw_z), ground_mat)
+		_add_stage_box(Vector3(tw_w + 0.22, 0.12, tw_d + 0.20), Vector3(tw_x, floor_y + lobby_h + 0.04, tw_z), trim_mat)
+		# Projecting front lobby entrance awning above the door
+		_add_stage_box(Vector3(tw_w * 0.46, 0.075, 0.48), Vector3(tw_x, floor_y + lobby_h - 0.12, WALL_Z + 0.22), awning_mat, Vector3(0.14, 0.0, 0.0))
+
+		# Upper residential shaft with crisp 256×384 procedural windows/frames/curtains/ACs
+		var shaft_h := tw_h - lobby_h
 		var tower_mat := StandardMaterial3D.new()
-		tower_mat.albedo_texture = ProceduralTextures.get_facade_texture(td["wall"], td["glass"], 4, 7, int(td["seed"]))
-		tower_mat.roughness = 0.62
-		tower_mat.metallic = 0.08
-		tm.material_override = tower_mat
-		tm.position = Vector3(td["x"], floor_y + float(td["h"]) * 0.5, WALL_Z - 0.82)
-		_static_stage_root.add_child(tm)
+		tower_mat.albedo_texture = ProceduralTextures.get_facade_texture(td["wall"], td["glass"], 4, 6, int(td["seed"]))
+		tower_mat.roughness = 0.64
+		tower_mat.metallic = 0.06
+		_add_stage_box(Vector3(tw_w, shaft_h, tw_d), Vector3(tw_x, floor_y + lobby_h + shaft_h * 0.5, tw_z), tower_mat)
 
-		# Roof parapet cornice & subtle floor stringcourses
-		var parapet := MeshInstance3D.new()
-		var pm := BoxMesh.new()
-		pm.size = Vector3(float(td["w"]) + 0.14, 0.22, 1.82)
-		parapet.mesh = pm
-		parapet.material_override = cornice_mat
-		parapet.position = Vector3(td["x"], floor_y + float(td["h"]) + 0.06, WALL_Z - 0.82)
-		_static_stage_root.add_child(parapet)
+		# Subtle vertical corner pilasters framing front facade
+		for px_s in [-1.0, 1.0]:
+			_add_stage_box(Vector3(0.13, tw_h, 0.12), Vector3(tw_x + px_s * (tw_w * 0.5 - 0.02), floor_y + tw_h * 0.5, WALL_Z + 0.02), pilaster_mat)
 
-		var hvac := MeshInstance3D.new()
-		var hm := BoxMesh.new()
-		hm.size = Vector3(float(td["w"]) * 0.36, 0.42, 0.72)
-		hvac.mesh = hm
-		var hvac_mat := StandardMaterial3D.new()
-		hvac_mat.albedo_color = Color("#94a3b8")
-		hvac_mat.roughness = 0.68
-		hvac_mat.metallic = 0.35
-		hvac.material_override = hvac_mat
-		hvac.position = Vector3(float(td["x"]) - 0.22, floor_y + float(td["h"]) + 0.32, WALL_Z - 0.85)
-		_static_stage_root.add_child(hvac)
+		# Floor-by-floor projecting concrete belt ledges (creates crisp real sunlight catchlines!)
+		var ledge_step := shaft_h / 6.0
+		for fi in range(1, 6):
+			var ly := floor_y + lobby_h + float(fi) * ledge_step
+			_add_stage_box(Vector3(tw_w + 0.12, 0.065, tw_d + 0.12), Vector3(tw_x, ly, tw_z), trim_mat)
+
+		# Rooftop perimeter parapet coping + recessed dark tar roof deck
+		_add_stage_box(Vector3(tw_w + 0.22, 0.24, tw_d + 0.22), Vector3(tw_x, floor_y + tw_h + 0.10, tw_z), trim_mat)
+		_add_stage_box(Vector3(tw_w - 0.16, 0.08, tw_d - 0.16), Vector3(tw_x, floor_y + tw_h + 0.19, tw_z), roof_deck_mat)
+
+		# Elevator penthouse + AC condenser units + rooftop water tank (varied per tower)
+		_add_stage_box(Vector3(tw_w * 0.34, 0.62, 0.78), Vector3(tw_x - tw_w * 0.18, floor_y + tw_h + 0.50, tw_z - 0.06), trim_mat)
+		_add_stage_box(Vector3(tw_w * 0.37, 0.08, 0.84), Vector3(tw_x - tw_w * 0.18, floor_y + tw_h + 0.82, tw_z - 0.06), roof_deck_mat)
+		_add_stage_box(Vector3(0.46, 0.28, 0.34), Vector3(tw_x + tw_w * 0.18, floor_y + tw_h + 0.34, tw_z + 0.22), hvac_mat)
+		if int(td["seed"]) == 101:
+			# Classic rooftop cedar water tank on steel legs
+			var tk := MeshInstance3D.new()
+			var tkm := CylinderMesh.new()
+			tkm.top_radius = 0.28
+			tkm.bottom_radius = 0.28
+			tkm.height = 0.44
+			tkm.radial_segments = 12
+			tk.mesh = tkm
+			tk.material_override = tank_wood
+			tk.position = Vector3(tw_x + tw_w * 0.22, floor_y + tw_h + 0.58, tw_z - 0.24)
+			tk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_static_stage_root.add_child(tk)
+			var cap := MeshInstance3D.new()
+			var cpm := CylinderMesh.new()
+			cpm.top_radius = 0.02
+			cpm.bottom_radius = 0.31
+			cpm.height = 0.20
+			cpm.radial_segments = 12
+			cap.mesh = cpm
+			cap.material_override = steel_mat
+			cap.position = Vector3(tw_x + tw_w * 0.22, floor_y + tw_h + 0.90, tw_z - 0.24)
+			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_static_stage_root.add_child(cap)
+		else:
+			# Rooftop timber pergola over east terrace
+			for lx in [-0.42, 0.42]:
+				for lz in [-0.24, 0.24]:
+					_add_stage_box(Vector3(0.055, 0.46, 0.055), Vector3(tw_x + tw_w * 0.22 + lx, floor_y + tw_h + 0.43, tw_z - 0.22 + lz), tank_wood)
+			for slat_i in range(-2, 3):
+				_add_stage_box(Vector3(0.96, 0.04, 0.07), Vector3(tw_x + tw_w * 0.22, floor_y + tw_h + 0.68, tw_z - 0.22 + float(slat_i) * 0.12), tank_wood)
 
 	# Central Building Zone concrete base sub-slab
 	var base := MeshInstance3D.new()

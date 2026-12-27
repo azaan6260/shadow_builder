@@ -28,6 +28,7 @@ var unlocked_achievements: Array[String] = []
 var selected_theme: String = "cyan"
 var crane_speed_mode: String = "brisk"
 var haptics_enabled: bool = true
+var is_muted: bool = false
 var tutorial_completed: bool = false
 var audio_mix: Dictionary = {
 	"crane_sfx_enabled": true,
@@ -61,6 +62,7 @@ func load_all() -> void:
 	selected_theme = str(parsed.get("selected_theme", "cyan"))
 	crane_speed_mode = str(parsed.get("crane_speed_mode", "brisk"))
 	haptics_enabled = bool(parsed.get("haptics_enabled", true))
+	is_muted = bool(parsed.get("is_muted", false))
 	tutorial_completed = bool(parsed.get("tutorial_completed", false))
 	var am: Variant = parsed.get("audio_mix", {})
 	if typeof(am) == TYPE_DICTIONARY and (am as Dictionary).size() > 0:
@@ -79,6 +81,7 @@ func save_all() -> void:
 		"selected_theme": selected_theme,
 		"crane_speed_mode": crane_speed_mode,
 		"haptics_enabled": haptics_enabled,
+		"is_muted": is_muted,
 		"tutorial_completed": tutorial_completed,
 		"audio_mix": audio_mix,
 	}

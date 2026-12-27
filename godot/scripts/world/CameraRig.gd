@@ -27,6 +27,9 @@ var _is_orbiting := false
 var _touch_points := {}
 var _prev_pinch_dist := 0.0
 var drag_distance := 0.0
+var home_orbit_active := false
+var _home_base_yaw := 0.74
+var _home_orbit_t := 0.0
 
 
 func _ready() -> void:
@@ -39,6 +42,15 @@ func _ready() -> void:
 	add_child(camera)
 	camera.look_at(target, Vector3.UP)
 	_sync_angles_from_pos(_desired_pos)
+
+
+func set_home_orbit(active: bool) -> void:
+	home_orbit_active = active
+	if active:
+		_home_base_yaw = _yaw
+		_home_orbit_t = 0.0
+	else:
+		set_preset(current_preset)
 
 
 func cycle_preset() -> String:
@@ -65,6 +77,8 @@ func _sync_angles_from_pos(pos: Vector3) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if home_orbit_active:
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
@@ -119,7 +133,11 @@ func _update_orbit_desired() -> void:
 
 
 func _process(delta: float) -> void:
-	var t := minf(1.0, delta * 9.0)
+	if home_orbit_active:
+		_home_orbit_t += delta
+		_yaw = _home_base_yaw + sin(_home_orbit_t * 0.24) * 0.28
+		_update_orbit_desired()
+	var t := minf(1.0, delta * (3.0 if home_orbit_active else 9.0))
 	camera.position = camera.position.lerp(_desired_pos, t)
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(1.0, vp.y)
