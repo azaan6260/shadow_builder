@@ -15,7 +15,7 @@ This folder contains the native **Godot 4.6.3 (GDScript)** implementation of **P
   - `ProgressStore.gd` — Autoload persisting progress, streaks, rank, theme, crane speed, audio mix, haptics, and tutorial state to `user://prismgrid_save.json`
   - `HintSolver.gd` — Real-time 3D Blueprint Hint solver (Gold VIP fix, Ditch permit, Shade-Seeker cooling, Mirror Block aim, flat Y-only Bridge Plate deck anchors, blank-block hints)
   - `GameState.gd` — Autoload managing state, undo snapshots (with `moves_count` persisted to prevent Reset+Undo exploit), auto-executed crane hints, auto-deselect on placement, Y-only Bridge Plate lock, and yelling balcony events
-- `scripts/audio/SoundManager.gd` — Procedural PCM audio (optional Fmaj9 ambient city pad + breeze loop [off by default], non-musical electric winch motor whine, latch/thud, UI chimes, multi-formant yelling balcony voices) paired with rate-limited mobile haptics (on by default)
+- `scripts/audio/SoundManager.gd` — Procedural PCM audio (non-musical electric winch motor whine, latch/thud, UI chimes, multi-formant yelling balcony voices) paired with rate-limited mobile haptics (on by default)
 - `scripts/world/`
   - `ProceduralTextures.gd` — Runtime RGBA8 procedural textures (reflective window-grid building facades, weathered asphalt, travertine pavers, lush grass)
   - `CityEnvironment.gd` — Unobstructed realistic urban scene (NO front `+Z` buildings; stepped skyline behind/flanks, multi-branch layered trees, cypresses, flower beds, benches, tiered fountain, detailed vehicles with sloped glass & alloy wheels, multi-puff sunlit clouds, articulated soaring birds)

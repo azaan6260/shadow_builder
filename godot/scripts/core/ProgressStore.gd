@@ -30,7 +30,6 @@ var crane_speed_mode: String = "brisk"
 var haptics_enabled: bool = true
 var tutorial_completed: bool = false
 var audio_mix: Dictionary = {
-	"ambient_enabled": false,
 	"crane_sfx_enabled": true,
 	"voice_enabled": true,
 }
@@ -67,7 +66,6 @@ func load_all() -> void:
 	if typeof(am) == TYPE_DICTIONARY and (am as Dictionary).size() > 0:
 		var amd := am as Dictionary
 		audio_mix = {
-			"ambient_enabled": bool(amd.get("ambient_enabled", false)),
 			"crane_sfx_enabled": bool(amd.get("crane_sfx_enabled", true)),
 			"voice_enabled": bool(amd.get("voice_enabled", true)),
 		}
@@ -265,8 +263,6 @@ func toggle_audio_channel(channel: String) -> void:
 	if audio_mix.has(channel):
 		audio_mix[channel] = not bool(audio_mix[channel])
 		save_all()
-		if channel == "ambient_enabled":
-			SoundManager.sync_ambient()
 
 
 func toggle_haptics() -> void:

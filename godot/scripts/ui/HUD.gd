@@ -2,7 +2,7 @@ class_name HUD
 extends CanvasLayer
 
 ## Large, thumb-friendly mobile-first HUD for PrismGrid 3D (720×1280 portrait base).
-## - Row 1 (Top Header, 84px): [‹] [Lvl 01/20] [›] ...spacer... [Hint 3] [Undo] [Reset] [Menu]
+## - Row 1 (Top Header, 84px): [‹] [Lvl 01/40] [›] ...spacer... [Hint 3] [Undo] [☰]
 ## - Row 2 (Telemetry Strip, 44px): crisp high-contrast block/move/cap/yell status
 ## - Row 3 (Auto-hide feedback / yell / hint-executed / invalid-action banner)
 ## - Bottom-Left: Large 216×216 Move D-Pad with Next Block button
@@ -133,21 +133,17 @@ func _build_hud() -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hbox.add_child(spacer)
 
-	# Right cluster: 4 crisp oversized primary buttons
+	# Right cluster: 3 crisp oversized primary buttons
 	_hint_btn = _mk_btn("Hint 3", func(): GameState.request_blueprint_hint(), Color("#083344"), Color("#06b6d4"), Color("#a5f3fc"), 20)
-	_hint_btn.custom_minimum_size = Vector2(98, 60)
+	_hint_btn.custom_minimum_size = Vector2(104, 60)
 	hbox.add_child(_hint_btn)
 
 	_undo_btn = _mk_btn("Undo", func(): GameState.undo(), Color("#1e293b"), Color("#475569"), Color("#bae6fd"), 20)
-	_undo_btn.custom_minimum_size = Vector2(88, 60)
+	_undo_btn.custom_minimum_size = Vector2(96, 60)
 	hbox.add_child(_undo_btn)
 
-	var rst_b := _mk_btn("↺", func(): GameState.reset_level(), Color("#38bdf8"), Color("#7dd3fc"), Color("#090d16"), 28)
-	rst_b.custom_minimum_size = Vector2(62, 60)
-	hbox.add_child(rst_b)
-
 	_menu_btn = _mk_btn("☰", _open_tools_menu, Color("#1e293b"), Color("#64748b"), Color.WHITE, 26)
-	_menu_btn.custom_minimum_size = Vector2(62, 60)
+	_menu_btn.custom_minimum_size = Vector2(64, 60)
 	hbox.add_child(_menu_btn)
 
 	# Row 2: High-contrast telemetry strip directly below header (44px tall)
@@ -419,7 +415,6 @@ func _hide_home_screen() -> void:
 		_home_overlay.visible = false
 	_update_tutorial_card()
 	_update_banner()
-	SoundManager.enable_ambient_after_gesture()
 
 
 func _update_tutorial_card() -> void:
@@ -573,36 +568,28 @@ func _open_settings_modal() -> void:
 	var vb := _create_modal_card("Settings & Audio", Color("#10b981"), 600)
 	var sfx_on := bool(ProgressStore.audio_mix.get("crane_sfx_enabled", true))
 	var voice_on := bool(ProgressStore.audio_mix.get("voice_enabled", true))
-	var amb_on := bool(ProgressStore.audio_mix.get("ambient_enabled", false))
 	var hap_on := ProgressStore.haptics_enabled
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	var grid := HBoxContainer.new()
+	grid.add_theme_constant_override("separation", 10)
 	vb.add_child(grid)
 
 	var b_sfx := _mk_btn(
-		"Crane & UI SFX: %s" % ("ON" if sfx_on else "OFF"),
+		"SFX: %s" % ("ON" if sfx_on else "OFF"),
 		func(): ProgressStore.toggle_audio_channel("crane_sfx_enabled"); _open_settings_modal(),
 		Color("#064e3b") if sfx_on else Color("#1e293b"), Color("#10b981") if sfx_on else Color("#475569"), Color.WHITE, 20
 	)
 	var b_voice := _mk_btn(
-		"Balcony Voices: %s" % ("ON" if voice_on else "OFF"),
+		"Voices: %s" % ("ON" if voice_on else "OFF"),
 		func(): ProgressStore.toggle_audio_channel("voice_enabled"); _open_settings_modal(),
 		Color("#064e3b") if voice_on else Color("#1e293b"), Color("#10b981") if voice_on else Color("#475569"), Color.WHITE, 20
-	)
-	var b_amb := _mk_btn(
-		"City Ambience: %s" % ("ON" if amb_on else "OFF"),
-		func(): ProgressStore.toggle_audio_channel("ambient_enabled"); _open_settings_modal(),
-		Color("#064e3b") if amb_on else Color("#1e293b"), Color("#10b981") if amb_on else Color("#475569"), Color.WHITE, 20
 	)
 	var b_hap := _mk_btn(
 		"Haptics: %s" % ("ON" if hap_on else "OFF"),
 		func(): ProgressStore.toggle_haptics(); _open_settings_modal(),
 		Color("#064e3b") if hap_on else Color("#1e293b"), Color("#10b981") if hap_on else Color("#475569"), Color.WHITE, 20
 	)
-	for btn in [b_sfx, b_voice, b_amb, b_hap]:
+	for btn in [b_sfx, b_voice, b_hap]:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.custom_minimum_size = Vector2(0, 64)
 		grid.add_child(btn)

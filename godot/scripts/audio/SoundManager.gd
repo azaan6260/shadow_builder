@@ -14,9 +14,6 @@ var _last_yell_ms: int = 0
 var _pool: Array[AudioStreamPlayer] = []
 var _motor_player: AudioStreamPlayer
 var _motor_wav: AudioStreamWAV
-var _ambient_player: AudioStreamPlayer
-var _ambient_wav: AudioStreamWAV
-var _ambient_allowed: bool = false
 
 
 func _ready() -> void:
@@ -29,68 +26,6 @@ func _ready() -> void:
 	_motor_player.stream = _motor_wav
 	_motor_player.volume_db = -14.0
 	add_child(_motor_player)
-
-
-func enable_ambient_after_gesture() -> void:
-	_ambient_allowed = true
-	sync_ambient()
-
-
-func _ensure_ambient_player() -> void:
-	if _ambient_player != null:
-		return
-	_ambient_wav = _build_ambient_loop()
-	_ambient_player = AudioStreamPlayer.new()
-	_ambient_player.stream = _ambient_wav
-	_ambient_player.volume_db = -21.0
-	add_child(_ambient_player)
-
-
-func _build_ambient_loop() -> AudioStreamWAV:
-	# Gentle 4.0s sunlit city breeze + warm architectural lo-fi chord bed (seamless integer cycles)
-	var dur := 4.0
-	var n := int(SAMPLE_RATE * dur)
-	var s := PackedFloat32Array()
-	s.resize(n)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2026
-	var breeze_lp := 0.0
-	for i in range(n):
-		var t := float(i) / float(SAMPLE_RATE)
-		# Soft Fmaj9 drone (F3, A3, C4, E4, G4) — gentle & relaxing behind puzzles
-		var swell := 0.65 + 0.35 * sin(TAU * 0.25 * t)
-		var pad := (
-			sin(TAU * 174.5 * t) * 0.28
-			+ sin(TAU * 220.0 * t) * 0.20
-			+ sin(TAU * 261.5 * t) * 0.16
-			+ sin(TAU * 329.5 * t) * 0.11
-			+ sin(TAU * 392.0 * t) * 0.08
-		) * swell
-		# Airy rooftop breeze texture
-		breeze_lp = lerpf(breeze_lp, rng.randf() * 2.0 - 1.0, 0.025)
-		var breeze := breeze_lp * (0.55 + 0.45 * sin(TAU * 0.5 * t + 1.2)) * 0.32
-		# Fade 0.08s loop seam cleanly
-		var seam := 1.0
-		if i < 1600:
-			seam = float(i) / 1600.0
-		elif i > n - 1600:
-			seam = float(n - i) / 1600.0
-		s[i] = clampf((pad * 0.36 + breeze) * seam, -0.9, 0.9)
-	var wav := _make_wav(s)
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = n - 1
-	return wav
-
-
-func sync_ambient() -> void:
-	var want := _ambient_allowed and (not is_muted) and bool(ProgressStore.audio_mix.get("ambient_enabled", false))
-	if want:
-		_ensure_ambient_player()
-		if _ambient_player and not _ambient_player.playing:
-			_ambient_player.play()
-	elif _ambient_player and _ambient_player.playing:
-		_ambient_player.stop()
 
 
 var _motor_tween: Tween
@@ -174,7 +109,6 @@ func toggle_mute() -> bool:
 	is_muted = not is_muted
 	if is_muted:
 		stop_crane_motor()
-	sync_ambient()
 	return is_muted
 
 
