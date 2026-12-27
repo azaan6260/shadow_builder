@@ -751,10 +751,13 @@ func _open_settings_modal() -> void:
 	var vb := _create_modal_card("Settings & Audio", Color("#10b981"), 600)
 	var sfx_on := bool(ProgressStore.audio_mix.get("crane_sfx_enabled", true))
 	var voice_on := bool(ProgressStore.audio_mix.get("voice_enabled", true))
+	var amb_on := bool(ProgressStore.audio_mix.get("ambience_enabled", true))
 	var hap_on := ProgressStore.haptics_enabled
 
-	var grid := HBoxContainer.new()
-	grid.add_theme_constant_override("separation", 10)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 10)
 	vb.add_child(grid)
 
 	var b_sfx := _mk_btn(
@@ -767,14 +770,19 @@ func _open_settings_modal() -> void:
 		func(): ProgressStore.toggle_audio_channel("voice_enabled"); _open_settings_modal(),
 		Color("#064e3b") if voice_on else Color("#1e293b"), Color("#10b981") if voice_on else Color("#475569"), Color.WHITE, 20
 	)
+	var b_amb := _mk_btn(
+		"Ambience: %s" % ("ON" if amb_on else "OFF"),
+		func(): ProgressStore.toggle_audio_channel("ambience_enabled"); _open_settings_modal(),
+		Color("#064e3b") if amb_on else Color("#1e293b"), Color("#10b981") if amb_on else Color("#475569"), Color.WHITE, 20
+	)
 	var b_hap := _mk_btn(
 		"Haptics: %s" % ("ON" if hap_on else "OFF"),
 		func(): ProgressStore.toggle_haptics(); _open_settings_modal(),
 		Color("#064e3b") if hap_on else Color("#1e293b"), Color("#10b981") if hap_on else Color("#475569"), Color.WHITE, 20
 	)
-	for btn in [b_sfx, b_voice, b_hap]:
+	for btn in [b_sfx, b_voice, b_amb, b_hap]:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 64)
+		btn.custom_minimum_size = Vector2(0, 62)
 		grid.add_child(btn)
 
 	var spd_lbl := Label.new()

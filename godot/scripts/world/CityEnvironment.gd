@@ -662,9 +662,9 @@ func _process(delta: float) -> void:
 		var r: float = b["radius"]
 		var node: Node3D = b["node"]
 		node.position = Vector3(cos(ang) * r, b["height"] + sin(_time * 1.2 + b["phase"]) * 0.28, sin(ang) * r - 1.8)
-		# Forward vector faces tangent direction of circle (+Z local)
-		node.rotation.y = -ang + PI
-		node.rotation.z = -0.22 # Natural inward bank while circling
+		# Position moves along tangent (-sin(ang), 0, +cos(ang)); +Z beak aligns with yaw = -ang
+		node.rotation.y = -ang
+		node.rotation.z = 0.22 # Natural inward bank toward the orbit center
 		var glide_wave := sin(_time * 0.8 + b["phase"])
 		var flap := sin(_time * 8.2 + b["phase"]) * (0.48 if glide_wave > -0.2 else 0.12)
 		var wrist := sin(_time * 8.2 + b["phase"] - 0.7) * (0.36 if glide_wave > -0.2 else 0.06)

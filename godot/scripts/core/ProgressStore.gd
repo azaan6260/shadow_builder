@@ -33,6 +33,7 @@ var tutorial_completed: bool = false
 var audio_mix: Dictionary = {
 	"crane_sfx_enabled": true,
 	"voice_enabled": true,
+	"ambience_enabled": true,
 }
 var _last_haptic_ms: int = -1000
 
@@ -70,6 +71,7 @@ func load_all() -> void:
 		audio_mix = {
 			"crane_sfx_enabled": bool(amd.get("crane_sfx_enabled", true)),
 			"voice_enabled": bool(amd.get("voice_enabled", true)),
+			"ambience_enabled": bool(amd.get("ambience_enabled", true)),
 		}
 
 

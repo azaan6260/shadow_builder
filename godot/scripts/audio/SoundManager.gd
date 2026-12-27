@@ -14,10 +14,17 @@ var _last_yell_ms: int = 0
 var _pool: Array[AudioStreamPlayer] = []
 var _motor_player: AudioStreamPlayer
 var _motor_wav: AudioStreamWAV
+var _ambience_player: AudioStreamPlayer
+var _ambience_clips: Array[AudioStreamWAV] = []
+var _ambience_volumes: Array[float] = []
+var _ambience_timer: float = 1.6
+var _app_paused: bool = false
+var _ambience_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	is_muted = ProgressStore.is_muted
+	_ambience_rng.randomize()
 	for i in range(6):
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -27,6 +34,127 @@ func _ready() -> void:
 	_motor_player.stream = _motor_wav
 	_motor_player.volume_db = -14.0
 	add_child(_motor_player)
+
+	# Safe non-looping ambient soundscape (zero LOOP_FORWARD buffers — avoids the Galaxy M33 looping WAV crash!)
+	_ambience_player = AudioStreamPlayer.new()
+	add_child(_ambience_player)
+	_ambience_clips = [
+		_build_breeze_swell_oneshot(2.2, 101),
+		_build_breeze_swell_oneshot(1.8, 207),
+		_build_bird_chirp_a(),
+		_build_bird_chirp_b(),
+	]
+	_ambience_volumes = [-18.5, -20.0, -21.5, -22.5]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_app_paused = true
+		stop_crane_motor()
+		if _ambience_player and _ambience_player.playing:
+			_ambience_player.stop()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_app_paused = false
+		_ambience_timer = maxf(_ambience_timer, 1.8)
+
+
+func _ambience_on() -> bool:
+	return (not is_muted) and (not _app_paused) and bool(ProgressStore.audio_mix.get("ambience_enabled", true))
+
+
+func _process(delta: float) -> void:
+	if not _ambience_on():
+		if _ambience_player and _ambience_player.playing:
+			_ambience_player.stop()
+		return
+	if _ambience_player == null or _ambience_player.playing or _ambience_clips.is_empty():
+		return
+	_ambience_timer -= delta
+	if _ambience_timer <= 0.0:
+		# Favor gentle city breeze slightly over occasional distant songbirds
+		var roll := _ambience_rng.randf()
+		var idx := 0 if roll < 0.34 else (1 if roll < 0.62 else (2 if roll < 0.82 else 3))
+		_ambience_player.stream = _ambience_clips[idx]
+		_ambience_player.volume_db = _ambience_volumes[idx]
+		_ambience_player.pitch_scale = _ambience_rng.randf_range(0.92, 1.09)
+		_ambience_player.play()
+		_ambience_timer = _ambience_rng.randf_range(2.6, 5.4)
+
+
+func _build_breeze_swell_oneshot(duration_sec: float, seed_val: int) -> AudioStreamWAV:
+	# Soft filtered city breeze & faint street hush with exact-zero cosine fade-in/out (LOOP_DISABLED).
+	var n := int(float(SAMPLE_RATE) * duration_sec)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var lp1 := 0.0
+	var lp2 := 0.0
+	var hum_phase := 0.0
+	for i in range(n):
+		var u := float(i) / float(maxi(1, n - 1))
+		var env := pow(sin(u * PI), 1.45) # Smooth raised-sine swell: 0 at start & end
+		var white := rng.randf() * 2.0 - 1.0
+		lp1 = lerpf(lp1, white, 0.09)
+		lp2 = lerpf(lp2, lp1, 0.04)
+		var breeze := lp2 * 1.95
+		# Subtle distant warm city air floor
+		hum_phase += TAU * (62.0 + 3.0 * sin(u * PI * 2.0)) / float(SAMPLE_RATE)
+		var city_air := sin(hum_phase) * 0.045
+		s[i] = clampf((breeze + city_air) * env * 0.72, -0.9, 0.9)
+	var wav := _make_wav(s)
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return wav
+
+
+func _build_bird_chirp_a() -> AudioStreamWAV:
+	# Gentle distant two-note songbird call (LOOP_DISABLED).
+	var n := int(float(SAMPLE_RATE) * 0.56)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var phase := 0.0
+	var notes := [[0.04, 0.17, 2550.0, 3250.0], [0.26, 0.45, 2900.0, 2250.0]]
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var sample := 0.0
+		for nt in notes:
+			var t0: float = nt[0]
+			var t1: float = nt[1]
+			if t >= t0 and t <= t1:
+				var u := (t - t0) / maxf(0.001, t1 - t0)
+				var f := lerpf(float(nt[2]), float(nt[3]), u)
+				phase += TAU * f / float(SAMPLE_RATE)
+				var env := sin(u * PI)
+				sample += sin(phase) * env * 0.24
+		s[i] = clampf(sample, -0.9, 0.9)
+	var wav := _make_wav(s)
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return wav
+
+
+func _build_bird_chirp_b() -> AudioStreamWAV:
+	# Soft distant three-note morning trill (LOOP_DISABLED).
+	var n := int(float(SAMPLE_RATE) * 0.72)
+	var s := PackedFloat32Array()
+	s.resize(n)
+	var phase := 0.0
+	var notes := [[0.05, 0.17, 2150.0, 2680.0], [0.22, 0.34, 2400.0, 2950.0], [0.39, 0.62, 2750.0, 3380.0]]
+	for i in range(n):
+		var t := float(i) / float(SAMPLE_RATE)
+		var sample := 0.0
+		for nt in notes:
+			var t0: float = nt[0]
+			var t1: float = nt[1]
+			if t >= t0 and t <= t1:
+				var u := (t - t0) / maxf(0.001, t1 - t0)
+				var f := lerpf(float(nt[2]), float(nt[3]), u)
+				phase += TAU * f / float(SAMPLE_RATE)
+				var env := pow(sin(u * PI), 1.2)
+				sample += (sin(phase) + 0.18 * sin(phase * 2.0)) * env * 0.20
+		s[i] = clampf(sample, -0.9, 0.9)
+	var wav := _make_wav(s)
+	wav.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return wav
 
 
 var _motor_tween: Tween
@@ -112,6 +240,8 @@ func toggle_mute() -> bool:
 	ProgressStore.save_all()
 	if is_muted:
 		stop_crane_motor()
+		if _ambience_player and _ambience_player.playing:
+			_ambience_player.stop()
 	return is_muted
 
 
