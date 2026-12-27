@@ -84,6 +84,96 @@ static func get_grass_texture() -> ImageTexture:
 	return _tex_from_image(key, img)
 
 
+static func get_stucco_texture(base_col: Color, seed_val: int) -> ImageTexture:
+	var key := "stucco_v1_%s_%d" % [base_col.to_html(false), seed_val]
+	if _cache.has(key):
+		return _cache[key]
+	var s := 128
+	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+	for y in range(s):
+		var course := -0.028 if (y % 32 == 0) else (0.012 if (y % 32 == 1) else 0.0)
+		var row := y / 32
+		for x in range(s):
+			var fine := (_hash(x, y, seed_val) - 0.5) * 0.032
+			var macro := (_hash(x >> 3, y >> 3, seed_val + 17) - 0.5) * 0.028
+			var offset_x := (x + (row % 2) * 32) % 64
+			var seam := -0.022 if offset_x == 0 else 0.0
+			var block_var := (_hash((x + (row % 2) * 32) / 64, row, seed_val + 43) - 0.5) * 0.024
+			var d := fine + macro + course + seam + block_var
+			img.set_pixel(x, y, Color(
+				clampf(base_col.r + d, 0.0, 1.0),
+				clampf(base_col.g + d, 0.0, 1.0),
+				clampf(base_col.b + d, 0.0, 1.0),
+				1.0
+			))
+	return _tex_from_image(key, img)
+
+
+static func get_brick_texture(base_col: Color, mortar_col: Color, seed_val: int) -> ImageTexture:
+	var key := "brick_v1_%s_%s_%d" % [base_col.to_html(false), mortar_col.to_html(false), seed_val]
+	if _cache.has(key):
+		return _cache[key]
+	var s := 128
+	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+	var bh := 16
+	var bw := 32
+	for y in range(s):
+		var row := y / bh
+		var ly := y % bh
+		var x_shift := (row % 2) * (bw / 2)
+		for x in range(s):
+			var sx := x + x_shift
+			var col_i := sx / bw
+			var lx := sx % bw
+			if ly < 2 or lx < 2:
+				var mn := (_hash(x, y, seed_val + 5) - 0.5) * 0.025
+				img.set_pixel(x, y, Color(
+					clampf(mortar_col.r + mn, 0.0, 1.0),
+					clampf(mortar_col.g + mn, 0.0, 1.0),
+					clampf(mortar_col.b + mn, 0.0, 1.0),
+					1.0
+				))
+			else:
+				var brick_var := (_hash(col_i, row, seed_val + 29) - 0.5) * 0.075
+				var warm_shift := (_hash(col_i, row, seed_val + 61) - 0.5) * 0.025
+				var grain := (_hash(x, y, seed_val + 97) - 0.5) * 0.032
+				var bev := 0.022 if (ly == 2 or lx == 2) else (-0.018 if (ly == bh - 1) else 0.0)
+				img.set_pixel(x, y, Color(
+					clampf(base_col.r + brick_var + warm_shift + grain + bev, 0.0, 1.0),
+					clampf(base_col.g + brick_var * 0.85 + grain + bev, 0.0, 1.0),
+					clampf(base_col.b + brick_var * 0.7 - warm_shift + grain + bev, 0.0, 1.0),
+					1.0
+				))
+	return _tex_from_image(key, img)
+
+
+static func get_lobby_stone_texture(base_col: Color, seed_val: int) -> ImageTexture:
+	var key := "lobby_stone_v1_%s_%d" % [base_col.to_html(false), seed_val]
+	if _cache.has(key):
+		return _cache[key]
+	var s := 128
+	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+	for y in range(s):
+		var row := y / 24
+		var ly := y % 24
+		for x in range(s):
+			var sx := x + (row % 2) * 24
+			var lx := sx % 48
+			if ly < 2 or lx < 2:
+				img.set_pixel(x, y, base_col.darkened(0.22))
+			else:
+				var bv := (_hash(sx / 48, row, seed_val + 19) - 0.5) * 0.045
+				var g := (_hash(x, y, seed_val + 7) - 0.5) * 0.028
+				var bev := 0.024 if (ly == 2 or lx == 2) else 0.0
+				img.set_pixel(x, y, Color(
+					clampf(base_col.r + bv + g + bev, 0.0, 1.0),
+					clampf(base_col.g + bv + g + bev, 0.0, 1.0),
+					clampf(base_col.b + bv + g + bev, 0.0, 1.0),
+					1.0
+				))
+	return _tex_from_image(key, img)
+
+
 static func get_facade_texture(wall_col: Color, glass_col: Color, cols: int, rows: int, seed_val: int) -> ImageTexture:
 	var key := "facade_v2_%s_%s_%d_%d_%d" % [wall_col.to_html(false), glass_col.to_html(false), cols, rows, seed_val]
 	if _cache.has(key):

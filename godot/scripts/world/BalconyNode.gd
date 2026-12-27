@@ -243,6 +243,19 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 	slab.position = Vector3(0.0, -0.28, 0.0)
 	add_child(slab)
 
+	# Structural concrete support corbels anchoring the cantilevered slab to the facade wall
+	var corbel_mat := StandardMaterial3D.new()
+	corbel_mat.albedo_color = Color("#b8afa0")
+	corbel_mat.roughness = 0.84
+	for cx_s in [-1.0, 1.0]:
+		var corbel := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(0.055, 0.14, _slab_depth * 0.62)
+		corbel.mesh = cm
+		corbel.material_override = corbel_mat
+		corbel.position = Vector3(cx_s * (_slab_width * 0.34), -0.37, -_slab_depth * 0.14)
+		add_child(corbel)
+
 	# 4. Safety glass balustrade & metal posts (front + sides)
 	var rail_mat := StandardMaterial3D.new()
 	if is_angry:

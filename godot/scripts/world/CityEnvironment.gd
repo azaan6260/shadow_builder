@@ -307,47 +307,93 @@ func _build_building(bx: float, bz: float, w: float, h: float, d: float, wall_he
 	g.position = Vector3(bx, FLOOR_Y, bz)
 	add_child(g)
 
+	var use_brick := (seed_val % 3 == 1)
 	var facade := StandardMaterial3D.new()
-	facade.albedo_texture = ProceduralTextures.get_facade_texture(Color(wall_hex), Color(glass_hex), cols, rows, seed_val)
-	facade.roughness = 0.64
-	facade.metallic = 0.08
+	if use_brick:
+		facade.albedo_texture = ProceduralTextures.get_brick_texture(Color(wall_hex), Color("#d7cec0"), seed_val)
+	else:
+		facade.albedo_texture = ProceduralTextures.get_stucco_texture(Color(wall_hex), seed_val)
+	facade.roughness = 0.82
+	facade.metallic = 0.04
+	var wall_uv := 0.65 if use_brick else 0.48
 
 	var ground_mat := StandardMaterial3D.new()
-	ground_mat.albedo_texture = ProceduralTextures.get_ground_floor_texture(Color(wall_hex).darkened(0.08), Color(glass_hex), maxi(3, cols - 1), seed_val)
-	ground_mat.roughness = 0.58
-	ground_mat.metallic = 0.12
+	ground_mat.albedo_texture = ProceduralTextures.get_lobby_stone_texture(Color(wall_hex).darkened(0.12), seed_val + 7)
+	ground_mat.roughness = 0.84
 
-	var trim := _mat("#e6ded1", 0.80)
+	var frame_mat := _mat("#252c35", 0.42, 0.58)
+	var glass_sky := _mat(glass_hex, 0.08, 0.56)
+	var glass_warm := _mat("#5a4d3b", 0.14, 0.30, "#f3c778", 0.28)
+	var brass := _mat("#d4a44c", 0.28, 0.82)
+	var trim := _mat("#e6ded1", 0.78)
 	var roof_deck := _mat("#525d6b", 0.90, 0.05)
 	var steel := _mat("#3c4654", 0.44, 0.62)
 	var awning_mat := _mat(glass_hex, 0.38, 0.20)
 	var hvac_mat := _mat("#b6c0cb", 0.65, 0.28)
 
-	# Ground-floor dressed-stone lobby & storefronts + entrance canopy
-	_box(g, Vector3(w + 0.10, 1.08, d + 0.10), Vector3(0.0, 0.54, 0.0), ground_mat)
-	_box(g, Vector3(w + 0.20, 0.11, d + 0.20), Vector3(0.0, 1.09, 0.0), trim)
-	_box(g, Vector3(w * 0.44, 0.08, 0.48), Vector3(0.0, 0.98, d * 0.5 + 0.24), awning_mat, Vector3(0.14, 0.0, 0.0))
+	var batcher := MeshBatcher.new()
 
-	# Main architectural tower shaft + horizontal mid-belt course
+	# Ground-floor dressed-stone lobby plinth + REAL 3D recessed double glass doors & entrance canopy
+	batcher.add_box(Vector3(w + 0.10, 1.08, d + 0.10), Vector3(0.0, 0.54, 0.0), ground_mat, Vector3.ZERO, 0.75)
+	batcher.add_box(Vector3(w + 0.20, 0.11, d + 0.20), Vector3(0.0, 1.09, 0.0), trim)
+	var front_z := d * 0.5 + 0.05
+	var door_w := minf(1.05, w * 0.34)
+	batcher.add_box(Vector3(door_w + 0.14, 0.88, 0.06), Vector3(0.0, 0.44, front_z + 0.01), frame_mat)
+	batcher.add_box(Vector3(door_w, 0.80, 0.04), Vector3(0.0, 0.42, front_z + 0.025), glass_warm)
+	batcher.add_box(Vector3(0.04, 0.80, 0.06), Vector3(0.0, 0.42, front_z + 0.035), frame_mat)
+	for hx in [-0.07, 0.07]:
+		batcher.add_box(Vector3(0.025, 0.20, 0.05), Vector3(hx, 0.42, front_z + 0.055), brass)
+	batcher.add_box(Vector3(door_w + 0.52, 0.075, 0.46), Vector3(0.0, 0.96, front_z + 0.23), awning_mat, Vector3(0.14, 0.0, 0.0))
+
+	# Main architectural tower shaft + horizontal projecting floor cornice bands
 	var main_h := h * 0.78
-	_box(g, Vector3(w, main_h, d), Vector3(0.0, 1.08 + main_h * 0.5, 0.0), facade)
-	_box(g, Vector3(w + 0.12, 0.10, d + 0.12), Vector3(0.0, 1.08 + main_h * 0.5, 0.0), trim)
-	_box(g, Vector3(w + 0.20, 0.18, d + 0.20), Vector3(0.0, 1.08 + main_h, 0.0), trim)
+	batcher.add_box(Vector3(w, main_h, d), Vector3(0.0, 1.08 + main_h * 0.5, 0.0), facade, Vector3.ZERO, wall_uv)
+	var main_rows := maxi(3, int(round(float(rows) * 0.75)))
+	var row_h := main_h / float(main_rows)
+	var win_cols := clampi(cols, 2, 4)
+	var col_w := w / float(win_cols)
+	var ww := col_w * 0.54
+	var wh := row_h * 0.56
+	for ri in range(main_rows):
+		var ry_c := 1.08 + (float(ri) + 0.52) * row_h
+		if ri > 0:
+			batcher.add_box(Vector3(w + 0.14, 0.075, d + 0.14), Vector3(0.0, 1.08 + float(ri) * row_h, 0.0), trim)
+		for ci in range(win_cols):
+			var wx := -w * 0.5 + (float(ci) + 0.5) * col_w
+			var is_warm := ((ci * 17 + ri * 31 + seed_val) % 10) >= 7
+			var gm := glass_warm if is_warm else glass_sky
+			# Front (+Z) 3D framed window with projecting stone sill
+			batcher.add_box(Vector3(ww + 0.06, wh + 0.06, 0.055), Vector3(wx, ry_c, d * 0.5 + 0.012), frame_mat)
+			batcher.add_box(Vector3(ww, wh, 0.024), Vector3(wx, ry_c, d * 0.5 + 0.032), gm)
+			batcher.add_box(Vector3(0.028, wh, 0.04), Vector3(wx, ry_c, d * 0.5 + 0.042), frame_mat)
+			batcher.add_box(Vector3(ww + 0.12, 0.05, 0.10), Vector3(wx, ry_c - wh * 0.5 - 0.025, d * 0.5 + 0.048), trim)
+			# Side wall 3D ribbon windows (visible from flank angles)
+			if ci == 0 and ri < main_rows:
+				for sx in [-1.0, 1.0]:
+					batcher.add_box(Vector3(0.05, wh + 0.04, d * 0.34), Vector3(sx * (w * 0.5 + 0.012), ry_c, -d * 0.18), frame_mat)
+					batcher.add_box(Vector3(0.024, wh - 0.02, d * 0.28), Vector3(sx * (w * 0.5 + 0.032), ry_c, -d * 0.18), gm)
+					batcher.add_box(Vector3(0.05, wh + 0.04, d * 0.34), Vector3(sx * (w * 0.5 + 0.012), ry_c, d * 0.20), frame_mat)
+					batcher.add_box(Vector3(0.024, wh - 0.02, d * 0.28), Vector3(sx * (w * 0.5 + 0.032), ry_c, d * 0.20), gm)
 
-	# Stepped penthouse setback tier + recessed roof deck coping
+	batcher.add_box(Vector3(w + 0.20, 0.18, d + 0.20), Vector3(0.0, 1.08 + main_h, 0.0), trim)
+
+	# Stepped penthouse setback tier + 3D clerestory window band + recessed roof deck coping
 	var top_w := w * 0.76
 	var top_d := d * 0.76
 	var top_h := h * 0.22
 	var top_base := 1.08 + main_h
-	_box(g, Vector3(top_w, top_h, top_d), Vector3(0.0, top_base + top_h * 0.5, 0.0), facade)
-	_box(g, Vector3(top_w + 0.16, 0.16, top_d + 0.16), Vector3(0.0, top_base + top_h + 0.05, 0.0), trim)
-	_box(g, Vector3(top_w - 0.14, 0.08, top_d - 0.14), Vector3(0.0, top_base + top_h + 0.11, 0.0), roof_deck)
+	batcher.add_box(Vector3(top_w, top_h, top_d), Vector3(0.0, top_base + top_h * 0.5, 0.0), facade, Vector3.ZERO, wall_uv)
+	batcher.add_box(Vector3(top_w * 0.74, top_h * 0.42, top_d + 0.06), Vector3(0.0, top_base + top_h * 0.54, 0.0), frame_mat)
+	batcher.add_box(Vector3(top_w * 0.68, top_h * 0.34, top_d + 0.08), Vector3(0.0, top_base + top_h * 0.54, 0.0), glass_sky)
+	batcher.add_box(Vector3(top_w + 0.16, 0.16, top_d + 0.16), Vector3(0.0, top_base + top_h + 0.05, 0.0), trim)
+	batcher.add_box(Vector3(top_w - 0.14, 0.08, top_d - 0.14), Vector3(0.0, top_base + top_h + 0.11, 0.0), roof_deck)
 
 	# Rooftop elevator penthouse, AC condensers, water tower / antenna
 	var ry := top_base + top_h + 0.14
-	_box(g, Vector3(top_w * 0.38, 0.52, top_d * 0.38), Vector3(-top_w * 0.18, ry + 0.26, -0.08), trim)
-	_box(g, Vector3(top_w * 0.41, 0.08, top_d * 0.41), Vector3(-top_w * 0.18, ry + 0.54, -0.08), roof_deck)
-	_box(g, Vector3(0.42, 0.26, 0.30), Vector3(top_w * 0.18, ry + 0.13, top_d * 0.18), hvac_mat)
+	batcher.add_box(Vector3(top_w * 0.38, 0.52, top_d * 0.38), Vector3(-top_w * 0.18, ry + 0.26, -0.08), trim)
+	batcher.add_box(Vector3(top_w * 0.41, 0.08, top_d * 0.41), Vector3(-top_w * 0.18, ry + 0.54, -0.08), roof_deck)
+	batcher.add_box(Vector3(0.42, 0.26, 0.30), Vector3(top_w * 0.18, ry + 0.13, top_d * 0.18), hvac_mat)
+	batcher.build_into(g, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	if seed_val % 2 == 0:
 		_cyl(g, 0.32, 0.32, 0.48, 12, Vector3(top_w * 0.22, ry + 0.46, -0.06), _mat("#8f5b3c", 0.84))
 		_cyl(g, 0.02, 0.36, 0.26, 12, Vector3(top_w * 0.22, ry + 0.82, -0.06), steel)

@@ -339,6 +339,425 @@ func _add_stage_box(size: Vector3, pos: Vector3, mat: Material, rot := Vector3.Z
 	_static_stage_root.add_child(mi)
 
 
+func _facade_hash(a: int, b: int, seed_val: int) -> float:
+	var n := (a * 374761393 + b * 668265263 + seed_val * 1442695041) & 0x7fffffff
+	n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff
+	return float(n & 0xFFFF) / 65535.0
+
+
+func _has_balcony_near(bay_x: float, floor_idx: int, spacing: float) -> bool:
+	if floor_idx > 2:
+		return false
+	for wc in GameState.window_coordinates:
+		if wc.y == floor_idx:
+			var off := PuzzleRules.get_balcony_offset(wc.x, wc.y)
+			var bx := (float(wc.x) + off.x) * spacing
+			if absf(bx - bay_x) < 0.34:
+				return true
+	return false
+
+
+## Builds a REAL 3D recessed window inside a masonry opening (zero flat painted poster textures!).
+## Local +Z faces outward from the facade; rotate node around Y for side walls.
+func _add_recessed_window_3d(
+	batcher: MeshBatcher,
+	local_pos: Vector3,
+	win_w: float,
+	win_h: float,
+	recess_depth: float,
+	mats: Dictionary,
+	seed_a: int,
+	seed_b: int,
+	seed_val: int,
+	allow_ac: bool = true,
+	rot_y: float = 0.0,
+	add_outer_casing: bool = false
+) -> void:
+	var r_val := _facade_hash(seed_a, seed_b, seed_val)
+	var glass_mat: Material = mats["glass_warm"] if r_val > 0.74 else mats["glass_sky"]
+	var frame_mat: Material = mats["frame"]
+	var sill_mat: Material = mats["trim"]
+	var recess_mat: Material = mats["recess_dark"]
+	var rot_v := Vector3(0.0, rot_y, 0.0)
+	var rb := Basis.from_euler(rot_v) if rot_y != 0.0 else Basis.IDENTITY
+
+	var mi_add := func(sz: Vector3, p: Vector3, m: Material):
+		batcher.add_box(sz, local_pos + rb * p, m, rot_v)
+
+	# Local Z=0 is the OUTER masonry wall face; glass sits recessed at Z = -recess_depth (for open-cavity front walls)
+	# or at Z = +0.012 with protruding stone jambs (for solid side walls).
+	var glass_z := 0.014 if add_outer_casing else (-recess_depth + 0.014)
+	var outer_z := (recess_depth * 0.85) if add_outer_casing else 0.0
+
+	# Deep recessed glass pane
+	mi_add.call(Vector3(win_w - 0.02, win_h - 0.02, 0.018), Vector3(0.0, 0.0, glass_z), glass_mat)
+
+	# Optional recessed interior linen curtains or half-lowered blind behind glass
+	if r_val < 0.28:
+		for sx in [-1.0, 1.0]:
+			mi_add.call(Vector3(win_w * 0.19, win_h - 0.06, 0.014), Vector3(sx * (win_w * 0.36), 0.0, glass_z + 0.012), mats["curtain"])
+	elif r_val >= 0.28 and r_val < 0.44:
+		mi_add.call(Vector3(win_w - 0.05, win_h * 0.36, 0.014), Vector3(0.0, win_h * 0.28, glass_z + 0.012), mats["blind"])
+
+	# Dark inner reveal jambs lining the cavity depth (unmistakable real 3D pocket shadows)
+	var reveal_z := (glass_z + outer_z) * 0.5
+	var reveal_d := maxf(0.04, absf(outer_z - glass_z))
+	mi_add.call(Vector3(win_w, 0.024, reveal_d), Vector3(0.0, win_h * 0.5 - 0.012, reveal_z), recess_mat)
+	mi_add.call(Vector3(win_w, 0.020, reveal_d), Vector3(0.0, -win_h * 0.5 + 0.010, reveal_z), recess_mat)
+	mi_add.call(Vector3(0.022, win_h, reveal_d), Vector3(-win_w * 0.5 + 0.011, 0.0, reveal_z), recess_mat)
+	mi_add.call(Vector3(0.022, win_h, reveal_d), Vector3(win_w * 0.5 - 0.011, 0.0, reveal_z), recess_mat)
+
+	# Outer protruding trim jambs on solid side walls so side windows also have real 3D recessed pockets
+	if add_outer_casing:
+		mi_add.call(Vector3(0.048, win_h + 0.06, reveal_d + 0.01), Vector3(-win_w * 0.5 - 0.022, 0.0, reveal_z), sill_mat)
+		mi_add.call(Vector3(0.048, win_h + 0.06, reveal_d + 0.01), Vector3(win_w * 0.5 + 0.022, 0.0, reveal_z), sill_mat)
+
+	# Projecting 3D anodized charcoal window frame + center mullion + upper transom
+	var fz := glass_z + 0.032
+	mi_add.call(Vector3(win_w, 0.026, 0.030), Vector3(0.0, win_h * 0.5 - 0.013, fz), frame_mat)
+	mi_add.call(Vector3(win_w, 0.026, 0.030), Vector3(0.0, -win_h * 0.5 + 0.013, fz), frame_mat)
+	mi_add.call(Vector3(0.024, win_h, 0.030), Vector3(-win_w * 0.5 + 0.012, 0.0, fz), frame_mat)
+	mi_add.call(Vector3(0.024, win_h, 0.030), Vector3(win_w * 0.5 - 0.012, 0.0, fz), frame_mat)
+	mi_add.call(Vector3(0.020, win_h - 0.04, 0.028), Vector3(0.0, 0.0, fz + 0.004), frame_mat)
+	mi_add.call(Vector3(win_w - 0.04, 0.020, 0.028), Vector3(0.0, win_h * 0.16, fz + 0.004), frame_mat)
+
+	# Projecting 3D stone lintel header & window sill (real physical overhang!)
+	mi_add.call(Vector3(win_w + 0.11, 0.052, 0.078), Vector3(0.0, win_h * 0.5 + 0.026, outer_z + 0.024), sill_mat)
+	mi_add.call(Vector3(win_w + 0.13, 0.042, 0.104), Vector3(0.0, -win_h * 0.5 - 0.021, outer_z + 0.038), sill_mat)
+
+	# Occasional real 3D exterior AC condenser unit with recessed dark fan grille
+	if allow_ac and _facade_hash(seed_a, seed_b, seed_val + 91) > 0.80:
+		var ac_y := -win_h * 0.5 - 0.16
+		mi_add.call(Vector3(0.24, 0.16, 0.14), Vector3(win_w * 0.18, ac_y, outer_z + 0.068), mats["hvac"])
+		mi_add.call(Vector3(0.11, 0.11, 0.02), Vector3(win_w * 0.13, ac_y, outer_z + 0.136), mats["recess_dark"])
+
+
+## Builds a REAL 3D double glass lobby entrance door protruding with stone portico alcove & canopy.
+func _add_lobby_door_3d(
+	batcher: MeshBatcher,
+	local_pos: Vector3,
+	rot_y: float,
+	door_w: float,
+	door_h: float,
+	mats: Dictionary,
+	awning_mat: Material
+) -> void:
+	var rot_v := Vector3(0.0, rot_y, 0.0)
+	var rb := Basis.from_euler(rot_v) if rot_y != 0.0 else Basis.IDENTITY
+	var mi_add := func(sz: Vector3, p: Vector3, m: Material, r := Vector3.ZERO):
+		var combined_r := rot_v + r
+		batcher.add_box(sz, local_pos + rb * p, m, combined_r)
+
+	# Deep stone portico jambs & header extending outward around the glass entrance doors (never clipped in core!)
+	mi_add.call(Vector3(0.09, door_h + 0.10, 0.19), Vector3(-door_w * 0.5 - 0.045, door_h * 0.5, 0.095), mats["trim"])
+	mi_add.call(Vector3(0.09, door_h + 0.10, 0.19), Vector3(door_w * 0.5 + 0.045, door_h * 0.5, 0.095), mats["trim"])
+	mi_add.call(Vector3(door_w + 0.26, 0.11, 0.22), Vector3(0.0, door_h + 0.09, 0.11), mats["trim"])
+
+	# Recessed warm glowing glass double doors seated against the exterior stone wall
+	mi_add.call(Vector3(door_w, door_h, 0.025), Vector3(0.0, door_h * 0.5, 0.022), mats["glass_warm"])
+	# Door frame stiles & center astragal
+	mi_add.call(Vector3(0.036, door_h, 0.055), Vector3(0.0, door_h * 0.5, 0.048), mats["frame"])
+	mi_add.call(Vector3(door_w, 0.038, 0.055), Vector3(0.0, door_h * 0.78, 0.048), mats["frame"])
+	mi_add.call(Vector3(door_w, 0.048, 0.055), Vector3(0.0, 0.024, 0.048), mats["frame"])
+	# Brass vertical pull handles
+	for sx in [-1.0, 1.0]:
+		mi_add.call(Vector3(0.020, 0.18, 0.044), Vector3(sx * 0.055, door_h * 0.42, 0.078), mats["brass"])
+
+	# Projecting angled entrance canopy + stone entry step threshold
+	mi_add.call(Vector3(door_w + 0.30, 0.065, 0.44), Vector3(0.0, door_h + 0.04, 0.28), awning_mat, Vector3(0.14, 0.0, 0.0))
+	mi_add.call(Vector3(door_w + 0.26, 0.07, 0.30), Vector3(0.0, 0.035, 0.15), mats["trim"])
+
+
+func _build_hero_towers_3d(spacing: float, floor_y: float) -> void:
+	var tower_specs := [
+		{
+			"x": -2.06 * spacing, "w": 3.16 * spacing, "h": 7.96, "cols": 3, "side": -1,
+			"wall": Color("#dfd4c4"), "is_brick": false, "trim": Color("#efe8dc"),
+			"awning": Color("#2a5473"), "seed": 101
+		},
+		{
+			"x": 1.64 * spacing, "w": 4.18 * spacing, "h": 7.96, "cols": 4, "side": 1,
+			"wall": Color("#b86b52"), "is_brick": true, "trim": Color("#ebe3d5"),
+			"awning": Color("#3b4a5e"), "seed": 203
+		},
+	]
+
+	var shared_frame := StandardMaterial3D.new()
+	shared_frame.albedo_color = Color("#242b34")
+	shared_frame.roughness = 0.40
+	shared_frame.metallic = 0.62
+
+	var shared_recess := StandardMaterial3D.new()
+	shared_recess.albedo_color = Color("#1e242c")
+	shared_recess.roughness = 0.88
+
+	var shared_glass_sky := StandardMaterial3D.new()
+	shared_glass_sky.albedo_color = Color("#2c5878")
+	shared_glass_sky.roughness = 0.08
+	shared_glass_sky.metallic = 0.58
+
+	var shared_glass_warm := StandardMaterial3D.new()
+	shared_glass_warm.albedo_color = Color("#4a4236")
+	shared_glass_warm.emission_enabled = true
+	shared_glass_warm.emission = Color("#f4c472")
+	shared_glass_warm.emission_energy_multiplier = 0.34
+	shared_glass_warm.roughness = 0.14
+	shared_glass_warm.metallic = 0.35
+
+	var shared_curtain := StandardMaterial3D.new()
+	shared_curtain.albedo_color = Color("#e8e1d5")
+	shared_curtain.roughness = 0.92
+
+	var shared_blind := StandardMaterial3D.new()
+	shared_blind.albedo_color = Color("#cdc6b8")
+	shared_blind.roughness = 0.86
+
+	var shared_brass := StandardMaterial3D.new()
+	shared_brass.albedo_color = Color("#d4a44c")
+	shared_brass.roughness = 0.28
+	shared_brass.metallic = 0.85
+
+	var roof_deck_mat := StandardMaterial3D.new()
+	roof_deck_mat.albedo_color = Color("#4c5765")
+	roof_deck_mat.roughness = 0.92
+
+	var hvac_mat := StandardMaterial3D.new()
+	hvac_mat.albedo_color = Color("#b3bec9")
+	hvac_mat.roughness = 0.58
+	hvac_mat.metallic = 0.32
+
+	var tank_wood := StandardMaterial3D.new()
+	tank_wood.albedo_color = Color("#8f5b3c")
+	tank_wood.roughness = 0.84
+
+	var steel_mat := StandardMaterial3D.new()
+	steel_mat.albedo_color = Color("#3b4654")
+	steel_mat.roughness = 0.42
+	steel_mat.metallic = 0.68
+
+	var floor_step := PuzzleRules.BUILDING_FLOOR_BLOCK_RATIO * spacing # 1.12 — matches BalconyNode exact floors!
+	var recess_depth := 0.12
+	var front_floors := 7 # wy = 0..6 (y=0.12 to y=7.96)
+
+	for td in tower_specs:
+		var tw_w := float(td["w"])
+		var tw_h := float(td["h"])
+		var tw_x := float(td["x"])
+		var tw_d := 1.72
+		var tw_z := WALL_Z - tw_d * 0.5
+		var cols := int(td["cols"])
+		var seed_val := int(td["seed"])
+		var is_brick := bool(td["is_brick"])
+
+		var wall_mat := StandardMaterial3D.new()
+		if is_brick:
+			wall_mat.albedo_texture = ProceduralTextures.get_brick_texture(td["wall"], Color("#d8d0c4"), seed_val)
+			wall_mat.roughness = 0.84
+		else:
+			wall_mat.albedo_texture = ProceduralTextures.get_stucco_texture(td["wall"], seed_val)
+			wall_mat.roughness = 0.80
+		var wall_uv_scale := 0.85 if is_brick else 0.65
+
+		var plinth_mat := StandardMaterial3D.new()
+		plinth_mat.albedo_texture = ProceduralTextures.get_lobby_stone_texture(Color("#c4baa9") if not is_brick else Color("#9e8f82"), seed_val + 11)
+		plinth_mat.roughness = 0.84
+
+		var trim_mat := StandardMaterial3D.new()
+		trim_mat.albedo_color = td["trim"]
+		trim_mat.roughness = 0.76
+
+		var awning_mat := StandardMaterial3D.new()
+		awning_mat.albedo_color = td["awning"]
+		awning_mat.roughness = 0.42
+		awning_mat.metallic = 0.20
+
+		var mats := {
+			"frame": shared_frame,
+			"recess_dark": shared_recess,
+			"glass_sky": shared_glass_sky,
+			"glass_warm": shared_glass_warm,
+			"curtain": shared_curtain,
+			"blind": shared_blind,
+			"trim": trim_mat,
+			"hvac": hvac_mat,
+			"brass": shared_brass,
+		}
+
+		var troot := Node3D.new()
+		troot.position = Vector3(tw_x, floor_y, WALL_Z)
+		_static_stage_root.add_child(troot)
+		var batcher := MeshBatcher.new()
+
+		# Solid structural masonry core recessed back by `recess_depth` so front window cavities are GENUINELY OPEN 3D pockets!
+		var core_d := tw_d - recess_depth
+		batcher.add_box(Vector3(tw_w, tw_h, core_d), Vector3(0.0, tw_h * 0.5, -recess_depth - core_d * 0.5), wall_mat, Vector3.ZERO, wall_uv_scale)
+
+		# Dressed-stone ground plinth base wrapping lower 0.22 m cleanly under wy=0 balcony slabs
+		batcher.add_box(Vector3(tw_w + 0.10, 0.22, tw_d + 0.08), Vector3(0.0, 0.11, -tw_d * 0.5), plinth_mat, Vector3.ZERO, 0.95)
+
+		# Vertical corner pilasters framing the facade relief
+		for px_s in [-1.0, 1.0]:
+			batcher.add_box(Vector3(0.12, tw_h, 0.15), Vector3(px_s * (tw_w * 0.5 - 0.04), tw_h * 0.5, 0.005), trim_mat)
+
+		# Projecting 3D concrete floor cornice belt ledges aligned EXACTLY with BalconyNode floor levels!
+		var base_ledge_y := 0.12
+		for fi in range(1, front_floors + 1):
+			var ly := base_ledge_y + float(fi) * floor_step
+			if ly <= tw_h + 0.05:
+				batcher.add_box(Vector3(tw_w + 0.14, 0.075, tw_d + 0.14), Vector3(0.0, ly, -tw_d * 0.5), trim_mat)
+
+		# Real 3D thick masonry front facade grid (spandrel bands + vertical column piers)
+		# projecting forward from z = -recess_depth to z = 0.0 around every window cavity!
+		var bay_w := (tw_w - 0.18) / float(cols)
+		var win_w := minf(0.36, bay_w * 0.60)
+		var win_h := 0.54
+		var add_pier := func(sz: Vector3, lp: Vector3):
+			batcher.add_box(sz, lp, wall_mat, Vector3.ZERO, wall_uv_scale)
+
+		var face_z := -recess_depth * 0.5
+		# Outer left/right & intermediate vertical masonry piers spanning full tower height
+		var edge_w := 0.09 + (bay_w - win_w) * 0.5
+		add_pier.call(Vector3(edge_w, tw_h, recess_depth), Vector3(-tw_w * 0.5 + edge_w * 0.5, tw_h * 0.5, face_z))
+		add_pier.call(Vector3(edge_w, tw_h, recess_depth), Vector3(tw_w * 0.5 - edge_w * 0.5, tw_h * 0.5, face_z))
+		var inner_pier_w := maxf(0.06, bay_w - win_w)
+		for ci in range(1, cols):
+			var px := -tw_w * 0.5 + 0.09 + float(ci) * bay_w
+			add_pier.call(Vector3(inner_pier_w, tw_h, recess_depth), Vector3(px, tw_h * 0.5, face_z))
+
+		for fi in range(front_floors):
+			var wy_center := base_ledge_y + (float(fi) + 0.52) * floor_step
+			var f_bot := base_ledge_y + float(fi) * floor_step
+			var f_top := minf(tw_h, base_ledge_y + float(fi + 1) * floor_step)
+			if wy_center + win_h * 0.5 > tw_h - 0.12:
+				add_pier.call(Vector3(tw_w, f_top - f_bot, recess_depth), Vector3(0.0, (f_bot + f_top) * 0.5, face_z))
+				continue
+			# Solid horizontal spandrel wall below and above every window row
+			var win_bot := wy_center - win_h * 0.5
+			var win_top := wy_center + win_h * 0.5
+			if win_bot > f_bot:
+				add_pier.call(Vector3(tw_w, win_bot - f_bot, recess_depth), Vector3(0.0, (f_bot + win_bot) * 0.5, face_z))
+			if f_top > win_top:
+				add_pier.call(Vector3(tw_w, f_top - win_top, recess_depth), Vector3(0.0, (win_top + f_top) * 0.5, face_z))
+
+			for ci in range(cols):
+				var local_x := -tw_w * 0.5 + 0.09 + (float(ci) + 0.5) * bay_w
+				var world_bx := tw_x + local_x
+				if _has_balcony_near(world_bx, fi, spacing):
+					# Seal active BalconyNode cavity flush so the balcony patio door sits cleanly on masonry
+					add_pier.call(Vector3(win_w + 0.02, win_h + 0.02, recess_depth), Vector3(local_x, wy_center, face_z))
+					continue
+				_add_recessed_window_3d(
+					batcher,
+					Vector3(local_x, wy_center, 0.0),
+					win_w,
+					win_h,
+					recess_depth,
+					mats,
+					ci,
+					fi,
+					seed_val,
+					fi >= 2,
+					0.0,
+					false
+				)
+
+		# Real 3D outer side wall windows + ground-floor recessed lobby entrance door!
+		var outer_side := float(td["side"])
+		var side_x := outer_side * (tw_w * 0.5)
+		var side_rot_y := -PI * 0.5 if outer_side < 0.0 else PI * 0.5
+		_add_lobby_door_3d(batcher, Vector3(side_x, 0.0, -tw_d * 0.5), side_rot_y, 0.54, 0.86, mats, awning_mat)
+		for fi in range(1, front_floors):
+			var wy_center := base_ledge_y + (float(fi) + 0.52) * floor_step
+			if wy_center + win_h * 0.5 > tw_h - 0.12:
+				continue
+			for sz_i in [0, 1]:
+				var local_z := -tw_d * (0.28 + float(sz_i) * 0.44)
+				_add_recessed_window_3d(
+					batcher,
+					Vector3(side_x, wy_center, local_z),
+					0.32,
+					0.50,
+					0.09,
+					mats,
+					sz_i + 11,
+					fi,
+					seed_val + 33,
+					false,
+					side_rot_y,
+					true
+				)
+
+		# Flush all batched tower geometry into ~10 draw calls total!
+		batcher.build_into(troot, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+
+		# True 3D perimeter parapet walls surrounding a genuinely recessed tar roof deck
+		var parapet_h := 0.28
+		var parapet_t := 0.14
+		var roof_y := floor_y + tw_h
+		_add_stage_box(Vector3(tw_w + 0.18, parapet_h, parapet_t), Vector3(tw_x, roof_y + parapet_h * 0.5, WALL_Z - 0.02), trim_mat)
+		_add_stage_box(Vector3(tw_w + 0.18, parapet_h, parapet_t), Vector3(tw_x, roof_y + parapet_h * 0.5, WALL_Z - tw_d + 0.05), trim_mat)
+		_add_stage_box(Vector3(parapet_t, parapet_h, tw_d + 0.10), Vector3(tw_x - tw_w * 0.5 + 0.02, roof_y + parapet_h * 0.5, tw_z), trim_mat)
+		_add_stage_box(Vector3(parapet_t, parapet_h, tw_d + 0.10), Vector3(tw_x + tw_w * 0.5 - 0.02, roof_y + parapet_h * 0.5, tw_z), trim_mat)
+		_add_stage_box(Vector3(tw_w - 0.14, 0.06, tw_d - 0.14), Vector3(tw_x, roof_y + 0.03, tw_z), roof_deck_mat)
+
+		# Rooftop elevator penthouse with real recessed steel roof-access door & louver vent
+		var ph_x := tw_x - tw_w * 0.18
+		var ph_z := tw_z - 0.06
+		_add_stage_box(Vector3(tw_w * 0.34, 0.64, 0.78), Vector3(ph_x, roof_y + 0.32, ph_z), trim_mat)
+		_add_stage_box(Vector3(tw_w * 0.38, 0.08, 0.84), Vector3(ph_x, roof_y + 0.66, ph_z), roof_deck_mat)
+		_add_stage_box(Vector3(0.22, 0.42, 0.04), Vector3(ph_x, roof_y + 0.24, ph_z + 0.39), steel_mat)
+		# HVAC condenser units with dark fan grille openings
+		_add_stage_box(Vector3(0.46, 0.26, 0.34), Vector3(tw_x + tw_w * 0.18, roof_y + 0.18, tw_z + 0.22), hvac_mat)
+		_add_stage_box(Vector3(0.16, 0.16, 0.03), Vector3(tw_x + tw_w * 0.12, roof_y + 0.18, tw_z + 0.39), shared_recess)
+
+		if seed_val == 101:
+			# West cedar water tank on steel legs with dark iron hoops
+			var tk := MeshInstance3D.new()
+			var tkm := CylinderMesh.new()
+			tkm.top_radius = 0.28
+			tkm.bottom_radius = 0.28
+			tkm.height = 0.44
+			tkm.radial_segments = 12
+			tk.mesh = tkm
+			tk.material_override = tank_wood
+			tk.position = Vector3(tw_x + tw_w * 0.22, roof_y + 0.46, tw_z - 0.24)
+			tk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_static_stage_root.add_child(tk)
+			for hy in [0.34, 0.56]:
+				var hoop := MeshInstance3D.new()
+				var hm := CylinderMesh.new()
+				hm.top_radius = 0.288
+				hm.bottom_radius = 0.288
+				hm.height = 0.03
+				hm.radial_segments = 12
+				hoop.mesh = hm
+				hoop.material_override = steel_mat
+				hoop.position = Vector3(tw_x + tw_w * 0.22, roof_y + hy, tw_z - 0.24)
+				hoop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_static_stage_root.add_child(hoop)
+			var cap := MeshInstance3D.new()
+			var cpm := CylinderMesh.new()
+			cpm.top_radius = 0.02
+			cpm.bottom_radius = 0.31
+			cpm.height = 0.20
+			cpm.radial_segments = 12
+			cap.mesh = cpm
+			cap.material_override = steel_mat
+			cap.position = Vector3(tw_x + tw_w * 0.22, roof_y + 0.78, tw_z - 0.24)
+			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_static_stage_root.add_child(cap)
+		else:
+			# East rooftop timber pergola
+			for lx in [-0.42, 0.42]:
+				for lz in [-0.24, 0.24]:
+					_add_stage_box(Vector3(0.055, 0.48, 0.055), Vector3(tw_x + tw_w * 0.22 + lx, roof_y + 0.24, tw_z - 0.22 + lz), tank_wood)
+			for slat_i in range(-2, 3):
+				_add_stage_box(Vector3(0.96, 0.04, 0.07), Vector3(tw_x + tw_w * 0.22, roof_y + 0.50, tw_z - 0.22 + float(slat_i) * 0.12), tank_wood)
+
+	# Vertical steel expansion drainpipe between the two towers
+	_add_stage_box(Vector3(0.055, 7.96, 0.055), Vector3(-0.26, floor_y + 3.98, WALL_Z + 0.03), steel_mat)
+
+
 func _rebuild_stage() -> void:
 	_clear_children(_static_stage_root)
 	var spacing := PuzzleRules.BLOCK_SPACING
@@ -357,111 +776,8 @@ func _rebuild_stage() -> void:
 	ground.position = Vector3(0.0, floor_y - 0.08, 0.0)
 	_static_stage_root.add_child(ground)
 
-	# West & East Hero Residential Apartment Towers behind balconies
-	var tower_specs := [
-		{"x": -2.02 * spacing, "w": 3.24 * spacing, "h": 7.8, "wall": Color("#dfd4c4"), "glass": Color("#3f6f92"), "trim": Color("#eee6d8"), "awning": Color("#2a5473"), "seed": 101},
-		{"x": 1.62 * spacing, "w": 4.24 * spacing, "h": 8.4, "wall": Color("#cca48d"), "glass": Color("#366482"), "trim": Color("#e8dfd1"), "awning": Color("#6e4033"), "seed": 203},
-	]
-	var roof_deck_mat := StandardMaterial3D.new()
-	roof_deck_mat.albedo_color = Color("#54606e")
-	roof_deck_mat.roughness = 0.90
-	var hvac_mat := StandardMaterial3D.new()
-	hvac_mat.albedo_color = Color("#b3bec9")
-	hvac_mat.roughness = 0.62
-	hvac_mat.metallic = 0.30
-	var tank_wood := StandardMaterial3D.new()
-	tank_wood.albedo_color = Color("#8f5b3c")
-	tank_wood.roughness = 0.85
-	var steel_mat := StandardMaterial3D.new()
-	steel_mat.albedo_color = Color("#3b4654")
-	steel_mat.roughness = 0.42
-	steel_mat.metallic = 0.65
-
-	for td in tower_specs:
-		var tw_w := float(td["w"])
-		var tw_h := float(td["h"])
-		var tw_x := float(td["x"])
-		var tw_d := 1.72
-		var tw_z := WALL_Z - tw_d * 0.5
-		var trim_mat := StandardMaterial3D.new()
-		trim_mat.albedo_color = td["trim"]
-		trim_mat.roughness = 0.78
-		var pilaster_mat := StandardMaterial3D.new()
-		pilaster_mat.albedo_color = (td["wall"] as Color).lightened(0.10)
-		pilaster_mat.roughness = 0.80
-		var awning_mat := StandardMaterial3D.new()
-		awning_mat.albedo_color = td["awning"]
-		awning_mat.roughness = 0.45
-		awning_mat.metallic = 0.18
-
-		# Ground-floor dressed-stone lobby plinth with recessed double entrance doors & awning canopy
-		var lobby_h := 1.18
-		var ground_mat := StandardMaterial3D.new()
-		ground_mat.albedo_texture = ProceduralTextures.get_ground_floor_texture((td["wall"] as Color).darkened(0.08), td["glass"], 3, int(td["seed"]))
-		ground_mat.roughness = 0.58
-		ground_mat.metallic = 0.10
-		_add_stage_box(Vector3(tw_w + 0.08, lobby_h, tw_d + 0.08), Vector3(tw_x, floor_y + lobby_h * 0.5, tw_z), ground_mat)
-		_add_stage_box(Vector3(tw_w + 0.22, 0.12, tw_d + 0.20), Vector3(tw_x, floor_y + lobby_h + 0.04, tw_z), trim_mat)
-		# Projecting front lobby entrance awning above the door
-		_add_stage_box(Vector3(tw_w * 0.46, 0.075, 0.48), Vector3(tw_x, floor_y + lobby_h - 0.12, WALL_Z + 0.22), awning_mat, Vector3(0.14, 0.0, 0.0))
-
-		# Upper residential shaft with crisp 256×384 procedural windows/frames/curtains/ACs
-		var shaft_h := tw_h - lobby_h
-		var tower_mat := StandardMaterial3D.new()
-		tower_mat.albedo_texture = ProceduralTextures.get_facade_texture(td["wall"], td["glass"], 5, 8, int(td["seed"]))
-		tower_mat.roughness = 0.68
-		tower_mat.metallic = 0.05
-		_add_stage_box(Vector3(tw_w, shaft_h, tw_d), Vector3(tw_x, floor_y + lobby_h + shaft_h * 0.5, tw_z), tower_mat)
-
-		# Subtle vertical corner pilasters framing front facade
-		for px_s in [-1.0, 1.0]:
-			_add_stage_box(Vector3(0.13, tw_h, 0.12), Vector3(tw_x + px_s * (tw_w * 0.5 - 0.02), floor_y + tw_h * 0.5, WALL_Z + 0.02), pilaster_mat)
-
-		# Floor-by-floor projecting concrete belt ledges (creates crisp real sunlight catchlines!)
-		var ledge_step := shaft_h / 8.0
-		for fi in range(1, 8):
-			var ly := floor_y + lobby_h + float(fi) * ledge_step
-			_add_stage_box(Vector3(tw_w + 0.12, 0.06, tw_d + 0.12), Vector3(tw_x, ly, tw_z), trim_mat)
-
-		# Rooftop perimeter parapet coping + recessed dark tar roof deck
-		_add_stage_box(Vector3(tw_w + 0.22, 0.24, tw_d + 0.22), Vector3(tw_x, floor_y + tw_h + 0.10, tw_z), trim_mat)
-		_add_stage_box(Vector3(tw_w - 0.16, 0.08, tw_d - 0.16), Vector3(tw_x, floor_y + tw_h + 0.19, tw_z), roof_deck_mat)
-
-		# Elevator penthouse + AC condenser units + rooftop water tank (varied per tower)
-		_add_stage_box(Vector3(tw_w * 0.34, 0.62, 0.78), Vector3(tw_x - tw_w * 0.18, floor_y + tw_h + 0.50, tw_z - 0.06), trim_mat)
-		_add_stage_box(Vector3(tw_w * 0.37, 0.08, 0.84), Vector3(tw_x - tw_w * 0.18, floor_y + tw_h + 0.82, tw_z - 0.06), roof_deck_mat)
-		_add_stage_box(Vector3(0.46, 0.28, 0.34), Vector3(tw_x + tw_w * 0.18, floor_y + tw_h + 0.34, tw_z + 0.22), hvac_mat)
-		if int(td["seed"]) == 101:
-			# Classic rooftop cedar water tank on steel legs
-			var tk := MeshInstance3D.new()
-			var tkm := CylinderMesh.new()
-			tkm.top_radius = 0.28
-			tkm.bottom_radius = 0.28
-			tkm.height = 0.44
-			tkm.radial_segments = 12
-			tk.mesh = tkm
-			tk.material_override = tank_wood
-			tk.position = Vector3(tw_x + tw_w * 0.22, floor_y + tw_h + 0.58, tw_z - 0.24)
-			tk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_static_stage_root.add_child(tk)
-			var cap := MeshInstance3D.new()
-			var cpm := CylinderMesh.new()
-			cpm.top_radius = 0.02
-			cpm.bottom_radius = 0.31
-			cpm.height = 0.20
-			cpm.radial_segments = 12
-			cap.mesh = cpm
-			cap.material_override = steel_mat
-			cap.position = Vector3(tw_x + tw_w * 0.22, floor_y + tw_h + 0.90, tw_z - 0.24)
-			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_static_stage_root.add_child(cap)
-		else:
-			# Rooftop timber pergola over east terrace
-			for lx in [-0.42, 0.42]:
-				for lz in [-0.24, 0.24]:
-					_add_stage_box(Vector3(0.055, 0.46, 0.055), Vector3(tw_x + tw_w * 0.22 + lx, floor_y + tw_h + 0.43, tw_z - 0.22 + lz), tank_wood)
-			for slat_i in range(-2, 3):
-				_add_stage_box(Vector3(0.96, 0.04, 0.07), Vector3(tw_x + tw_w * 0.22, floor_y + tw_h + 0.68, tw_z - 0.22 + float(slat_i) * 0.12), tank_wood)
+	# West & East Hero Residential Apartment Towers — TRUE 3D architecture (no painted poster windows!)
+	_build_hero_towers_3d(spacing, floor_y)
 
 	# Central Building Zone concrete base sub-slab
 	var base := MeshInstance3D.new()
