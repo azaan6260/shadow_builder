@@ -389,7 +389,7 @@ func _build_streetlamps() -> void:
 	var pole_mat := _mat("#1e293b", 0.42, 0.78)
 	var bulb_mat := _mat("#fffbeb", 0.2, 0.0, "#fde68a", 1.1)
 	var coords := [
-		Vector3(-3.75, 0.0, 3.68), Vector3(0.0, 0.0, 3.68), Vector3(3.75, 0.0, 3.68),
+		Vector3(-3.75, 0.0, 3.68), Vector3(3.75, 0.0, 3.68),
 		Vector3(-3.75, 0.0, -3.45), Vector3(3.75, 0.0, -3.45),
 		Vector3(-3.75, 0.0, 0.2), Vector3(3.75, 0.0, 0.2),
 	]

@@ -83,12 +83,12 @@ func _setup_environment() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.85
-	env.ambient_light_energy = 0.72
+	env.ambient_light_energy = 0.44
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Keep fog OFF so orthographic camera angles never wash colors out to grey!
 	env.fog_enabled = false
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.88
 	_env_node.environment = env
 	add_child(_env_node)
 
@@ -97,14 +97,14 @@ func _setup_environment() -> void:
 	_sun_light.directional_shadow_max_distance = 24.0
 	_sun_light.shadow_bias = 0.008
 	_sun_light.shadow_normal_bias = 0.35
-	_sun_light.light_energy = 2.15
+	_sun_light.light_energy = 1.20
 	add_child(_sun_light)
 
 	# Gentle sky-blue bounce fill from back-left so shaded faces stay rich & readable, never muddy grey
 	_fill_light = DirectionalLight3D.new()
 	_fill_light.shadow_enabled = false
 	_fill_light.light_color = Color("#93c5fd")
-	_fill_light.light_energy = 0.42
+	_fill_light.light_energy = 0.26
 	_fill_light.look_at_from_position(Vector3(-12.0, 9.0, -10.0), Vector3.ZERO, Vector3.UP)
 	add_child(_fill_light)
 
@@ -130,22 +130,22 @@ func _apply_sun_atmosphere() -> void:
 			_sky_mat.sky_horizon_color = Color("#fdba74")
 			_sky_mat.ground_horizon_color = Color("#fed7aa")
 			_fill_light.light_color = Color("#c4b5fd")
-			_fill_light.light_energy = 0.44
+			_fill_light.light_energy = 0.28
 		elif GameState.sun_preset == "morning":
 			_sky_mat.sky_top_color = Color("#1e6fe0")
 			_sky_mat.sky_horizon_color = Color("#bfdbfe")
 			_sky_mat.ground_horizon_color = Color("#e0f2fe")
 			_fill_light.light_color = Color("#bae6fd")
-			_fill_light.light_energy = 0.46
+			_fill_light.light_energy = 0.28
 		else:
 			_sky_mat.sky_top_color = Color("#1d6fd6")
 			_sky_mat.sky_horizon_color = Color("#93d5fb")
 			_sky_mat.ground_horizon_color = Color("#dbeafe")
 			_fill_light.light_color = Color("#93c5fd")
-			_fill_light.light_energy = 0.42
+			_fill_light.light_energy = 0.26
 
 	_sun_light.light_color = sun_col
-	_sun_light.light_energy = float(cfg.get("sunIntensity", 2.2)) * 0.92
+	_sun_light.light_energy = float(cfg.get("sunIntensity", 2.0)) * 0.56
 	var sun_pos := GameState.sun_position
 	_sun_light.look_at_from_position(sun_pos, Vector3.ZERO, Vector3.UP)
 	_sun_beacon.position = sun_pos.normalized() * 28.0
@@ -408,9 +408,9 @@ func _rebuild_stage() -> void:
 		# Upper residential shaft with crisp 256×384 procedural windows/frames/curtains/ACs
 		var shaft_h := tw_h - lobby_h
 		var tower_mat := StandardMaterial3D.new()
-		tower_mat.albedo_texture = ProceduralTextures.get_facade_texture(td["wall"], td["glass"], 4, 6, int(td["seed"]))
-		tower_mat.roughness = 0.64
-		tower_mat.metallic = 0.06
+		tower_mat.albedo_texture = ProceduralTextures.get_facade_texture(td["wall"], td["glass"], 5, 8, int(td["seed"]))
+		tower_mat.roughness = 0.68
+		tower_mat.metallic = 0.05
 		_add_stage_box(Vector3(tw_w, shaft_h, tw_d), Vector3(tw_x, floor_y + lobby_h + shaft_h * 0.5, tw_z), tower_mat)
 
 		# Subtle vertical corner pilasters framing front facade
@@ -418,10 +418,10 @@ func _rebuild_stage() -> void:
 			_add_stage_box(Vector3(0.13, tw_h, 0.12), Vector3(tw_x + px_s * (tw_w * 0.5 - 0.02), floor_y + tw_h * 0.5, WALL_Z + 0.02), pilaster_mat)
 
 		# Floor-by-floor projecting concrete belt ledges (creates crisp real sunlight catchlines!)
-		var ledge_step := shaft_h / 6.0
-		for fi in range(1, 6):
+		var ledge_step := shaft_h / 8.0
+		for fi in range(1, 8):
 			var ly := floor_y + lobby_h + float(fi) * ledge_step
-			_add_stage_box(Vector3(tw_w + 0.12, 0.065, tw_d + 0.12), Vector3(tw_x, ly, tw_z), trim_mat)
+			_add_stage_box(Vector3(tw_w + 0.12, 0.06, tw_d + 0.12), Vector3(tw_x, ly, tw_z), trim_mat)
 
 		# Rooftop perimeter parapet coping + recessed dark tar roof deck
 		_add_stage_box(Vector3(tw_w + 0.22, 0.24, tw_d + 0.22), Vector3(tw_x, floor_y + tw_h + 0.10, tw_z), trim_mat)
@@ -547,13 +547,40 @@ func _rebuild_balconies_and_rays() -> void:
 	var spacing := PuzzleRules.BLOCK_SPACING
 	var sun_dir := GameState.sun_position.normalized()
 
+	# Pick up to 2 well-spaced priority yelling balconies for full short tags (rest show crisp '!' so text NEVER collides!)
+	var full_label_keys: Dictionary = {}
+	var chosen_coords: Array[Vector2i] = []
+	var angry_candidates: Array[Dictionary] = []
+	for wc in GameState.window_coordinates:
+		var k := "%d-%d" % [wc.x, wc.y]
+		if angry_set.has(k):
+			var prio := 3 if vip_set.has(k) else 2 if seeker_set.has(k) else 1
+			angry_candidates.append({"wc": wc, "key": k, "prio": prio})
+	angry_candidates.sort_custom(func(a, b):
+		if int(a["prio"]) != int(b["prio"]):
+			return int(a["prio"]) > int(b["prio"])
+		return a["wc"].x < b["wc"].x
+	)
+	for cand in angry_candidates:
+		if chosen_coords.size() >= 2:
+			break
+		var cwc: Vector2i = cand["wc"]
+		var too_close := false
+		for prev_wc in chosen_coords:
+			if absf(float(cwc.x - prev_wc.x)) < 2.0 and absf(float(cwc.y - prev_wc.y)) <= 1.0:
+				too_close = true
+				break
+		if not too_close:
+			full_label_keys[str(cand["key"])] = true
+			chosen_coords.append(cwc)
+
 	for wc in GameState.window_coordinates:
 		var key := "%d-%d" % [wc.x, wc.y]
 		var role := "vip" if vip_set.has(key) else "shade-seeker" if seeker_set.has(key) else "regular"
 		var is_shaded := blocked_set.has(key)
 		var is_angry := angry_set.has(key)
 		var bn := BalconyNode.new()
-		bn.setup(wc.x, wc.y, role, is_shaded, is_angry, tunnel_set.has(key), WALL_Z, mirror_rescued_set.has(key))
+		bn.setup(wc.x, wc.y, role, is_shaded, is_angry, tunnel_set.has(key), WALL_Z, mirror_rescued_set.has(key), full_label_keys.has(key))
 		_balconies_root.add_child(bn)
 		_balcony_nodes[key] = bn
 

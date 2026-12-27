@@ -5,9 +5,9 @@ extends Node3D
 ## billboarded comic speech bubbles when yelling, expanding sound-wave rings, and shadow preview ring.
 
 const HAPPY_COLORS := ["#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6"]
-const REGULAR_YELLS := ["HEY! MY SUN!", "MOVE IT!", "TOO DARK!", "NO SHADE!", "WHOA! SHADOW!"]
-const VIP_YELLS := ["VIP! MOVE IT!", "MY GOLDEN VIEW!", "SUING YOU!"]
-const HEAT_YELLS := ["SO HOT!", "NEED SHADE!", "MELTING!"]
+const REGULAR_YELLS := ["SUN!", "DARK!", "MOVE!"]
+const VIP_YELLS := ["VIP!", "MY SUN!"]
+const HEAT_YELLS := ["HOT!", "SHADE!"]
 
 var wx: int = 0
 var wy: int = 0
@@ -30,7 +30,7 @@ var _preview_ring: MeshInstance3D
 var _time: float = 0.0
 
 
-func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, p_tunnel: bool, wall_world_z: float, p_mirror_rescued: bool = false) -> void:
+func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, p_tunnel: bool, wall_world_z: float, p_mirror_rescued: bool = false, show_full_label: bool = true) -> void:
 	wx = p_wx
 	wy = p_wy
 	role = p_role
@@ -349,38 +349,56 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 		_sound_ring_2.position = Vector3(0.0, 0.22, _slab_depth * 0.42)
 		add_child(_sound_ring_2)
 
-	# 7. Crisp billboarded comic speech bubble (Label3D)
+	# 7. Crisp billboarded comic speech badge (compact & non-overlapping!)
 	if is_angry or has_light_tunnel or is_mirror_rescued:
 		_yell_label = Label3D.new()
 		_yell_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_yell_label.no_depth_test = true
-		_yell_label.font_size = 34 if is_angry else 26
-		_yell_label.pixel_size = 0.0048
-		_yell_label.outline_size = 10
+		_yell_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var stagger_y := 0.20 if ((absi(wx) + wy) % 2 == 1) else 0.0
 		if is_angry:
-			if is_vip:
-				_yell_label.text = VIP_YELLS[_seed % VIP_YELLS.size()]
-				_yell_label.modulate = Color("#fde047")
-				_yell_label.outline_modulate = Color("#7f1d1d")
-			elif is_seeker:
-				_yell_label.text = HEAT_YELLS[_seed % HEAT_YELLS.size()]
-				_yell_label.modulate = Color("#ffedd5")
-				_yell_label.outline_modulate = Color("#9a3412")
+			if show_full_label:
+				_yell_label.font_size = 24
+				_yell_label.pixel_size = 0.0038
+				_yell_label.outline_size = 7
+				if is_vip:
+					_yell_label.text = VIP_YELLS[_seed % VIP_YELLS.size()]
+					_yell_label.modulate = Color("#fef08a")
+					_yell_label.outline_modulate = Color("#7f1d1d")
+				elif is_seeker:
+					_yell_label.text = HEAT_YELLS[_seed % HEAT_YELLS.size()]
+					_yell_label.modulate = Color("#ffedd5")
+					_yell_label.outline_modulate = Color("#9a3412")
+				else:
+					_yell_label.text = REGULAR_YELLS[_seed % REGULAR_YELLS.size()]
+					_yell_label.modulate = Color("#ffffff")
+					_yell_label.outline_modulate = Color("#991b1b")
+				_yell_label.position = Vector3(0.0, 0.72 + stagger_y, _slab_depth * 0.26)
 			else:
-				_yell_label.text = REGULAR_YELLS[_seed % REGULAR_YELLS.size()]
-				_yell_label.modulate = Color("#ffffff")
-				_yell_label.outline_modulate = Color("#b91c1c")
-			_yell_label.position = Vector3(0.0, 0.78, _slab_depth * 0.22)
+				# Compact '!' alert indicator so crowded levels stay completely readable!
+				_yell_label.font_size = 26
+				_yell_label.pixel_size = 0.0038
+				_yell_label.outline_size = 7
+				_yell_label.text = "!"
+				_yell_label.modulate = Color("#fde047") if is_vip else Color("#fdba74") if is_seeker else Color("#fecaca")
+				_yell_label.outline_modulate = Color("#9a3412") if is_seeker else Color("#991b1b")
+				_yell_label.position = Vector3(0.0, 0.64, _slab_depth * 0.24)
 		elif is_mirror_rescued:
-			_yell_label.text = "MIRROR!"
+			_yell_label.font_size = 20
+			_yell_label.pixel_size = 0.0035
+			_yell_label.outline_size = 6
+			_yell_label.text = "MIRROR"
 			_yell_label.modulate = Color("#fde047")
 			_yell_label.outline_modulate = Color("#713f12")
-			_yell_label.position = Vector3(0.0, 0.72, _slab_depth * 0.22)
+			_yell_label.position = Vector3(0.0, 0.66, _slab_depth * 0.22)
 		else:
-			_yell_label.text = "SUN THRU!"
+			_yell_label.font_size = 20
+			_yell_label.pixel_size = 0.0035
+			_yell_label.outline_size = 6
+			_yell_label.text = "SUN OK"
 			_yell_label.modulate = Color("#67e8f9")
 			_yell_label.outline_modulate = Color("#083344")
-			_yell_label.position = Vector3(0.0, 0.70, _slab_depth * 0.22)
+			_yell_label.position = Vector3(0.0, 0.66, _slab_depth * 0.22)
 		add_child(_yell_label)
 
 	# 8. Live shadow-trace preview target ring (hidden until hovered block hits this balcony)

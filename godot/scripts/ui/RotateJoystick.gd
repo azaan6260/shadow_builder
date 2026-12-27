@@ -46,11 +46,11 @@ func _draw() -> void:
 	draw_arc(c, RADIUS * 0.56, 0.0, TAU, 36, Color(accent.r, accent.g, accent.b, 0.25), 2.0, true)
 
 	# Directional labels around the ring
-	var font := ThemeDB.fallback_font
+	var font := get_theme_default_font()
 	if font:
-		var y_col := Color("#fde047") if is_bridge_selected else Color("#bae6fd")
-		var x_col := Color("#475569") if is_bridge_selected or not has_selection else Color("#bae6fd")
-		var z_col := Color("#475569") if is_bridge_selected or not has_selection else Color("#7dd3fc")
+		var y_col := Color("#fde047") if is_bridge_selected else Color("#e0f2fe")
+		var x_col := Color("#475569") if is_bridge_selected else (Color("#bae6fd") if has_selection else Color("#94a3b8"))
+		var z_col := Color("#475569") if is_bridge_selected else (Color("#7dd3fc") if has_selection else Color("#94a3b8"))
 		draw_string(font, c + Vector2(-8, -RADIUS + 28), "X", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, x_col)
 		draw_string(font, c + Vector2(-RADIUS + 16, 8), "Y", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, y_col)
 		draw_string(font, c + Vector2(RADIUS - 28, 8), "Y", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, y_col)
