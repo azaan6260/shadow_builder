@@ -21,7 +21,19 @@ var _menu_btn: Button
 var _banner_panel: PanelContainer
 var _banner_lbl: Label
 var _tutorial_panel: PanelContainer
+var _tutorial_badge: Label
 var _tutorial_lbl: Label
+var _tutorial_next_btn: Button
+var _tut_highlight_ring: Panel
+var _tut_highlight_target: Control
+var _tut_level_id: String = ""
+var _tut_step: int = 0
+var _tut_dismissed_levels: Dictionary = {}
+var _tut_did_rotate: bool = false
+var _tut_did_undo: bool = false
+var _tut_did_hint: bool = false
+var _tut_did_menu: bool = false
+var _tut_pulse_time: float = 0.0
 var _cleared_bar: PanelContainer
 var _home_overlay: Control
 var _home_rank_lbl: Label
@@ -187,15 +199,15 @@ func _build_hud() -> void:
 	hbox.add_child(spacer)
 
 	# Right cluster: 3 crisp oversized primary buttons
-	_hint_btn = _mk_btn("Hint 3", func(): GameState.request_blueprint_hint(), Color("#083344"), Color("#06b6d4"), Color("#a5f3fc"), 20)
+	_hint_btn = _mk_btn("Hint 3", func(): _tut_did_hint = true; GameState.request_blueprint_hint(); _update_tutorial_card(), Color("#083344"), Color("#06b6d4"), Color("#a5f3fc"), 20)
 	_hint_btn.custom_minimum_size = Vector2(104, 60)
 	hbox.add_child(_hint_btn)
 
-	_undo_btn = _mk_btn("Undo", func(): GameState.undo(), Color("#1e293b"), Color("#475569"), Color("#bae6fd"), 20)
+	_undo_btn = _mk_btn("Undo", func(): _tut_did_undo = true; GameState.undo(); _update_tutorial_card(), Color("#1e293b"), Color("#475569"), Color("#bae6fd"), 20)
 	_undo_btn.custom_minimum_size = Vector2(96, 60)
 	hbox.add_child(_undo_btn)
 
-	_menu_btn = _mk_btn("☰", _open_tools_menu, Color("#1e293b"), Color("#64748b"), Color.WHITE, 26)
+	_menu_btn = _mk_btn("☰", func(): _tut_did_menu = true; _update_tutorial_card(); _open_tools_menu(), Color("#1e293b"), Color("#64748b"), Color.WHITE, 26)
 	_menu_btn.custom_minimum_size = Vector2(64, 60)
 	hbox.add_child(_menu_btn)
 
@@ -235,30 +247,60 @@ func _build_hud() -> void:
 	_banner_lbl.add_theme_font_size_override("font_size", 20)
 	_banner_panel.add_child(_banner_lbl)
 
-	# Row 4: Compact Interactive Level 01 Guided Tutorial card (dismissible via Skip or beating L01)
+	# Row 4: Interactive 4-Level Guided Tutorial Card (L01–L04 + L05/L08 mechanic intros)
 	_tutorial_panel = PanelContainer.new()
 	_tutorial_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_tutorial_panel.offset_left = 20
-	_tutorial_panel.offset_right = -20
-	_tutorial_panel.offset_top = -346
-	_tutorial_panel.offset_bottom = -258
+	_tutorial_panel.offset_left = 18
+	_tutorial_panel.offset_right = -18
+	_tutorial_panel.offset_top = -374
+	_tutorial_panel.offset_bottom = -256
 	_tutorial_panel.visible = false
-	_tutorial_panel.add_theme_stylebox_override("panel", _make_style(Color(0.03, 0.16, 0.24, 0.94), Color("#38bdf8"), 16, 2, 16, 10))
+	_tutorial_panel.add_theme_stylebox_override("panel", _make_style(Color(0.03, 0.14, 0.24, 0.96), Color("#38bdf8"), 18, 2, 14, 10))
 	root.add_child(_tutorial_panel)
 
-	var tut_row := HBoxContainer.new()
-	tut_row.add_theme_constant_override("separation", 10)
-	_tutorial_panel.add_child(tut_row)
+	var tut_vb := VBoxContainer.new()
+	tut_vb.add_theme_constant_override("separation", 6)
+	_tutorial_panel.add_child(tut_vb)
+
+	var tut_top := HBoxContainer.new()
+	tut_top.add_theme_constant_override("separation", 8)
+	tut_vb.add_child(tut_top)
+	_tutorial_badge = Label.new()
+	_tutorial_badge.text = "L1 · 1/4"
+	_tutorial_badge.add_theme_font_size_override("font_size", 16)
+	if _font_bold:
+		_tutorial_badge.add_theme_font_override("font", _font_bold)
+	_tutorial_badge.add_theme_color_override("font_color", Color("#fde047"))
+	_tutorial_badge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tut_top.add_child(_tutorial_badge)
+
+	_tutorial_next_btn = _mk_btn("Next ›", _advance_tutorial_step, Color("#0284c7"), Color("#38bdf8"), Color.WHITE, 16)
+	_tutorial_next_btn.custom_minimum_size = Vector2(86, 38)
+	tut_top.add_child(_tutorial_next_btn)
+
+	var skip_btn := _mk_btn("Skip", _skip_current_tutorial, Color("#1e293b"), Color("#475569"), Color("#bae6fd"), 16)
+	skip_btn.custom_minimum_size = Vector2(68, 38)
+	tut_top.add_child(skip_btn)
+
 	_tutorial_lbl = Label.new()
 	_tutorial_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tutorial_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_tutorial_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_tutorial_lbl.add_theme_font_size_override("font_size", 19)
+	_tutorial_lbl.add_theme_font_size_override("font_size", 18)
 	_tutorial_lbl.add_theme_color_override("font_color", Color("#e0f2fe"))
-	tut_row.add_child(_tutorial_lbl)
-	var skip_btn := _mk_btn("Skip", func(): ProgressStore.mark_tutorial_completed(); _update_tutorial_card(), Color("#1e293b"), Color("#475569"), Color("#bae6fd"), 17)
-	skip_btn.custom_minimum_size = Vector2(72, 48)
-	tut_row.add_child(skip_btn)
+	tut_vb.add_child(_tutorial_lbl)
+
+	# Pulsing highlight ring framing whichever button/joystick the current tutorial step teaches
+	_tut_highlight_ring = Panel.new()
+	_tut_highlight_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tut_highlight_ring.visible = false
+	var ring_sb := StyleBoxFlat.new()
+	ring_sb.bg_color = Color(0.98, 0.80, 0.08, 0.08)
+	ring_sb.border_color = Color("#fde047")
+	ring_sb.set_border_width_all(4)
+	ring_sb.set_corner_radius_all(22)
+	_tut_highlight_ring.add_theme_stylebox_override("panel", ring_sb)
+	root.add_child(_tut_highlight_ring)
 
 	# Row 4b: Persistent floating bar when a level is cleared & modal was closed (Inspect)
 	_cleared_bar = PanelContainer.new()
@@ -427,8 +469,8 @@ func _apply_safe_area_insets() -> void:
 	_move_bg.offset_bottom = -26.0 - bot_in
 	_rot_joy.offset_top = -238.0 - bot_in
 	_rot_joy.offset_bottom = -30.0 - bot_in
-	_tutorial_panel.offset_top = -346.0 - bot_in
-	_tutorial_panel.offset_bottom = -258.0 - bot_in
+	_tutorial_panel.offset_top = -374.0 - bot_in
+	_tutorial_panel.offset_bottom = -256.0 - bot_in
 	if _cleared_bar:
 		_cleared_bar.offset_top = -346.0 - bot_in
 		_cleared_bar.offset_bottom = -260.0 - bot_in
@@ -570,28 +612,133 @@ func _hide_home_screen() -> void:
 	_update_banner()
 
 
+func _get_tutorial_steps(lvl_id: String) -> Array[Dictionary]:
+	match lvl_id:
+		"lvl-01":
+			return [
+				{"badge": "L1 · 1/4", "text": "Goal: Make every balcony happy! RED = too hot (shade it). BLUE = too cold (keep sunlit).", "hl": ""},
+				{"badge": "L1 · 2/4", "text": "Tap any block in the yard below — the crane lifts it automatically!", "hl": ""},
+				{"badge": "L1 · 3/4", "text": "Tap a concrete pad or press the Move D-Pad (bottom-left) to drop it on a RED balcony.", "hl": "move"},
+				{"badge": "L1 · 4/4", "text": "Hollow Blank Block: sunlight passes straight through — stack without turning BLUE cold!", "hl": ""},
+			]
+		"lvl-02":
+			return [
+				{"badge": "L2 · 1/3", "text": "Drag the Rotate wheel (bottom-right) to spin a block. Rotating uses 0 moves!", "hl": "rotate"},
+				{"badge": "L2 · 2/3", "text": "Made a mistake? Tap Undo (top-right) anytime to step back cleanly.", "hl": "undo"},
+				{"badge": "L2 · 3/3", "text": "Use both Blank Blocks as sunlit stilts under upper blocks to keep BLUE warm.", "hl": ""},
+			]
+		"lvl-03":
+			return [
+				{"badge": "L3 · 1/3", "text": "Stuck? Tap Hint (top-right) — the crane plays a key solution move automatically!", "hl": "hint"},
+				{"badge": "L3 · 2/3", "text": "Watch the top strip: stay under the height cap (4F) and place every block to clear.", "hl": "strip"},
+				{"badge": "L3 · 3/3", "text": "Tap ☰ (top-right) for Sun Rays, Camera View, quick-pick blocks & Restart Level.", "hl": "menu"},
+			]
+		"lvl-04":
+			return [
+				{"badge": "L4 · 1/3", "text": "NEW: Bridge Plate! Anchor it across two tower pads to span open garden gaps.", "hl": ""},
+				{"badge": "L4 · 2/3", "text": "Stack blocks ON TOP of your Bridge Plate to reach upper slots cleanly.", "hl": ""},
+				{"badge": "L4 · 3/3", "text": "Drag the 3D scene to orbit anytime. Clear Level 04 to finish the tutorial!", "hl": ""},
+			]
+		"lvl-05":
+			return [
+				{"badge": "NEW SUN", "text": "Morning E sun shines from the side! Check slanted Sun Rays & shadow previews.", "hl": ""},
+			]
+		"lvl-08":
+			return [
+				{"badge": "NEW TOOL", "text": "Mirror Block: place in sunlight & use Rot Y (Left / Straight / Right) to warm a cold BLUE balcony!", "hl": "rotate"},
+			]
+	return []
+
+
+func _advance_tutorial_step() -> void:
+	var steps := _get_tutorial_steps(GameState.active_level_id)
+	if steps.is_empty():
+		return
+	if _tut_step + 1 < steps.size():
+		_tut_step += 1
+	else:
+		_tut_dismissed_levels[GameState.active_level_id] = true
+	_update_tutorial_card()
+
+
+func _skip_current_tutorial() -> void:
+	_tut_dismissed_levels[GameState.active_level_id] = true
+	if GameState.active_level_id in ["lvl-01", "lvl-02", "lvl-03", "lvl-04"]:
+		ProgressStore.mark_tutorial_completed()
+	_update_tutorial_card()
+
+
 func _update_tutorial_card() -> void:
 	if _tutorial_panel == null:
 		return
+	var lvl_id := GameState.active_level_id
+	if lvl_id != _tut_level_id:
+		_tut_level_id = lvl_id
+		_tut_step = 0
+		_tut_did_rotate = false
+		_tut_did_undo = false
+		_tut_did_hint = false
+		_tut_did_menu = false
+
+	var is_core_tut := lvl_id in ["lvl-01", "lvl-02", "lvl-03", "lvl-04"]
+	var steps := _get_tutorial_steps(lvl_id)
 	var show_tut := (
 		not _is_home_open
-		and not ProgressStore.tutorial_completed
-		and GameState.active_level_id == "lvl-01"
 		and not GameState.has_won
+		and not steps.is_empty()
+		and not _tut_dismissed_levels.has(lvl_id)
+		and (not is_core_tut or not ProgressStore.tutorial_completed)
 	)
 	_tutorial_panel.visible = show_tut
 	if not show_tut:
+		_tut_highlight_target = null
 		return
-	if GameState.selected_piece_id == "" and GameState.moves_count == 0:
-		_tutorial_lbl.text = "1/3  Tap a glowing block — the crane will lift it up!"
-	elif GameState.selected_piece_id != "" and GameState.moves_count == 0:
-		_tutorial_lbl.text = "2/3  Tap a sunlit pad to drop it, or drag the right joystick to rotate!"
-	else:
-		_tutorial_lbl.text = "3/3  Stop yelling balconies! Blank frames let sun pass straight through."
+
+	# Reactive auto-advance when the player naturally tries the coached action!
+	var sel := GameState.get_piece(GameState.selected_piece_id)
+	if lvl_id == "lvl-01":
+		if _tut_step == 1 and not sel.is_empty():
+			_tut_step = 2
+		elif _tut_step == 2 and GameState.moves_count > 0:
+			_tut_step = 3
+	elif lvl_id == "lvl-02":
+		if _tut_step == 0 and _tut_did_rotate:
+			_tut_step = 1
+		elif _tut_step == 1 and _tut_did_undo:
+			_tut_step = 2
+	elif lvl_id == "lvl-03":
+		if _tut_step == 0 and _tut_did_hint:
+			_tut_step = 1
+		elif _tut_step == 2 and _tut_did_menu:
+			_tut_dismissed_levels[lvl_id] = true
+			_tutorial_panel.visible = false
+			_tut_highlight_target = null
+			return
+	elif lvl_id == "lvl-04":
+		if _tut_step == 0 and (not sel.is_empty()) and PuzzleRules.is_bridge_plate(str(sel.get("shape", ""))):
+			_tut_step = 1
+
+	_tut_step = clampi(_tut_step, 0, steps.size() - 1)
+	var cur: Dictionary = steps[_tut_step]
+	if _tutorial_badge:
+		_tutorial_badge.text = str(cur.get("badge", "TIP"))
+	_tutorial_lbl.text = str(cur.get("text", ""))
+	if _tutorial_next_btn:
+		_tutorial_next_btn.text = "Got It" if _tut_step == steps.size() - 1 else "Next ›"
+
+	var hl := str(cur.get("hl", ""))
+	match hl:
+		"move": _tut_highlight_target = _move_bg
+		"rotate": _tut_highlight_target = _rot_joy
+		"undo": _tut_highlight_target = _undo_btn
+		"hint": _tut_highlight_target = _hint_btn
+		"menu": _tut_highlight_target = _menu_btn
+		"strip": _tut_highlight_target = _strip
+		_: _tut_highlight_target = null
 
 
 func _on_level_cleared_ui(summary: Dictionary) -> void:
-	if GameState.active_level_id == "lvl-01":
+	if GameState.active_level_id == "lvl-04":
 		ProgressStore.mark_tutorial_completed()
 	_update_tutorial_card()
 	_show_level_complete_modal(summary)
@@ -634,12 +781,18 @@ func _update_banner() -> void:
 		_show_banner(str(GameState.active_hint.get("reason", "")), Color("#083344"), Color("#22d3ee"), Color("#cffafe"))
 	elif not _hover_feedback.is_empty():
 		var kind := str(_hover_feedback.get("kind", "safe"))
-		var bg := Color("#450a0a") if kind == "danger" else Color("#083344") if kind == "cool" else Color("#422006") if kind == "blank" else Color("#052e16")
-		var bd := Color("#ef4444") if kind == "danger" else Color("#22d3ee") if kind == "cool" else Color("#fbbf24") if kind == "blank" else Color("#10b981")
+		var bg := Color("#172554") if kind == "cold" else Color("#450a0a") if kind == "danger" else Color("#042f2e") if kind == "cool" else Color("#422006") if kind == "blank" else Color("#052e16")
+		var bd := Color("#3b82f6") if kind == "cold" else Color("#ef4444") if kind == "danger" else Color("#2dd4bf") if kind == "cool" else Color("#fbbf24") if kind == "blank" else Color("#10b981")
 		_show_banner(str(_hover_feedback.get("message", "")), bg, bd, Color.WHITE)
 	elif int(GameState.win_status.get("angry_balconies_count", 0)) > 0 and GameState.moves_count > 0:
-		var n := int(GameState.win_status.get("angry_balconies_count", 0))
-		_show_banner("%d %s yelling — clear their sun ray!" % [n, "balcony is" if n == 1 else "balconies are"], Color("#450a0a"), Color("#ef4444"), Color("#fee2e2"))
+		var hot_n: int = GameState.win_status.get("unsatisfied_shade_seekers", []).size()
+		var cold_n: int = GameState.win_status.get("shaded_vip_balconies", []).size() + GameState.win_status.get("shaded_regular_balconies", []).size()
+		if hot_n > 0 and cold_n > 0:
+			_show_banner("%d HOT (red — shade it!)  ·  %d COLD (blue — keep sunlit!)" % [hot_n, cold_n], Color("#1e1b4b"), Color("#818cf8"), Color("#eef2ff"))
+		elif hot_n > 0:
+			_show_banner("%d HOT (red) — cover with a solid block!" % hot_n, Color("#450a0a"), Color("#ef4444"), Color("#fee2e2"))
+		else:
+			_show_banner("%d COLD (blue) — clear shadow or aim Mirror!" % cold_n, Color("#172554"), Color("#3b82f6"), Color("#dbeafe"))
 	else:
 		_banner_panel.visible = false
 
@@ -809,8 +962,14 @@ func _open_settings_modal() -> void:
 		spd_row.add_child(sb)
 
 	var b_tut := _mk_btn(
-		"Reset Level 01 Tutorial",
-		func(): ProgressStore.reset_tutorial(); refresh(); _open_settings_modal(),
+		"Replay Tutorial (L1–L4)",
+		func():
+			ProgressStore.reset_tutorial()
+			_tut_dismissed_levels.clear()
+			_tut_step = 0
+			_tut_level_id = ""
+			refresh()
+			_open_settings_modal(),
 		Color("#0c4a6e"), Color("#38bdf8"), Color("#bae6fd"), 20
 	)
 	b_tut.custom_minimum_size = Vector2(0, 58)
@@ -941,12 +1100,12 @@ func _show_field_manual() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 20)
 	body.text = "\n\n".join([
-		"• Solid Blocks cast shadows. Keep them off sunny and VIP balconies — cool orange Shade-Seekers instead!",
+		"• Balcony Colors: RED = feeling HOT (cover with a solid block). BLUE = feeling COLD (keep sunlit!). Warm/Teal = happy!",
+		"• Solid Blocks cast shadows to cool HOT (red) balconies without chilling sunny or VIP ones.",
 		"• Blank Blocks are hollow steel frames that let 100% of sunlight pass straight through (Light Tunnels).",
-		"• Bridge Plates span gaps between pads or towers so you can build on top. Rotate flat with the Y control.",
-		"• Mirror Blocks bounce a golden beam onto shaded balconies. Drag the Rotate Joystick left or right to aim.",
-		"• Rotate Joystick: Drag or tap left/right to turn, up/down to tilt (rotations are completely free!).",
-		"• Hint moves a recommended block automatically via the Tower Crane.",
+		"• Bridge Plates span gaps between pads or towers so you can stack on top. Rotate flat with Rot Y.",
+		"• Mirror Blocks bounce a golden sunbeam onto cold BLUE balconies. Drag Rotate left/right to aim.",
+		"• Hint moves a key blueprint block automatically via the Tower Crane. Rotations cost 0 moves!",
 	])
 	body.add_theme_color_override("font_color", Color("#e2e8f0"))
 	vb.add_child(body)

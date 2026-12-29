@@ -913,8 +913,8 @@ func _rebuild_balconies_and_rays() -> void:
 			r_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			r_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			r_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-			var rcol := Color("#ef4444") if (is_angry and role != "shade-seeker") else Color("#f97316") if is_angry else Color("#22d3ee") if role == "shade-seeker" else Color("#fbbf24") if role == "vip" else Color("#fde047")
-			var ralpha := 0.24 if is_angry else 0.17 if role != "regular" else 0.10
+			var rcol := Color("#ef4444") if (is_angry and role == "shade-seeker") else Color("#3b82f6") if is_angry else Color("#2dd4bf") if role == "shade-seeker" else Color("#fbbf24") if role == "vip" else Color("#fde047")
+			var ralpha := 0.25 if is_angry else 0.16 if role != "regular" else 0.10
 			r_mat.albedo_color = Color(rcol.r, rcol.g, rcol.b, ralpha)
 			ray_mesh.material_override = r_mat
 			ray_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1369,17 +1369,17 @@ func _update_preview() -> void:
 
 	var danger := hit_vips > 0 or hit_reg > 0
 	var cool := (not danger) and hit_cool > 0
-	var fill_col := Color("#dc2626") if danger else Color("#0891b2") if cool else Color("#059669")
-	var edge_col := Color("#fca5a5") if danger else Color("#67e8f9") if cool else Color("#6ee7b7")
+	var fill_col := Color("#2563eb") if danger else Color("#0d9488") if cool else Color("#059669")
+	var edge_col := Color("#93c5fd") if danger else Color("#5eead4") if cool else Color("#6ee7b7")
 	_add_flat_pad_outline(_preview_root, gp, piece["dims"], edge_col, p_surf_y)
 	_add_angled_shadow_quad(_preview_root, gp, piece["dims"], fill_col, edge_col, 0.50, p_vis_center, PuzzleRules.get_piece_visual_height(p_ghost))
 
 	if hit_vips > 0:
-		hover_shadow_feedback.emit({"kind": "danger", "message": "VIP balcony will yell if placed here!"})
+		hover_shadow_feedback.emit({"kind": "cold", "message": "VIP balcony will turn COLD (blue) if placed here!"})
 	elif hit_reg > 0:
-		hover_shadow_feedback.emit({"kind": "danger", "message": "Shadow hits %d %s — neighbors will yell!" % [hit_reg, "balconies" if hit_reg > 1 else "balcony"]})
+		hover_shadow_feedback.emit({"kind": "cold", "message": "Shadow turns %d %s COLD (blue)!" % [hit_reg, "balconies" if hit_reg > 1 else "balcony"]})
 	elif hit_cool > 0:
-		hover_shadow_feedback.emit({"kind": "cool", "message": "Perfect! Cools %d Shade-Seeker balcony!" % hit_cool})
+		hover_shadow_feedback.emit({"kind": "cool", "message": "Perfect! Shades %d HOT (red) balcony!" % hit_cool})
 	else:
 		hover_shadow_feedback.emit({"kind": "safe", "message": "Trace clear — shadow misses every sunny balcony."})
 

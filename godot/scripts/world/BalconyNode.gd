@@ -5,7 +5,7 @@ extends Node3D
 ## billboarded comic speech bubbles when yelling, expanding sound-wave rings, and shadow preview ring.
 
 const HAPPY_COLORS := ["#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6", "#ec4899", "#14b8a6"]
-const REGULAR_YELLS := ["SUN!", "DARK!", "MOVE!"]
+const REGULAR_YELLS := ["COLD!", "SUN!", "MOVE!"]
 const VIP_YELLS := ["VIP!", "MY SUN!"]
 const HEAT_YELLS := ["HOT!", "SHADE!"]
 
@@ -53,6 +53,8 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 
 	var is_vip := role == "vip"
 	var is_seeker := role == "shade-seeker"
+	var is_hot := is_angry and is_seeker      # Overheating Shade-Seeker -> RED
+	var is_cold := is_angry and not is_seeker # Chilled shaded sun-lover -> BLUE
 
 	# 1. Realistic recessed double-panel sliding patio door with charcoal frame, sill, lintel & sconces
 	var door_z := wall_world_z - world_z + 0.015
@@ -68,16 +70,22 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 	stone_mat.roughness = 0.80
 
 	var glass_door_mat := StandardMaterial3D.new()
-	if is_angry:
-		glass_door_mat.albedo_color = Color("#7c2d12") if is_seeker else Color("#451212")
-		glass_door_mat.emission = Color("#ea580c") if is_seeker else Color("#b91c1c")
+	if is_hot:
+		glass_door_mat.albedo_color = Color("#5c1010")
+		glass_door_mat.emission = Color("#ef4444")
 		glass_door_mat.emission_enabled = true
-		glass_door_mat.emission_energy_multiplier = 0.42
+		glass_door_mat.emission_energy_multiplier = 0.52
+	elif is_cold:
+		glass_door_mat.albedo_color = Color("#122d5c")
+		glass_door_mat.emission = Color("#3b82f6")
+		glass_door_mat.emission_enabled = true
+		glass_door_mat.emission_energy_multiplier = 0.50
 	elif is_seeker:
-		glass_door_mat.albedo_color = Color("#1e4f63")
-		glass_door_mat.emission = Color("#22d3ee")
+		# Calm happy Shade-Seeker (teal/mint — distinct from angry cold blue!)
+		glass_door_mat.albedo_color = Color("#134e4a")
+		glass_door_mat.emission = Color("#14b8a6")
 		glass_door_mat.emission_enabled = true
-		glass_door_mat.emission_energy_multiplier = 0.24
+		glass_door_mat.emission_energy_multiplier = 0.22
 	elif is_vip:
 		glass_door_mat.albedo_color = Color("#3a4c5e")
 		glass_door_mat.emission = Color("#f5c156")
@@ -117,7 +125,7 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 		dr_m.size = Vector3(pane_w * 0.22, door_h - 0.10, 0.020)
 		drape.mesh = dr_m
 		var dr_mat := StandardMaterial3D.new()
-		dr_mat.albedo_color = Color("#e8dfd0") if not is_angry else Color("#994a3a")
+		dr_mat.albedo_color = Color("#b94a4a") if is_hot else Color("#6085b8") if is_cold else Color("#e8dfd0")
 		dr_mat.roughness = 0.92
 		drape.material_override = dr_mat
 		drape.position = Vector3(side_x * (door_w * 0.44), 0.02, door_z + 0.015)
@@ -148,20 +156,24 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 	sill.position = Vector3(0.0, -0.24, door_z + 0.020)
 	add_child(sill)
 
-	# Subtle crisp status transom glow strip (clear gameplay read without neon-box doors!)
+	# Subtle crisp status transom glow strip (RED = too hot, BLUE = too cold, warm/gold/teal = happy!)
 	var status_strip := MeshInstance3D.new()
 	var ss_m := BoxMesh.new()
-	ss_m.size = Vector3(door_w - 0.04, 0.028, 0.026)
+	ss_m.size = Vector3(door_w - 0.04, 0.030, 0.026)
 	status_strip.mesh = ss_m
 	var ss_mat := StandardMaterial3D.new()
-	if is_angry:
-		ss_mat.albedo_color = Color("#f97316") if is_seeker else Color("#ef4444")
-		ss_mat.emission = ss_mat.albedo_color
-		ss_mat.emission_energy_multiplier = 1.6
+	if is_hot:
+		ss_mat.albedo_color = Color("#ef4444")
+		ss_mat.emission = Color("#ef4444")
+		ss_mat.emission_energy_multiplier = 1.75
+	elif is_cold:
+		ss_mat.albedo_color = Color("#60a5fa")
+		ss_mat.emission = Color("#2563eb")
+		ss_mat.emission_energy_multiplier = 1.75
 	elif is_seeker:
-		ss_mat.albedo_color = Color("#22d3ee")
-		ss_mat.emission = Color("#06b6d4")
-		ss_mat.emission_energy_multiplier = 1.25
+		ss_mat.albedo_color = Color("#2dd4bf")
+		ss_mat.emission = Color("#14b8a6")
+		ss_mat.emission_energy_multiplier = 1.1
 	elif is_vip:
 		ss_mat.albedo_color = Color("#fbbf24")
 		ss_mat.emission = Color("#f59e0b")
@@ -200,40 +212,42 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 		bm.rings = 2
 		_badge.mesh = bm
 		var b_mat := StandardMaterial3D.new()
-		b_mat.albedo_color = Color("#fbbf24") if is_vip else Color("#22d3ee") if is_shaded else Color("#fb923c")
+		b_mat.albedo_color = Color("#fbbf24") if is_vip else Color("#2dd4bf") if is_shaded else Color("#ef4444")
 		b_mat.emission_enabled = true
-		b_mat.emission = Color("#f59e0b") if is_vip else Color("#06b6d4") if is_shaded else Color("#ea580c")
-		b_mat.emission_energy_multiplier = 0.85
+		b_mat.emission = Color("#f59e0b") if is_vip else Color("#0d9488") if is_shaded else Color("#dc2626")
+		b_mat.emission_energy_multiplier = 0.95 if is_hot else 0.85
 		_badge.material_override = b_mat
 		_badge.position = Vector3(0.0, 0.52, _slab_depth * 0.12)
 		add_child(_badge)
 
-	# Shade-seeker overhead pergola awning
+	# Shade-seeker overhead pergola awning (RED when overheating in sun, calm TEAL when shaded!)
 	if is_seeker:
 		var awning := MeshInstance3D.new()
 		var am := BoxMesh.new()
-		am.size = Vector3(_slab_width * 0.96, 0.032, _slab_depth * 0.9)
+		am.size = Vector3(_slab_width * 0.96, 0.034, _slab_depth * 0.9)
 		awning.mesh = am
 		var a_mat := StandardMaterial3D.new()
 		a_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		a_mat.albedo_color = Color(0.02, 0.71, 0.83, 0.82) if is_shaded else Color(0.98, 0.45, 0.09, 0.82)
+		a_mat.albedo_color = Color(0.08, 0.72, 0.65, 0.82) if is_shaded else Color(0.94, 0.22, 0.22, 0.86)
 		a_mat.emission_enabled = true
-		a_mat.emission = Color("#0891b2") if is_shaded else Color("#ea580c")
-		a_mat.emission_energy_multiplier = 0.45
+		a_mat.emission = Color("#0d9488") if is_shaded else Color("#dc2626")
+		a_mat.emission_energy_multiplier = 0.42 if is_shaded else 0.68
 		awning.material_override = a_mat
 		awning.position = Vector3(0.0, 0.34, 0.0)
 		add_child(awning)
 
-	# 3. Cantilevered concrete floor slab
+	# 3. Cantilevered concrete floor slab (RED = hot, BLUE = cold, calm neutral/gold/teal = normal/happy)
 	var slab := MeshInstance3D.new()
 	var sm := BoxMesh.new()
 	sm.size = Vector3(_slab_width, 0.07, _slab_depth)
 	slab.mesh = sm
 	var s_mat := StandardMaterial3D.new()
-	if is_angry:
-		s_mat.albedo_color = Color("#9a3412") if is_seeker else Color("#7f1d1d")
+	if is_hot:
+		s_mat.albedo_color = Color("#7f1d1d")
+	elif is_cold:
+		s_mat.albedo_color = Color("#1e3a8a")
 	elif is_seeker and is_shaded:
-		s_mat.albedo_color = Color("#164e63")
+		s_mat.albedo_color = Color("#115e59")
 	elif is_vip:
 		s_mat.albedo_color = Color("#fef3c7")
 	else:
@@ -258,12 +272,14 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 
 	# 4. Safety glass balustrade & metal posts (front + sides)
 	var rail_mat := StandardMaterial3D.new()
-	if is_angry:
-		rail_mat.albedo_color = Color("#f97316") if is_seeker else Color("#ef4444")
+	if is_hot:
+		rail_mat.albedo_color = Color("#ef4444")
+	elif is_cold:
+		rail_mat.albedo_color = Color("#3b82f6")
 	elif is_vip:
 		rail_mat.albedo_color = Color("#f59e0b")
 	elif is_seeker:
-		rail_mat.albedo_color = Color("#06b6d4")
+		rail_mat.albedo_color = Color("#14b8a6")
 	else:
 		rail_mat.albedo_color = Color("#1e293b")
 	rail_mat.metallic = 0.72
@@ -271,7 +287,7 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 
 	var glass_mat := StandardMaterial3D.new()
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.albedo_color = Color(0.72, 0.88, 0.98, 0.32) if not is_angry else Color(0.98, 0.45, 0.45, 0.30)
+	glass_mat.albedo_color = Color(0.96, 0.32, 0.32, 0.38) if is_hot else Color(0.28, 0.56, 0.98, 0.38) if is_cold else Color(0.72, 0.88, 0.98, 0.30)
 	glass_mat.roughness = 0.12
 	glass_mat.metallic = 0.25
 
@@ -347,18 +363,18 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 
 	for idx in range(layouts.size()):
 		var cfg: Dictionary = layouts[idx]
-		var shirt := Color("#dc2626") if is_angry else Color(HAPPY_COLORS[(_seed + int(cfg["c"])) % HAPPY_COLORS.size()])
+		var shirt := Color("#dc2626") if is_hot else Color("#2563eb") if is_cold else Color(HAPPY_COLORS[(_seed + int(cfg["c"])) % HAPPY_COLORS.size()])
 		var res_data := _build_resident(cfg["x"], cfg["z"], cfg["rot"], cfg["s"], shirt, float(_seed + idx) * 1.4)
 		add_child(res_data["node"])
 		_residents.append(res_data)
 
-	# 6. Expanding sound-wave rings when yelling
+	# 6. Expanding sound-wave rings when yelling (RED = hot, BLUE = cold)
 	if is_angry:
-		var ring_col := Color("#fb923c") if is_seeker else Color("#fbbf24") if is_vip else Color("#ef4444")
-		_sound_ring_1 = _create_ring(0.18, 0.22, ring_col, 0.65)
+		var ring_col := Color("#ef4444") if is_hot else Color("#38bdf8")
+		_sound_ring_1 = _create_ring(0.18, 0.22, ring_col, 0.68)
 		_sound_ring_1.position = Vector3(0.0, 0.22, _slab_depth * 0.42)
 		add_child(_sound_ring_1)
-		_sound_ring_2 = _create_ring(0.18, 0.22, ring_col.lightened(0.25), 0.5)
+		_sound_ring_2 = _create_ring(0.18, 0.22, ring_col.lightened(0.22), 0.52)
 		_sound_ring_2.position = Vector3(0.0, 0.22, _slab_depth * 0.42)
 		add_child(_sound_ring_2)
 
@@ -377,24 +393,24 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 				if is_vip:
 					_yell_label.text = VIP_YELLS[_seed % VIP_YELLS.size()]
 					_yell_label.modulate = Color("#fef08a")
-					_yell_label.outline_modulate = Color("#7f1d1d")
-				elif is_seeker:
+					_yell_label.outline_modulate = Color("#1e3a8a")
+				elif is_hot:
 					_yell_label.text = HEAT_YELLS[_seed % HEAT_YELLS.size()]
-					_yell_label.modulate = Color("#ffedd5")
-					_yell_label.outline_modulate = Color("#9a3412")
+					_yell_label.modulate = Color("#fee2e2")
+					_yell_label.outline_modulate = Color("#7f1d1d")
 				else:
 					_yell_label.text = REGULAR_YELLS[_seed % REGULAR_YELLS.size()]
-					_yell_label.modulate = Color("#ffffff")
-					_yell_label.outline_modulate = Color("#991b1b")
+					_yell_label.modulate = Color("#eff6ff")
+					_yell_label.outline_modulate = Color("#1e3a8a")
 				_yell_label.position = Vector3(0.0, 0.72 + stagger_y, _slab_depth * 0.26)
 			else:
-				# Compact '!' alert indicator so crowded levels stay completely readable!
+				# Compact '!' alert indicator (RED = hot, BLUE = cold)
 				_yell_label.font_size = 26
 				_yell_label.pixel_size = 0.0038
 				_yell_label.outline_size = 7
 				_yell_label.text = "!"
-				_yell_label.modulate = Color("#fde047") if is_vip else Color("#fdba74") if is_seeker else Color("#fecaca")
-				_yell_label.outline_modulate = Color("#9a3412") if is_seeker else Color("#991b1b")
+				_yell_label.modulate = Color("#fde047") if is_vip else Color("#fecaca") if is_hot else Color("#bfdbfe")
+				_yell_label.outline_modulate = Color("#991b1b") if is_hot else Color("#1e3a8a")
 				_yell_label.position = Vector3(0.0, 0.64, _slab_depth * 0.24)
 		elif is_mirror_rescued:
 			_yell_label.font_size = 20
@@ -409,13 +425,13 @@ func setup(p_wx: int, p_wy: int, p_role: String, p_shaded: bool, p_angry: bool, 
 			_yell_label.pixel_size = 0.0035
 			_yell_label.outline_size = 6
 			_yell_label.text = "SUN OK"
-			_yell_label.modulate = Color("#67e8f9")
-			_yell_label.outline_modulate = Color("#083344")
+			_yell_label.modulate = Color("#5eead4")
+			_yell_label.outline_modulate = Color("#134e4a")
 			_yell_label.position = Vector3(0.0, 0.66, _slab_depth * 0.22)
 		add_child(_yell_label)
 
 	# 8. Live shadow-trace preview target ring (hidden until hovered block hits this balcony)
-	_preview_ring = _create_ring(_slab_width * 0.48, _slab_width * 0.62, Color("#ef4444"), 0.92)
+	_preview_ring = _create_ring(_slab_width * 0.48, _slab_width * 0.62, Color("#3b82f6"), 0.92)
 	_preview_ring.position = Vector3(0.0, 0.08, _slab_depth * 0.56)
 	_preview_ring.visible = false
 	add_child(_preview_ring)
@@ -430,7 +446,8 @@ func set_preview_hit(kind: String) -> void:
 		return
 	_preview_ring.visible = true
 	var mat := _preview_ring.material_override as StandardMaterial3D
-	mat.albedo_color = Color(0.13, 0.83, 0.93, 0.92) if kind == "cool" else Color(0.94, 0.27, 0.27, 0.92)
+	# Emerald = solves/cools a hot or rescued balcony; Blue = makes a sunny balcony cold!
+	mat.albedo_color = Color(0.06, 0.73, 0.51, 0.92) if kind == "cool" else Color(0.23, 0.51, 0.96, 0.94)
 
 
 func _build_resident(lx: float, lz: float, base_rot: float, s: float, shirt_col: Color, phase: float) -> Dictionary:
@@ -444,8 +461,10 @@ func _build_resident(lx: float, lz: float, base_rot: float, s: float, shirt_col:
 	var pants_tones := [Color("#1e293b"), Color("#334155"), Color("#374151"), Color("#1e3a5f")]
 	var p_idx := int(absf(phase * 3.1 + lx * 17.0)) % 5
 
+	var is_hot_res := is_angry and role == "shade-seeker"
+	var is_cold_res := is_angry and role != "shade-seeker"
 	var skin_mat := StandardMaterial3D.new()
-	skin_mat.albedo_color = Color("#fca5a5") if is_angry else skin_tones[p_idx]
+	skin_mat.albedo_color = Color("#fca5a5") if is_hot_res else Color("#bfdbfe") if is_cold_res else skin_tones[p_idx]
 	skin_mat.roughness = 0.68
 
 	var hair_mat := StandardMaterial3D.new()
@@ -487,8 +506,8 @@ func _build_resident(lx: float, lz: float, base_rot: float, s: float, shirt_col:
 	body_mat.roughness = 0.72
 	if is_angry:
 		body_mat.emission_enabled = true
-		body_mat.emission = Color("#991b1b")
-		body_mat.emission_energy_multiplier = 0.35
+		body_mat.emission = Color("#dc2626") if is_hot_res else Color("#1d4ed8")
+		body_mat.emission_energy_multiplier = 0.38
 
 	var torso := MeshInstance3D.new()
 	var tm := CylinderMesh.new()
@@ -577,7 +596,7 @@ func _build_resident(lx: float, lz: float, base_rot: float, s: float, shirt_col:
 		excl.mesh = em
 		var e_mat := StandardMaterial3D.new()
 		e_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		e_mat.albedo_color = Color("#ef4444")
+		e_mat.albedo_color = Color("#ef4444") if is_hot_res else Color("#3b82f6")
 		excl.material_override = e_mat
 		excl.position = Vector3(0.0, 0.78, 0.0)
 		g.add_child(excl)
