@@ -27,6 +27,13 @@ var _pieces_root: Node3D
 var _shadows_root: Node3D
 var _preview_root: Node3D
 var _mirror_beams_root: Node3D
+var _tutorial_root: Node3D
+var _tut_guide: Dictionary = {}
+var _tut_arrow: Node3D
+var _tut_ring: MeshInstance3D
+var _tut_label: Label3D
+var _tut_time: float = 0.0
+var _tut_base_y: float = 0.0
 
 var _balcony_nodes: Dictionary = {} # "x-y" -> BalconyNode
 var _piece_nodes: Dictionary = {}   # piece_id -> Node3D
@@ -45,6 +52,7 @@ func _ready() -> void:
 	_shadows_root = Node3D.new(); add_child(_shadows_root)
 	_preview_root = Node3D.new(); add_child(_preview_root)
 	_pieces_root = Node3D.new(); add_child(_pieces_root)
+	_tutorial_root = Node3D.new(); add_child(_tutorial_root)
 
 	var city := CityEnvironment.new()
 	add_child(city)
@@ -57,7 +65,7 @@ func _ready() -> void:
 	GameState.state_changed.connect(_on_game_state_changed)
 	GameState.crane_transfer_requested.connect(_on_crane_transfer_requested)
 	GameState.selection_changed.connect(_on_selection_changed)
-	GameState.level_cleared.connect(func(_s): _spawn_confetti_burst())
+	GameState.level_cleared.connect(func(_s): set_tutorial_guide({"mode": "none"}); _spawn_confetti_burst())
 
 	rebuild_all()
 
@@ -214,6 +222,8 @@ func _on_selection_changed(piece_id: String) -> void:
 func _on_crane_transfer_requested(op: Dictionary) -> void:
 	var pid := str(op["piece_id"])
 	_active_transfer_piece_id = pid
+	if _tutorial_root:
+		_tutorial_root.visible = false
 	var node: Node3D = _piece_nodes.get(pid, null)
 	if node == null or not is_instance_valid(node):
 		_rebuild_pieces()
@@ -231,6 +241,260 @@ func _on_crane_transfer_finished(_piece_id: String, landing_pos: Vector3, radius
 	_spawn_landing_dust(landing_pos, radius)
 	_rebuild_pieces()
 	GameState.notify_crane_transfer_complete()
+	if _tutorial_root:
+		_tutorial_root.visible = true
+	if not _tut_guide.is_empty():
+		_rebuild_tutorial_guide()
+
+
+func _process(delta: float) -> void:
+	if _tutorial_root == null or not _tutorial_root.visible or _tut_guide.is_empty():
+		return
+	_tut_time += delta
+	var bob := sin(_tut_time * 4.4) * 0.14
+	var pulse := 1.0 + sin(_tut_time * 5.2) * 0.10
+	if _tut_arrow and is_instance_valid(_tut_arrow):
+		_tut_arrow.position.y = _tut_base_y + bob
+	if _tut_label and is_instance_valid(_tut_label):
+		_tut_label.position.y = _tut_base_y + 0.62 + bob
+	if _tut_ring and is_instance_valid(_tut_ring):
+		_tut_ring.scale = Vector3(pulse, 1.0, pulse)
+
+
+func set_tutorial_guide(guide: Dictionary) -> void:
+	_tut_guide = guide.duplicate(true)
+	_rebuild_tutorial_guide()
+
+
+func _rebuild_tutorial_guide() -> void:
+	if _tutorial_root == null:
+		return
+	_clear_children(_tutorial_root)
+	_tut_arrow = null
+	_tut_ring = null
+	_tut_label = null
+	_tut_time = 0.0
+
+	var mode := str(_tut_guide.get("mode", "none"))
+	if mode == "none" or mode == "" or GameState.is_crane_animating or _active_transfer_piece_id != "":
+		_tutorial_root.visible = false
+		return
+
+	var pid := str(_tut_guide.get("piece_id", ""))
+	var piece := GameState.get_piece(pid)
+	if piece.is_empty():
+		_tutorial_root.visible = false
+		return
+
+	_tutorial_root.visible = true
+	var sp := PuzzleRules.BLOCK_SPACING
+
+	if mode == "select" or mode == "rotate":
+		var vis_centers := PuzzleRules.compute_all_piece_visual_centers(GameState.pieces)
+		var center: Vector3 = vis_centers.get(pid, PuzzleRules.get_piece_world_center(piece["position"], piece["dims"]))
+		var dims: Vector3i = piece["dims"]
+		var vh := PuzzleRules.get_piece_visual_height(piece)
+		var col := Color("#fde047") if mode == "select" else Color("#38bdf8")
+		var badge := "TAP" if mode == "select" else "ROTATE"
+		var outline_col := Color("#0b1628") if mode == "select" else Color("#082f49")
+		var fg_col := Color("#fef9c3") if mode == "select" else Color("#e0f2fe")
+
+		# Ground/base pulsing ring
+		var ring_r := maxf(float(maxi(dims.x, dims.z)) * sp * 0.62, 0.56)
+		_tut_ring = _create_tut_ring(ring_r, col)
+		_tut_ring.position = Vector3(center.x, center.y - vh * 0.5 + 0.04, center.z)
+		_tutorial_root.add_child(_tut_ring)
+
+		# Crisp corner-highlight wire box around the target block
+		var wire := BlockMeshFactory._create_wire_box(
+			Vector3(float(dims.x) * sp * 0.98 + 0.08, vh + 0.08, float(dims.z) * sp * 0.98 + 0.08),
+			col, col, 0.22
+		)
+		wire.position = center
+		for c in wire.get_children():
+			if c is MeshInstance3D:
+				c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var bm := c.material_override as StandardMaterial3D
+				if bm:
+					bm.no_depth_test = true
+					bm.render_priority = 20
+		_tutorial_root.add_child(wire)
+
+		# Bouncing arrow + label floating above block
+		_tut_base_y = center.y + vh * 0.5 + 0.52
+		_tut_arrow = _create_tut_arrow(col)
+		_tut_arrow.position = Vector3(center.x, _tut_base_y, center.z)
+		_tutorial_root.add_child(_tut_arrow)
+
+		_tut_label = _create_tut_label(badge, fg_col, outline_col)
+		_tut_label.position = Vector3(center.x, _tut_base_y + 0.62, center.z)
+		_tutorial_root.add_child(_tut_label)
+
+		# Generous tap helper collider on the floating arrow/beacon so small blocks are effortless to tap
+		if mode == "select":
+			var sb := StaticBody3D.new()
+			sb.set_meta("tutorial_select_piece_id", pid)
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(maxf(float(dims.x) * sp * 1.15, 0.95), vh + 1.5, maxf(float(dims.z) * sp * 1.15, 0.95))
+			cs.shape = bs
+			sb.add_child(cs)
+			sb.position = Vector3(center.x, center.y + 0.55, center.z)
+			_tutorial_root.add_child(sb)
+		return
+
+	if mode == "place":
+		var tpos: Vector3i = _tut_guide.get("target_pos", piece["position"])
+		var tdims: Vector3i = _tut_guide.get("target_dims", piece["dims"])
+		var sim_pieces: Array[Dictionary] = []
+		for p in GameState.pieces:
+			if p["id"] == pid:
+				var np: Dictionary = p.duplicate(true)
+				np["position"] = tpos
+				np["dims"] = tdims
+				sim_pieces.append(np)
+			else:
+				sim_pieces.append(p)
+		var settled_sim := PuzzleRules.settle_pieces_with_gravity(sim_pieces)
+		var sim_vis := PuzzleRules.compute_all_piece_visual_centers(settled_sim)
+		var sim_p := {}
+		for sp_item in settled_sim:
+			if sp_item["id"] == pid:
+				sim_p = sp_item
+				break
+		var ghost_dims: Vector3i = sim_p.get("dims", tdims)
+		var ghost_h := PuzzleRules.get_piece_visual_height({"shape": piece["shape"], "dims": ghost_dims})
+		var ghost_pos: Vector3 = sim_vis.get(pid, PuzzleRules.get_piece_world_center(tpos, ghost_dims))
+
+		var col := Color("#10b981")
+		var hi_col := Color("#6ee7b7")
+
+		# Glowing translucent emerald ghost box
+		var ghost := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(float(ghost_dims.x) * sp * 0.94, ghost_h, float(ghost_dims.z) * sp * 0.94)
+		ghost.mesh = gm
+		var gmat := StandardMaterial3D.new()
+		gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gmat.no_depth_test = true
+		gmat.render_priority = 18
+		gmat.albedo_color = Color(col.r, col.g, col.b, 0.34)
+		ghost.material_override = gmat
+		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ghost.position = ghost_pos
+		_tutorial_root.add_child(ghost)
+
+		# Crisp bright outline around target slot
+		var wire := BlockMeshFactory._create_wire_box(gm.size + Vector3(0.05, 0.05, 0.05), hi_col, col, 0.30)
+		wire.position = ghost_pos
+		for c in wire.get_children():
+			if c is MeshInstance3D:
+				c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var wm := c.material_override as StandardMaterial3D
+				if wm:
+					wm.no_depth_test = true
+					wm.render_priority = 19
+		_tutorial_root.add_child(wire)
+
+		# Base pulsing target ring
+		var ring_r := maxf(float(maxi(ghost_dims.x, ghost_dims.z)) * sp * 0.58, 0.52)
+		_tut_ring = _create_tut_ring(ring_r, hi_col)
+		_tut_ring.position = Vector3(ghost_pos.x, ghost_pos.y - ghost_h * 0.5 + 0.04, ghost_pos.z)
+		_tutorial_root.add_child(_tut_ring)
+
+		# Bouncing downward arrow + PLACE badge
+		_tut_base_y = ghost_pos.y + ghost_h * 0.5 + 0.50
+		_tut_arrow = _create_tut_arrow(hi_col)
+		_tut_arrow.position = Vector3(ghost_pos.x, _tut_base_y, ghost_pos.z)
+		_tutorial_root.add_child(_tut_arrow)
+
+		_tut_label = _create_tut_label("PLACE", Color("#ecfdf5"), Color("#064e3b"))
+		_tut_label.position = Vector3(ghost_pos.x, _tut_base_y + 0.62, ghost_pos.z)
+		_tutorial_root.add_child(_tut_label)
+
+		# Generous clickable collider covering ghost box + arrow column so taps always drop accurately
+		var sb := StaticBody3D.new()
+		sb.set_meta("tutorial_target_pos", tpos)
+		sb.set_meta("tutorial_piece_id", pid)
+		sb.set_meta("tutorial_target_dims", ghost_dims)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(maxf(float(ghost_dims.x) * sp * 1.12, 0.96), ghost_h + 1.5, maxf(float(ghost_dims.z) * sp * 1.12, 0.96))
+		cs.shape = bs
+		sb.add_child(cs)
+		sb.position = Vector3(ghost_pos.x, ghost_pos.y + 0.52, ghost_pos.z)
+		_tutorial_root.add_child(sb)
+
+
+func _create_tut_ring(radius: float, col: Color) -> MeshInstance3D:
+	var tm := TorusMesh.new()
+	tm.inner_radius = maxf(0.28, radius - 0.08)
+	tm.outer_radius = radius
+	tm.rings = 32
+	tm.ring_segments = 12
+	var mi := MeshInstance3D.new()
+	mi.mesh = tm
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.no_depth_test = true
+	mat.render_priority = 21
+	mat.albedo_color = Color(col.r, col.g, col.b, 0.92)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _create_tut_arrow(col: Color) -> Node3D:
+	var root := Node3D.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.no_depth_test = true
+	mat.render_priority = 22
+	mat.albedo_color = col
+
+	var shaft := MeshInstance3D.new()
+	var scm := CylinderMesh.new()
+	scm.top_radius = 0.08
+	scm.bottom_radius = 0.08
+	scm.height = 0.34
+	scm.radial_segments = 12
+	shaft.mesh = scm
+	shaft.material_override = mat
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shaft.position = Vector3(0.0, 0.14, 0.0)
+	root.add_child(shaft)
+
+	var head := MeshInstance3D.new()
+	var hcm := CylinderMesh.new()
+	hcm.top_radius = 0.24
+	hcm.bottom_radius = 0.01
+	hcm.height = 0.32
+	hcm.radial_segments = 16
+	head.mesh = hcm
+	head.material_override = mat
+	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	head.position = Vector3(0.0, -0.18, 0.0)
+	root.add_child(head)
+	return root
+
+
+func _create_tut_label(text: String, fg_col: Color, outline_col: Color) -> Label3D:
+	var lbl := Label3D.new()
+	lbl.text = text
+	lbl.font_size = 38
+	lbl.pixel_size = 0.0052
+	lbl.outline_size = 14
+	lbl.modulate = fg_col
+	lbl.outline_modulate = outline_col
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.render_priority = 25
+	lbl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return lbl
+
 
 
 func _spawn_landing_ring(pos: Vector3, radius: float) -> void:
@@ -1405,7 +1669,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		var col_obj: Object = hit["collider"]
 		var hit_pos: Vector3 = hit["position"]
 		var sp := PuzzleRules.BLOCK_SPACING
-		if col_obj.has_meta("floor_cell"):
+		if col_obj.has_meta("tutorial_target_pos") and GameState.selected_piece_id != "":
+			var tpos: Vector3i = col_obj.get_meta("tutorial_target_pos")
+			_hovered_col = Vector2i(tpos.x, tpos.z)
+			_hovered_prefer_left = true
+			_hovered_prefer_back = true
+			_update_preview()
+		elif col_obj.has_meta("floor_cell"):
 			var fc: Vector2i = col_obj.get_meta("floor_cell")
 			_hovered_col = fc
 			_hovered_prefer_left = (hit_pos.x / sp - float(fc.x)) < 0.0
@@ -1431,6 +1701,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			var col_obj: Object = hit["collider"]
 			var hit_pos: Vector3 = hit["position"]
 			var sp := PuzzleRules.BLOCK_SPACING
+			if col_obj.has_meta("tutorial_target_pos") and GameState.selected_piece_id != "":
+				var tpos: Vector3i = col_obj.get_meta("tutorial_target_pos")
+				var tpid := str(col_obj.get_meta("tutorial_piece_id", ""))
+				if tpid == "" or GameState.selected_piece_id == tpid:
+					GameState.move_selected_with_gravity(tpos.x, tpos.z, true, true)
+					_hovered_col = Vector2i(-999, -999)
+					_update_preview()
+					return
+			if col_obj.has_meta("tutorial_select_piece_id"):
+				var spid := str(col_obj.get_meta("tutorial_select_piece_id"))
+				if GameState.selected_piece_id != spid:
+					GameState.select_piece(spid)
+					return
 			if col_obj.has_meta("piece_id"):
 				var pid := str(col_obj.get_meta("piece_id"))
 				if GameState.selected_piece_id != "" and GameState.selected_piece_id != pid:

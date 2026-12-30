@@ -17,6 +17,7 @@ func _ready() -> void:
 
 	hud = HUD.new()
 	hud.camera_rig = camera_rig
+	hud.world_builder = world_builder
 	add_child(hud)
 
 	world_builder.hover_shadow_feedback.connect(hud.set_hover_feedback)
