@@ -13,7 +13,7 @@ config/icon="res://assets/icons/playstore_icon_512.png"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 boot_splash/show_image=true
 boot_splash/image="res://assets/splash/solar_block_splash.png"
-boot_splash/fullsize=true
+boot_splash/fullsize=false
 boot_splash/use_filter=true
 boot_splash/bg_color=Color(0.07059, 0.09804, 0.15686, 1)
 

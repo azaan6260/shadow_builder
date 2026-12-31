@@ -33,12 +33,16 @@ var _tut_level_id: String = ""
 var _tut_dismissed_levels: Dictionary = {}
 var _tut_pulse_time: float = 0.0
 var _tut_top_in: float = 0.0
+var _tut_left_in: float = 0.0
+var _tut_right_in: float = 0.0
 var _tut_did_rotate: bool = false
 var _tut_did_undo: bool = false
 var _tut_did_hint: bool = false
 var _tut_did_menu: bool = false
 var _cleared_bar: PanelContainer
 var _home_overlay: Control
+var _home_hdr: VBoxContainer
+var _home_dock: PanelContainer
 var _home_rank_lbl: Label
 var _home_play_btn: Button
 var _modal_layer: Control
@@ -483,44 +487,101 @@ func refresh() -> void:
 		]
 
 
+func _center_overlay_bar(ctrl: Control, max_w: float, side_margin: float, vp_w: float, left_in: float, right_in: float) -> void:
+	if ctrl == null:
+		return
+	var avail_w := maxf(300.0, vp_w - left_in - right_in - side_margin * 2.0)
+	var bar_w := minf(avail_w, max_w)
+	var left_pad := left_in + (vp_w - left_in - right_in - bar_w) * 0.5
+	var right_pad := right_in + (vp_w - left_in - right_in - bar_w) * 0.5
+	ctrl.offset_left = left_pad
+	ctrl.offset_right = -right_pad
+
+
 func _apply_safe_area_insets() -> void:
 	if _top_bar == null or not is_inside_tree():
 		return
+	var vp_sz := get_viewport().get_visible_rect().size
 	var top_in := 0.0
 	var bot_in := 0.0
+	var left_in := 0.0
+	var right_in := 0.0
 	if OS.has_feature("mobile"):
 		top_in = 48.0
 		bot_in = 22.0
 		var win_sz := DisplayServer.window_get_size()
-		var vp_sz := get_viewport().get_visible_rect().size
-		if win_sz.y > 0 and vp_sz.y > 0.0:
+		if win_sz.x > 0 and win_sz.y > 0 and vp_sz.x > 0.0 and vp_sz.y > 0.0:
 			var safe := DisplayServer.get_display_safe_area()
+			var scale_x := vp_sz.x / float(win_sz.x)
 			var scale_y := vp_sz.y / float(win_sz.y)
 			var safe_top := float(safe.position.y) * scale_y
 			var safe_bot := maxf(0.0, float(win_sz.y - (safe.position.y + safe.size.y)) * scale_y)
+			var safe_left := maxf(0.0, float(safe.position.x) * scale_x)
+			var safe_right := maxf(0.0, float(win_sz.x - (safe.position.x + safe.size.x)) * scale_x)
 			top_in = maxf(44.0, safe_top)
 			bot_in = maxf(18.0, safe_bot)
+			left_in = safe_left
+			right_in = safe_right
 
-	# Fill ALL the way to y=0 behind the status bar / camera cutout with the same dark bar color!
+	_tut_top_in = top_in
+	_tut_left_in = left_in
+	_tut_right_in = right_in
+
+	# Fill ALL the way to y=0 and x=0..vp_w behind status bar / landscape cutouts with matching dark bar color!
 	var top_style := _make_style(Color(0.035, 0.05, 0.086, 0.98), Color("#1e293b"), 0, 2, 12, 10)
 	top_style.content_margin_top = top_in + 10.0
 	top_style.content_margin_bottom = 10.0
+	top_style.content_margin_left = left_in + 12.0
+	top_style.content_margin_right = right_in + 12.0
 	_top_bar.add_theme_stylebox_override("panel", top_style)
-	_tut_top_in = top_in
 	_top_bar.offset_top = 0.0
 	_top_bar.offset_bottom = top_in + 84.0
+
+	var strip_style := _make_style(Color(0.035, 0.05, 0.086, 0.88), Color("#1e293b"), 0, 1, 12, 5)
+	strip_style.content_margin_left = left_in + 12.0
+	strip_style.content_margin_right = right_in + 12.0
+	_strip.add_theme_stylebox_override("panel", strip_style)
 	_strip.offset_top = top_in + 84.0
 	_strip.offset_bottom = top_in + 128.0
+
+	# Cap & center floating bars so they stay crisp & readable on wide foldables and landscape tablets!
+	_center_overlay_bar(_tutorial_panel, 760.0, 16.0, vp_sz.x, left_in, right_in)
 	_tutorial_panel.offset_top = top_in + 136.0
 	_tutorial_panel.offset_bottom = top_in + 220.0
+
+	_center_overlay_bar(_banner_panel, 760.0, 20.0, vp_sz.x, left_in, right_in)
 	_banner_panel.offset_top = (top_in + 228.0) if _tutorial_panel.visible else (top_in + 136.0)
+
+	# Ergonomic thumb tuck on wide foldables & landscape tablets (keep inside horizontal safe area)
+	var wide_pad := 24.0 if vp_sz.x >= 960.0 else 0.0
+	_move_bg.offset_left = 22.0 + left_in + wide_pad
+	_move_bg.offset_right = 238.0 + left_in + wide_pad
 	_move_bg.offset_top = -242.0 - bot_in
 	_move_bg.offset_bottom = -26.0 - bot_in
+
+	_rot_joy.offset_left = -230.0 - right_in - wide_pad
+	_rot_joy.offset_right = -22.0 - right_in - wide_pad
 	_rot_joy.offset_top = -238.0 - bot_in
 	_rot_joy.offset_bottom = -30.0 - bot_in
+
 	if _cleared_bar:
-		_cleared_bar.offset_top = -346.0 - bot_in
-		_cleared_bar.offset_bottom = -260.0 - bot_in
+		if vp_sz.x - left_in - right_in >= 1200.0:
+			# Wide tablet / unfolded landscape: nest Cleared bar neatly between the two joysticks
+			_center_overlay_bar(_cleared_bar, 560.0, 20.0, vp_sz.x, left_in, right_in)
+			_cleared_bar.offset_top = -124.0 - bot_in
+			_cleared_bar.offset_bottom = -38.0 - bot_in
+		else:
+			_center_overlay_bar(_cleared_bar, 640.0, 20.0, vp_sz.x, left_in, right_in)
+			_cleared_bar.offset_top = -346.0 - bot_in
+			_cleared_bar.offset_bottom = -260.0 - bot_in
+
+	if _home_hdr:
+		_center_overlay_bar(_home_hdr, 760.0, 24.0, vp_sz.x, left_in, right_in)
+		_home_hdr.offset_top = top_in + 56.0
+	if _home_dock:
+		_center_overlay_bar(_home_dock, 560.0, 26.0, vp_sz.x, left_in, right_in)
+		_home_dock.offset_bottom = -(bot_in + 26.0)
+		_home_dock.offset_top = _home_dock.offset_bottom - 248.0
 
 
 func _build_home_overlay() -> void:
@@ -547,14 +608,14 @@ func _build_home_overlay() -> void:
 	_home_overlay.add_child(bot_scrim)
 
 	# Floating hero title pinned cleanly in the upper open sky
-	var hdr := VBoxContainer.new()
-	hdr.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	hdr.offset_left = 28
-	hdr.offset_right = -28
-	hdr.offset_top = 104 if OS.has_feature("mobile") else 72
-	hdr.add_theme_constant_override("separation", 6)
-	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_home_overlay.add_child(hdr)
+	_home_hdr = VBoxContainer.new()
+	_home_hdr.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_home_hdr.offset_left = 28
+	_home_hdr.offset_right = -28
+	_home_hdr.offset_top = 104 if OS.has_feature("mobile") else 72
+	_home_hdr.add_theme_constant_override("separation", 6)
+	_home_hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_home_overlay.add_child(_home_hdr)
 
 	var title := Label.new()
 	title.text = "SOLAR BLOCK"
@@ -566,7 +627,7 @@ func _build_home_overlay() -> void:
 	title.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.18, 0.65))
 	title.add_theme_constant_override("shadow_offset_y", 4)
 	title.add_theme_constant_override("shadow_outline_size", 8)
-	hdr.add_child(title)
+	_home_hdr.add_child(title)
 
 	var sub := Label.new()
 	sub.text = "RIGHT-TO-LIGHT ARCHITECTURAL PUZZLE"
@@ -577,21 +638,21 @@ func _build_home_overlay() -> void:
 	sub.add_theme_color_override("font_color", Color("#bae6fd"))
 	sub.add_theme_color_override("font_shadow_color", Color(0.02, 0.08, 0.18, 0.72))
 	sub.add_theme_constant_override("shadow_offset_y", 2)
-	hdr.add_child(sub)
+	_home_hdr.add_child(sub)
 
 	# Sleek bottom action dock leaving the entire central 3D skyline unobstructed
-	var dock := PanelContainer.new()
-	dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	dock.offset_left = 26
-	dock.offset_right = -26
-	dock.offset_bottom = -42 if OS.has_feature("mobile") else -32
-	dock.offset_top = dock.offset_bottom - 248
-	dock.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.08, 0.15, 0.88), Color(0.22, 0.74, 0.97, 0.72), 26, 2, 24, 20, 12))
-	_home_overlay.add_child(dock)
+	_home_dock = PanelContainer.new()
+	_home_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_home_dock.offset_left = 26
+	_home_dock.offset_right = -26
+	_home_dock.offset_bottom = -42 if OS.has_feature("mobile") else -32
+	_home_dock.offset_top = _home_dock.offset_bottom - 248
+	_home_dock.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.08, 0.15, 0.88), Color(0.22, 0.74, 0.97, 0.72), 26, 2, 24, 20, 12))
+	_home_overlay.add_child(_home_dock)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)
-	dock.add_child(vb)
+	_home_dock.add_child(vb)
 
 	_home_rank_lbl = Label.new()
 	_home_rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -953,15 +1014,17 @@ func _create_modal_card(title: String, border := Color("#475569"), max_w := 640,
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dimmer.add_child(cc)
 
+	var vp_w := get_viewport().get_visible_rect().size.x
+	var card_w := minf(float(max_w), maxf(300.0, vp_w - _tut_left_in - _tut_right_in - 40.0))
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(minf(float(max_w), 660.0), 0)
+	panel.custom_minimum_size = Vector2(card_w, 0)
 	panel.add_theme_stylebox_override("panel", _make_style(Color("#0f172a"), border, 22, 2, 24, 22, 16))
 	cc.add_child(panel)
 
 	# Smooth fade + pop-in animation
 	dimmer.modulate.a = 0.0
 	panel.scale = Vector2(0.92, 0.92)
-	panel.pivot_offset = Vector2(minf(float(max_w), 660.0) * 0.5, 180.0)
+	panel.pivot_offset = Vector2(card_w * 0.5, 180.0)
 	var tw := panel.create_tween().set_parallel(true)
 	tw.tween_property(dimmer, "modulate:a", 1.0, 0.16)
 	tw.tween_property(panel, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -1116,7 +1179,8 @@ func _open_level_drawer(tab: String) -> void:
 
 	if tab == "campaign":
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(0, 480)
+		var vp_h := get_viewport().get_visible_rect().size.y
+		scroll.custom_minimum_size = Vector2(0, minf(480.0, maxf(240.0, vp_h * 0.44)))
 		vb.add_child(scroll)
 		var sections_root := VBoxContainer.new()
 		sections_root.add_theme_constant_override("separation", 12)
@@ -1198,7 +1262,8 @@ func _open_level_drawer(tab: String) -> void:
 			th_grid.add_child(_mk_btn("%s (%d)" % [tid.capitalize(), req], func(): ProgressStore.set_theme(tid); GameState.state_changed.emit(); _open_level_drawer("studio"), Color("#0c4a6e") if ProgressStore.selected_theme == tid else Color("#1e293b"), Color("#475569"), Color.WHITE, 19))
 	else:
 		var scroll := ScrollContainer.new()
-		scroll.custom_minimum_size = Vector2(0, 440)
+		var vp_h := get_viewport().get_visible_rect().size.y
+		scroll.custom_minimum_size = Vector2(0, minf(440.0, maxf(220.0, vp_h * 0.40)))
 		vb.add_child(scroll)
 		var tlist := VBoxContainer.new()
 		tlist.add_theme_constant_override("separation", 10)

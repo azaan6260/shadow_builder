@@ -81,6 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
 			_desired_size = maxf(3.8, _desired_size * 0.9)
 		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
@@ -91,6 +93,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				drag_distance = 0.0
 	elif event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		drag_distance += mm.relative.length()
 		if drag_distance > 5.0:
 			_is_orbiting = true
@@ -101,11 +105,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		var st := event as InputEventScreenTouch
 		if st.pressed:
 			_touch_points[st.index] = st.position
-			if _touch_points.size() == 2:
+			if _touch_points.size() == 1:
+				drag_distance = 0.0
+			elif _touch_points.size() == 2:
 				var pts := _touch_points.values()
 				_prev_pinch_dist = pts[0].distance_to(pts[1])
 		else:
 			_touch_points.erase(st.index)
+			if _touch_points.size() < 2:
+				_prev_pinch_dist = 0.0
 	elif event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
 		_touch_points[sd.index] = sd.position
@@ -141,6 +149,8 @@ func _process(delta: float) -> void:
 	camera.position = camera.position.lerp(_desired_pos, t)
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(1.0, vp.y)
-	var portrait_boost := maxf(1.0, (7.6 / maxf(0.35, aspect)) / 9.2) if aspect < 1.0 else 1.0
+	# Ensure full 7-unit tower span fits horizontally on narrow foldable covers (~0.39) without extreme zoom-out;
+	# on square foldables (~0.83) and landscape tablets (>= 1.0), keep hero framing at 1.0x.
+	var portrait_boost := clampf((7.3 / maxf(0.35, aspect)) / 9.2, 1.0, 2.02) if aspect < 1.0 else 1.0
 	camera.size = lerpf(camera.size, _desired_size * portrait_boost, t)
 	camera.look_at(target, Vector3.UP)
