@@ -8,6 +8,7 @@ extends Control
 ## Automatically dims X and Z when a flat Bridge Plate is selected.
 
 signal rotate_axis_requested(axis: String)
+signal rotate_axis_dir_requested(axis: String, dir: int)
 
 const RADIUS := 104.0
 const KNOB_RADIUS := 36.0
@@ -52,8 +53,8 @@ func _draw() -> void:
 		var x_col := Color("#475569") if is_bridge_selected else (Color("#bae6fd") if has_selection else Color("#94a3b8"))
 		var z_col := Color("#475569") if is_bridge_selected else (Color("#7dd3fc") if has_selection else Color("#94a3b8"))
 		draw_string(font, c + Vector2(-8, -RADIUS + 28), "X", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, x_col)
-		draw_string(font, c + Vector2(-RADIUS + 16, 8), "Y", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, y_col)
-		draw_string(font, c + Vector2(RADIUS - 28, 8), "Y", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, y_col)
+		draw_string(font, c + Vector2(-RADIUS + 10, 8), "‹Y", HORIZONTAL_ALIGNMENT_CENTER, -1, 21, y_col)
+		draw_string(font, c + Vector2(RADIUS - 34, 8), "Y›", HORIZONTAL_ALIGNMENT_CENTER, -1, 21, y_col)
 		draw_string(font, c + Vector2(-8, RADIUS - 12), "Z", HORIZONTAL_ALIGNMENT_CENTER, -1, 22, z_col)
 
 	# Draw connecting stem line
@@ -72,15 +73,23 @@ func _draw() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.device == InputEvent.DEVICE_ID_EMULATION or _active_touch_id != -1:
+			accept_event()
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_begin_input(mb.position)
 			else:
 				_end_input(mb.position)
 			accept_event()
-	elif event is InputEventMouseMotion and _dragging:
-		_update_input((event as InputEventMouseMotion).position)
-		accept_event()
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION or _active_touch_id != -1:
+			accept_event()
+			return
+		if _dragging:
+			_update_input(mm.position)
+			accept_event()
 	elif event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
 		if st.pressed and _active_touch_id == -1:
@@ -94,6 +103,22 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag and (event as InputEventScreenDrag).index == _active_touch_id:
 		_update_input((event as InputEventScreenDrag).position)
 		accept_event()
+
+
+func _emit_from_delta(delta: Vector2) -> void:
+	if delta.length() < 26.0:
+		rotate_axis_requested.emit("y")
+		rotate_axis_dir_requested.emit("y", 1)
+	elif absf(delta.x) >= absf(delta.y):
+		var dir := -1 if delta.x < 0.0 else 1
+		rotate_axis_requested.emit("y")
+		rotate_axis_dir_requested.emit("y", dir)
+	elif delta.y < 0.0:
+		rotate_axis_requested.emit("x")
+		rotate_axis_dir_requested.emit("x", 1)
+	else:
+		rotate_axis_requested.emit("z")
+		rotate_axis_dir_requested.emit("z", 1)
 
 
 func _begin_input(local_pos: Vector2) -> void:
@@ -114,27 +139,13 @@ func _update_input(local_pos: Vector2) -> void:
 
 	if not _triggered and delta.length() >= DRAG_THRESHOLD:
 		_triggered = true
-		if absf(delta.x) >= absf(delta.y):
-			rotate_axis_requested.emit("y")
-		elif delta.y < 0.0:
-			rotate_axis_requested.emit("x")
-		else:
-			rotate_axis_requested.emit("z")
+		_emit_from_delta(delta)
 
 
 func _end_input(local_pos: Vector2) -> void:
-	var c := size * 0.5
-	var delta := local_pos - c
-	# Support quick tap right on the X / Y / Z ring label or knob center (defaults to Y!)
-	if not _triggered:
-		if delta.length() < 26.0:
-			rotate_axis_requested.emit("y")
-		elif absf(delta.x) >= absf(delta.y):
-			rotate_axis_requested.emit("y")
-		elif delta.y < 0.0:
-			rotate_axis_requested.emit("x")
-		else:
-			rotate_axis_requested.emit("z")
+	if _dragging and not _triggered:
+		var delta := local_pos - size * 0.5
+		_emit_from_delta(delta)
 	_dragging = false
 	_triggered = false
 	_knob_offset = Vector2.ZERO

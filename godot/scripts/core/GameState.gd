@@ -226,7 +226,7 @@ func toggle_sun_rays() -> void:
 	state_changed.emit()
 
 
-func rotate_selected_piece(axis: String) -> bool:
+func rotate_selected_piece(axis: String, dir: int = 1) -> bool:
 	if selected_piece_id == "":
 		cycle_selected_piece()
 	if selected_piece_id == "":
@@ -256,12 +256,18 @@ func rotate_selected_piece(axis: String) -> bool:
 	var next_rot: Vector3 = target["rotation"]
 	if PuzzleRules.is_mirror_block(str(target.get("shape", ""))):
 		var cur_dx := PuzzleRules.get_mirror_beam_dx(target["rotation"])
-		if cur_dx == -1:
-			next_rot = Vector3(0.0, 0.0, 0.0) # Straight (0)
-		elif cur_dx == 0:
-			next_rot = Vector3(0.0, -PI * 0.5, 0.0) # Right (+1)
-		else:
+		var mirror_dirs := [-1, 0, 1]
+		var idx := mirror_dirs.find(cur_dx)
+		if idx == -1:
+			idx = 1
+		var step := 1 if dir >= 0 else -1
+		var next_dx: int = mirror_dirs[(idx + step + 3) % 3]
+		if next_dx == -1:
 			next_rot = Vector3(0.0, PI * 0.5, 0.0) # Left (-1)
+		elif next_dx == 0:
+			next_rot = Vector3(0.0, 0.0, 0.0) # Straight (0)
+		else:
+			next_rot = Vector3(0.0, -PI * 0.5, 0.0) # Right (+1)
 	else:
 		var rot_res := PuzzleRules.rotate_piece_by_axis(target["dims"], target["rotation"], axis)
 		next_dims = rot_res["dims"]

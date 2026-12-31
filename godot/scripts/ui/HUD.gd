@@ -423,7 +423,7 @@ func _build_hud() -> void:
 	_rot_joy.offset_top = -238
 	_rot_joy.offset_right = -22
 	_rot_joy.offset_bottom = -30
-	_rot_joy.rotate_axis_requested.connect(func(axis: String): GameState.rotate_selected_piece(axis))
+	_rot_joy.rotate_axis_dir_requested.connect(func(axis: String, dir: int): _tut_did_rotate = true; GameState.rotate_selected_piece(axis, dir))
 	root.add_child(_rot_joy)
 
 
